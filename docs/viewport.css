@@ -1,0 +1,30 @@
+/* Apply the same rotation before the first module executes. JS then follows the
+   visible rectangle, including a retracting Safari address bar. */
+@media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
+  #field:not([data-layout]){
+    inset:0 auto auto 0;
+    width:100vh;height:100vw;
+    width:100dvh;height:100dvw;
+    transform-origin:0 0;
+    transform:rotate(90deg) translateY(-100%);
+  }
+}
+#field[data-layout]{
+  inset:var(--view-y) auto auto var(--view-x);
+  width:var(--game-width);
+  height:var(--game-height);
+  transform-origin:0 0;
+}
+#field[data-layout=rotated]{
+  transform:rotate(90deg) translateY(-100%);
+  --top:env(safe-area-inset-right,0px);
+  --right:env(safe-area-inset-bottom,0px);
+  --bottom:env(safe-area-inset-left,0px);
+  --left:env(safe-area-inset-top,0px);
+}
+/* In a rotated panel the physical swipe axis and the logical scroll axis
+   differ. Allow the native scroller to determine its own axis. */
+#field[data-layout=rotated] :is(.tabBody,.reading,#box),
+#field[data-layout=rotated] :is(.tabBody,.reading,#box) *{
+  touch-action:pan-x pan-y;
+}

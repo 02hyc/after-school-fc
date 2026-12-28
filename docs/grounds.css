@@ -1,0 +1,125 @@
+#groundButton{position:absolute;top:var(--margin);left:calc(var(--margin) + var(--icon) + var(--u) * 4);width:auto;border-radius:99px;padding:0 .95em;gap:.4em;font-size:clamp(14px,2.3vh,22px)}
+#groundButton svg{width:1.3em;height:1.3em}
+#groundButton:after,.quickPark:after{content:"";width:.37em;height:.37em;border:solid currentColor;border-width:0 .125em .125em 0;transform:rotate(45deg);margin-left:.25em;margin-bottom:.23em}
+#field.wait #groundButton{visibility:hidden}
+#field.night #brand{color:#fffbeb;filter:drop-shadow(0 1px 3px #151c31bd)}
+#field.night .line{color:#ffb6a4}
+#field.night :is(#tools button,#records,#groundButton,#pause){background:#f5f4eec9;border-color:#ffffff78}
+#field.night #board{box-shadow:0 0 0 1px #ffffff40,0 3px 9px #090f2f24}
+#field.night #enterCup{box-shadow:0 0 0 1px #edeedd75,0 4px 12px #09152d30}
+#field.night #shootout .pk-instruction{color:#fff8e2;text-shadow:0 1px 3px #223655}
+#grounds{position:absolute;inset:0;padding:calc(var(--top) + 2vh) calc(var(--right) + 2vw) calc(var(--bottom) + 2vh) calc(var(--left) + 2vw);color:#203349;z-index:6;background:#1428388c;display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);--navy:#233d54;--cream:#fffdf2;font-size:clamp(14px,2.45vh,19px)}
+.tourBook{background:#f9f8f2;display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:min(100%,675px);width:min(100%,1150px);overflow:hidden;border-radius:18px;box-shadow:0 16px 80px #161c3038}
+.tourCover{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;color:#fffef8;padding:clamp(15px,3vh,32px);background:#40556b}
+.groundPreview,.tourCover:after{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+.tourCover:after{content:'';background:linear-gradient(transparent 33%,#10263911 54%,#112238d4);z-index:-1}
+.tourBack{padding:.56em 1.1em .56em .76em;font-size:.9em;gap:.3em;border-radius:99px;background:#fffef4ec;color:#26364d}
+.tourCaption{text-shadow:0 1px 5px #132036b3}
+.tourCaption h2{font:900 2.04em/1.3 "Songti SC",STSong,serif}
+.tourCaption p{font-size:.94em}
+.tourCaption b{display:flex;gap:.38em;align-items:center;margin-top:.7em;font-size:.9em;color:#ffebc6}
+.tourCaption svg,.quickPark svg,.parkMeta svg,.pausePark svg{width:1.24em;height:1.24em;flex:none}
+.tourCaption small{font-size:.83em;letter-spacing:.09em}
+.tourPaper{padding:clamp(16px,3vh,30px);display:flex;flex-direction:column;gap:clamp(12px,2vh,22px);min-height:0}
+.hosts,.tourPaper footer{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.tourPaper footer small{color:#526477;font-weight:500;line-height:1.48;font-size:.8em}
+.hosts button{flex:1;min-height:2.4em;background:#e8eceb;border-radius:7px;font-size:.89em}
+.hosts [aria-pressed=true]{background:#dfebf5;color:#1d4767;box-shadow:inset 0 0 0 1.5px #42678a}
+.tourGrid{flex:1;min-height:0;display:grid;gap:clamp(6px,1.12vh,12px)}
+.parkList{grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr))}
+.tourGrid button{position:relative;border-radius:8px;overflow:hidden;isolation:isolate;min-width:0}
+.parkList button{background:#52667a;color:#fff;align-items:flex-end;justify-content:flex-start;padding:0 .6em .42em;text-shadow:0 1px 4px #101829;font-size:.84em}
+.parkList img,.parkList button:before{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:50% 52%;z-index:-2;pointer-events:none}
+.parkList button:before{content:'';background:linear-gradient(transparent 18%,#102439bd);z-index:-1}
+.parkList [aria-pressed=true]{box-shadow:inset 0 0 0 2.5px #f9d38e}
+.parkList [aria-pressed=true]:after{position:absolute;content:'✓';color:#172e48;background:#f9d38e;font-weight:900;top:0;right:0;width:1.48em;height:1.4em;display:grid;place-items:center;border-bottom-left-radius:10px;text-shadow:none}
+.weatherList{grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr))}
+.weatherList button{flex-direction:column;gap:.45em;font-size:.96em;color:#37506c;background:#e9edea}
+.weatherList svg{width:2em;height:2em}
+.weatherList [aria-pressed=true]{color:white;background:#2c4964}
+.weatherList [aria-pressed=true] svg{color:#ffde9d}
+.parkMeta{display:flex;align-items:center;justify-content:center;gap:.4em;color:#fff7d6;font-size:.88em;text-shadow:0 1px 5px #152b41}
+.hub .matchup{gap:min(1.5vh,12px)}
+.hub .duel{height:51%}
+.book .cover{background-image:linear-gradient(#f4eee8d1,transparent 41%,#1628322b 58%,#122c43d9),var(--park,url('./field.webp'));background-position:var(--focus,50%) center;background-size:cover}
+.hub .cover{background-image:linear-gradient(#f4eee8ef,#f4eee879 23%,transparent 50%,#13273ad1 83%,#10283cdd),var(--park,url('./field.webp'))}
+.book .parkName{display:flex;align-items:center;gap:.33em;font-size:.85em}
+.book .parkName svg{height:1.1em;width:1.1em}
+.book .nameplate .parkName{color:#345674;justify-content:center;margin-top:.35em}
+.quickPark,.pausePark{display:flex;align-items:center;justify-content:center;gap:.4em;font-size:.9em}
+.quickPark{width:100%;border-radius:8px;min-height:2.38em;background:#e2ebee;color:#2a5069;margin-bottom:.5em}
+.pausePark{color:#39607c;margin-bottom:.6em}
+#box.quick .levels{margin:.6em 0}
+@media (max-height:580px) and (orientation:landscape){
+ #grounds{padding:var(--top) var(--right) var(--bottom) var(--left)}
+ .tourBook{grid-template-columns:36% minmax(0,1fr);border-radius:0}
+ .tourCover{padding:3.5vh 2vw}
+ .tourCaption h2{font-size:1.65em}
+ .tourPaper{padding:2.5vh 1.9vw;gap:1.75vh}
+ .parkList{grid-template:repeat(3,minmax(0,1fr))/repeat(4,minmax(0,1fr))}
+ .parkList button{font-size:clamp(12px,1.72vw,15px);padding:0 .38em .35em}
+ .hosts button{min-height:max(27px,7.6vh);font-size:13px}
+ .tourPaper footer small{font-size:12px;line-height:1.18}
+ .tourPaper footer .commit{min-height:max(32px,9vh)}
+ .weatherList button{flex-direction:row}
+ .weatherList svg{height:1.65em;width:1.65em}
+ .hub .matchup{gap:1.28vh}
+ .hub .duel{height:52%}
+ .hub .matchup p{font-size:12px}
+ .hub .parkMeta{font-size:12px}
+ #box.quick{gap:1.8vh;padding-top:2vh;padding-bottom:2.7vh}
+ #box.quick .quickPark{margin:0;min-height:2.1em}
+ #box.quick .levels{margin:.4em 0}
+ .quickSide canvas{height:clamp(49px,17vh,80px)}
+}
+@media (orientation:portrait){
+ .tourBook{grid-template-columns:1fr;grid-template-rows:30% minmax(0,1fr);height:min(100%,990px);width:min(100%,620px)}
+ .tourCover{padding:2vh 4vw}
+ .tourCaption h2{font-size:1.6em}
+ .tourCaption p{font-size:.83em}
+ .hub .matchup{gap:.45vh}
+ .hub .duel{height:57%}
+ .hub .matchup p{margin:0}
+ #brand{top:16%}
+}
+@media (max-width:690px) and (orientation:landscape){
+ #groundButton span{font-size:13px}
+ .parkList button{font-size:12px}
+ .tourCaption p{font-size:.86em}
+}
+.pausedBook .opponent{background:#f7e8db}
+.pausedBook .projectionNote{font-size:clamp(12px,2.2vh,16px);color:#556979;line-height:1.35}
+.pausedBook .finalTable{font-size:1.12em;text-align:center}
+.pausedBook .matchup h2{white-space:nowrap}
+#box.cupPause #actions{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+#box.cupPause #actions>:first-child{grid-column:span 2}
+#box.cupPause #actions>:nth-child(2){color:#234f74;background:#d2e2ef}
+@media(orientation:landscape) and (max-height:540px){
+ #box.cupPause{width:min(94%,620px);padding:3vh 3vw;gap:2.7vh}
+ #box.cupPause #actions{gap:8px;grid-template-columns:repeat(4,1fr)}
+ #box.cupPause #actions>:first-child{grid-column:span 4}
+ #box.cupPause #actions button{min-width:0;font-size:clamp(15px,4.6vh,20px)}
+}
+@media(max-height:360px) and (orientation:landscape){
+ #box.quick{padding:7px 15px 10px;gap:6px}
+ #box.quick h2{font-size:18px}
+ #box.quick .quickSide{padding:.35em}
+ #box.quick .levels{margin:.3em 0}
+ #box.quick .quickPark{min-height:2em}
+ #box.quick #actions button{min-height:35px}
+ #box.cupPause{padding:10px 16px;gap:8px}
+ .hub .matchup{gap:3px}
+ .hub .duel{height:49%}
+ .hub .duel small{display:none}
+ .tourCover{padding:12px}
+ .tourPaper{gap:5px}
+}
+@media(max-height:310px) and (orientation:landscape){
+ .quickSide canvas{height:44px}
+ .quickSide b{font-size:13px}
+ .hub .matchup p{margin:0}
+ .hub .cover{padding:4px 10px 6px}
+ #box.quick #copy>small{font-size:12px}
+ #box.quick .quickSide small{font-size:12px}
+ .hub .commit{min-height:29px}
+}

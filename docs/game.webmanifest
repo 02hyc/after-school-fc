@@ -1,0 +1,15 @@
+{
+  "name":"放课后 FC",
+  "short_name":"放课后 FC",
+  "description":"36 家俱乐部的欧冠之路",
+  "display":"standalone",
+  "orientation":"landscape",
+  "start_url":"./",
+  "scope":"./",
+  "background_color":"#bdcad7",
+  "theme_color":"#bdcad7",
+  "icons":[
+    {"src":"./touch.png","sizes":"180x180","type":"image/png"},
+    {"src":"./icon.png","sizes":"512x512","type":"image/png"}
+  ]
+}

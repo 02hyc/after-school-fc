@@ -1,0 +1,97 @@
+/* Attribute labels, in the same order in squad selection and match reports. */
+.collection button .baseGrade{
+  font-size:clamp(12px,1.75vh,16px);font-weight:800;line-height:1.15;position:absolute;
+  top:.4em;left:.48em;color:#455d71;font-variant-numeric:tabular-nums
+}
+.collection [aria-pressed=true] .baseGrade{color:#234768}
+.selection:not(.pickPeople) .nameplate{max-width:100%;width:max(82%,212px);padding:.78em .72em}
+.selection:not(.pickPeople) .standee{height:clamp(42px,57%,calc(100% - 9em))}
+.selection:not(.pickPeople) .coverNote{color:#fff;text-shadow:0 1px 4px #182437;font-size:.94em}
+.statLine,.affinity{display:flex;justify-content:space-evenly;align-items:center}
+.statLine{border-block:1px solid #21395620;margin:.55em 0;padding:.48em 0}
+.statLine div{flex:1;font-size:.8em;color:#53697a}
+.statLine div+div{border-left:1px solid #203c4a1c}
+.statLine b{display:block;font-weight:800;font-size:1.27em;color:#24374c;line-height:1.25}
+.affinity{color:#23634f;gap:.6em;font-size:.85em}
+.affinity span{display:flex;align-items:center;gap:.24em;white-space:nowrap}
+.affinity svg{width:1.2em;height:1.2em}
+.hub:not(.pausedBook) .bookTabs button{padding-inline:.22em}
+.report{display:flex;flex-direction:column;justify-content:space-evenly;gap:clamp(8px,2.2vh,24px);font-variant-numeric:tabular-nums}
+.report>*{flex-shrink:0}
+.reportTop,.modifierGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);text-align:center;gap:1em;position:relative}
+.reportTop>span{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font-weight:600;color:#516273;font-size:.82em}
+.clubPreview b{display:flex;gap:.36em;align-items:center;justify-content:center;white-space:nowrap;line-height:1.2}
+.clubPreview strong{font:italic 900 clamp(34px,min(6.9vh,6vw),68px)/1.14 "Avenir Next",sans-serif;display:block;letter-spacing:-.06em;text-indent:-.07em;color:#2a6087}
+.clubPreview:last-child strong{color:#a04637}
+.clubPreview div{margin-top:.16em;font-weight:800;font-size:.95em}
+.clubPreview small{color:#506173;font-weight:500;font-size:.81em}
+.meterStack{display:flex;flex-direction:column;gap:.33em}
+.meter{display:grid;grid-template-columns:2em 1fr 3.6em 1fr 2em;align-items:center;font-size:.9em;text-align:center;gap:.4em}
+.meter i{position:relative;background:#dce1df;height:.56em;border-radius:5px;overflow:hidden}
+.meter i:before{position:absolute;content:'';width:var(--n);right:0;top:0;bottom:0;background:#48799d;border-radius:4px}
+.meter i:last-of-type:before{left:0;background:#be6551}
+.meter b{font-weight:800}
+.factors{padding:.64em .3em;background:#e8eeed;border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:.44em .2em;font-size:.86em;line-height:1.23;font-weight:600}
+.factors span{color:#61707e}
+.factors span:first-child{color:#293e54}
+.factors .plus{color:#0c704f}
+.factors .minus{color:#9d402a}
+.quickPower{font-size:.83em;color:#245372}
+.quickSide:last-child .quickPower{color:#a04637}
+.quickSide{gap:.23em}
+.quickSide small{font-size:.72em}
+@media (orientation:portrait){
+ .selection:not(.pickPeople) .nameplate{width:54%;min-width:0;padding:.55em .38em;font-size:clamp(13px,3.2vw,18px)}
+ .selection:not(.pickPeople) .standee{height:100%}
+ .selection:not(.pickPeople) .coverNote{display:block;font-size:13px}
+ .selection:not(.pickPeople) .statLine{margin:.26em 0;padding:.29em 0}
+ .selection:not(.pickPeople) .affinity{font-size:12px;gap:.3em}
+ .selection:not(.pickPeople) .identity{gap:2vw}
+ .clubPreview small{font-size:12px}
+ .report{gap:10px}
+ .meterStack{gap:.16em}
+}
+@media (orientation:landscape) and (max-height:560px){
+ .selection:not(.pickPeople) .nameplate{width:min(99%,280px);padding:.42em .5em;margin-top:.45em}
+ .selection:not(.pickPeople) .nameplate h2{font-size:1.06em}
+ .selection:not(.pickPeople) .standee{height:calc(100% - 111px)}
+ .selection:not(.pickPeople) .coverNote{font-size:13px}
+ .statLine{margin:.3em 0;padding:.26em 0}
+ .statLine div{font-size:12px}
+ .affinity{font-size:12px}
+ .clubList button .crest{margin-left:.72em}
+ .collection.squads button .flag{font-size:1.18em}
+ .squads .baseGrade,.clubList .baseGrade{font-size:12px}
+ .collection.squads button{justify-content:flex-start;padding-left:2.1em}
+ .collection.squads button .baseGrade{left:.33em;top:50%;transform:translateY(-50%)}
+ .clubPreview strong{font-size:clamp(24px,8.8vh,40px)}
+ .clubPreview small{font-size:12px;line-height:1.12}
+ .clubPreview div{margin:0;font-size:13px}
+ .clubPreview b .crest{width:1.55em;height:1.55em}
+ .report{gap:1.6vh}
+ .meterStack{gap:.26em}
+ .meter{font-size:13px}
+ .factors{font-size:12px;gap:.25em .15em;padding:.45em .2em}
+ .quickSide canvas{grid-row:1/4}
+ .quickSide{gap:.13em;grid-template-columns:35% 65%}
+ .quickSide small{font-size:12px}
+}
+@media (orientation:landscape) and (max-height:355px){
+ .clubPreview small{display:none}
+ .report{gap:4px}
+ .factors{padding:.24em 0}
+ .meterStack{gap:0}
+ .selection:not(.pickPeople) .standee{height:calc(100% - 104px)}
+ .collection .baseGrade{top:.2em;left:.28em}
+ .quickSide canvas{height:50px}
+}
+@media (orientation:landscape) and (max-width:700px){
+ .clubList button .crest{margin-left:1em}
+ .collection .baseGrade{font-size:11px}
+ .clubList button b{font-size:11px}
+ .collection.squads button{padding-left:1.9em;gap:.07em;font-size:11px}
+ .collection.squads button .baseGrade{left:.27em}
+ .collection.squads button .flag{font-size:1.04em}
+ .factors{font-size:12px}
+ .hub:not(.pausedBook) .bookTabs button{font-size:12px}
+}
