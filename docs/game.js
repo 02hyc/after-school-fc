@@ -436,8 +436,25 @@ function restartUI(){
   setText($('kickSide'),'定位球练习　·　'+combo[game.restartKind(read(i))])
   setText($('kickGuide'),pressed(i+'kick')?'松开射门，再按一次':'左挑射 · 右低射 · 跳起凌空')
 }
+// A neutral final has a single shared caption. Reserve both timer slots even
+// when only one side has a pickup so the caption always stays on centre.
+function finalContext(){
+  const caption=$('matchContext')
+  const active=touring&&liveRound===16
+  if(active === caption.hidden)caption.hidden = !active
+  if(!active)return
+  const extra=period===1?'上':period===2?'下':''
+  const full='决赛'+(extra?'加时'+extra+'半场':'')+' · 中立场 · '+park.title
+  const brief=extra?'决赛 · 加时'+extra:'决赛 · 中立场'
+  if(caption.getAttribute('aria-label')!==full){
+    caption.setAttribute('aria-label',full)
+    caption.firstElementChild.textContent=full
+    caption.lastElementChild.textContent=brief
+  }
+}
 function hud(){
   restartUI()
+  finalContext()
   const {score,time,overtime}=game,sec=Math.ceil(time)
   for(let i=0;i<2;i++){
     const perk=game.players[i].power,badge=$('b'+i)
@@ -451,12 +468,12 @@ function hud(){
     let info=i===0&&!touring&&!practice?'快速对战':''
     if(online)info=i===online.side?(ping==null?'我方':'我方 '+ping+' ms'):(i?'好友 · 右':'好友 · 左')
     if(online?.period&&i!==online.side)info=online.period===1?'加时上半场':'加时下半场'
-    if(touring){
+    if(touring&&liveRound<16){
       if(i===0)info=period?'加时'+(period===1?'上':'下')+'半场':liveRound<8?'欧冠 · 第 '+(liveRound+1)+'/8 轮':titles[liveRound]
-      else if(liveRound>=9&&liveRound<16&&liveRound%2){
+      else if(liveRound>=9&&liveRound%2){
         const prev=firstLeg(cup,liveRound)
         info='总比分 '+(prev[0]+score[0])+' – '+(prev[1]+score[1])
-      }else if(liveRound<16)info=cup.rounds[liveRound].find(m=>m.a===cup.team).home===cup.team?'主场':'客场'
+      }else info=cup.rounds[liveRound].find(m=>m.a===cup.team).home===cup.team?'主场':'客场'
     }
     // Never show zero while an effect is still active. Short freezes need
     // the second decimal to distinguish resistance from a full freeze.
@@ -1074,7 +1091,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.11.1#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.11.2#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')
@@ -1264,7 +1281,7 @@ function displayMatch(){
   preparePad()
   for(const {panel} of awakenings)panel.hidden=true
   $('matchHud').classList.toggle('isPractice',practice)
-  remaining=1.74;fx=[];trail=[];trailOwner=null;hud();setCall(3,true);resize()
+  remaining=1.74;fx=[];trail=[];trailOwner=null;resize();hud();setCall(3,true)
 }
 $('start').onclick=()=>quickSetup()
 function pauseStandings(){

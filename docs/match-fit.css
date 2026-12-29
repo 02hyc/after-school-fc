@@ -14,7 +14,7 @@
   right:calc(var(--hud-right) - var(--hud-pause) - var(--hud-gap))
 }
 #match.dockPause #pause{
-  top:auto;bottom:clamp(7px,2vh,22px);right:50%;transform:translateX(50%);
+  top:auto;bottom:clamp(7px,2vh,22px);right:50%;transform:translateX(50%);z-index:1;
   --icon:min(40px,calc(var(--key-limit)*.84))
 }
 .matchCenter{
@@ -48,7 +48,22 @@
 #bonuses span:empty{visibility:hidden}
 #bonuses .timed{padding-bottom:3px}
 #bonuses:has(#b1:empty) #b0.stage{grid-column:1/-1;justify-self:center;min-width:48%;padding-inline:.65em}
-#bonuses:has(#b1:empty) #b0.stage+#b1{display:none}
+#bonuses:has(#b1:empty) #b0.stage~#b1{display:none}
+#matchContext{
+  display:flex;align-items:center;justify-content:center;
+  background:#1c3247ef;white-space:nowrap;
+  height:var(--hud-detail);font-size:var(--hint);line-height:1.25;
+  border-radius:calc(var(--hud-detail)*.34);color:#ffebbc
+}
+#matchContext small{display:none;font:inherit;font-weight:700}
+#bonuses:has(#matchContext:not([hidden])){grid-template-columns:1fr 40% 1fr}
+#bonuses:not(:has(.timed)) #matchContext{
+  grid-column:1/-1;min-width:68%;padding-inline:.75em;justify-self:center
+}
+#bonuses:has(#matchContext:not([hidden])):not(:has(.timed))>span{display:none}
+#bonuses:has(.timed) #matchContext b{display:none}
+#bonuses:has(.timed) #matchContext small{display:block}
+#bonuses:has(#matchContext:not([hidden]))>span{font-size:min(var(--hint),calc(var(--hud-center)*.047))}
 /* During countdown and kick-off, use the detail row for the call.
    A normal goal has its own row. Compact heights share the same slot. */
 #matchHud.calling:not(.celebrating) #bonuses,.shortHud .calling #bonuses,
@@ -112,9 +127,10 @@
 .tightWing .awakePanel time{grid-area:1/2}
 .smallWing .awakePanel{column-gap:.24em}
 .smallWing .statusRail>span{padding:0 .15em;font-size:10px;letter-spacing:-.02em}
-.slimHud #board b{font-size:10px}
-.slimHud #board b.long .crest,.slimHud #board b .flag{display:none}
-.slimHud #board b .crest{width:1.12em;height:1.12em}
+.slimHud #board b{font-size:10px;gap:.16em}
+.slimHud #board b.long{font-size:min(10px,calc(var(--hud-center)*.043))}
+.slimHud #board b .crest{width:1.08em;height:1.08em}
+.slimHud #board b .flag{font-size:1em}
 .slimHud #bonuses span{font-size:10px}
 #kickInfo{
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;

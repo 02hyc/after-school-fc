@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="./panel-fit.css?v=layout1111">
   <link rel="stylesheet" href="./book-fit.css?v=layout1111">
   <link rel="stylesheet" href="./friends-fit.css?v=layout1111">
-  <link rel="stylesheet" href="./match-fit.css?v=layout1111">
+  <link rel="stylesheet" href="./match-fit.css?v=final1112">
   <link rel="apple-touch-icon" sizes="180x180" href="./touch.png?v=yukino">
   <link rel="icon" type="image/png" sizes="48x48" href="./favicon.png?v=yukino">
   <link rel="manifest" href="./game.webmanifest">
@@ -73,7 +73,11 @@
             <b id="blue">蓝方</b><span id="s0">0</span>
             <time id="clock">1:00</time><span id="s1">0</span><b id="red">红方</b>
           </div>
-          <div id="bonuses"><span id="b0"></span><span id="b1"></span></div>
+          <div id="bonuses">
+            <span id="b0"></span>
+            <div id="matchContext" hidden><b></b><small></small></div>
+            <span id="b1"></span>
+          </div>
           <div id="call" aria-live="polite"></div>
           <aside id="kickInfo" hidden>
             <div id="kickSide"></div>
@@ -104,6 +108,6 @@
     </section>
   </div>
 </main>
-<script type="module" src="./game.js?v=layout1111"></script>
+<script type="module" src="./game.js?v=final1112"></script>
 </body>
 </html>
