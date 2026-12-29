@@ -9,7 +9,7 @@
   "background_color":"#bdcad7",
   "theme_color":"#bdcad7",
   "icons":[
-    {"src":"./touch.png","sizes":"180x180","type":"image/png"},
-    {"src":"./icon.png","sizes":"512x512","type":"image/png"}
+    {"src":"./icon-192.png?v=yukino","sizes":"192x192","type":"image/png"},
+    {"src":"./icon.png?v=yukino","sizes":"512x512","type":"image/png"}
   ]
 }

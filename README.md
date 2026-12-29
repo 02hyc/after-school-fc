@@ -1,4 +1,4 @@
-# 放课后 FC
+# <img src="docs/touch.png" alt="" width="56" align="absmiddle"> 放课后 FC
 
 [**开始游戏**](https://02hyc.github.io/after-school-fc/)　·　[反馈问题](https://github.com/02hyc/after-school-fc/issues)
 

@@ -2,8 +2,15 @@
 #groundButton svg{width:1.3em;height:1.3em}
 #groundButton:after,.quickPark:after{content:"";width:.37em;height:.37em;border:solid currentColor;border-width:0 .125em .125em 0;transform:rotate(45deg);margin-left:.25em;margin-bottom:.23em}
 #field.wait #groundButton{visibility:hidden}
-#field.night #brand{color:#fffbeb;filter:drop-shadow(0 1px 3px #151c31bd)}
-#field.night .line{color:#ffb6a4}
+#field.night #brand{color:#fffbeb;filter:drop-shadow(0 3px 5px #0a122c66)}
+/* The right-hand lettering uses the same alpha mask on dark pitches.
+   Leave the portrait and the two petals in their original colors. */
+#field.night #brand::after{
+ content:"";position:absolute;inset:0;background:#fff9ec;
+ -webkit-mask:url(./wordmark.webp) center/contain no-repeat;
+ mask:url(./wordmark.webp) center/contain no-repeat;
+ clip-path:polygon(33% 26%,90% 26%,90% 38%,96% 41%,96% 81%,34% 81%,32% 71%,33% 63%)
+}
 #field.night :is(#tools button,#records,#groundButton,#pause){background:#f5f4eec9;border-color:#ffffff78}
 #field.night #board{box-shadow:0 0 0 1px #ffffff40,0 3px 9px #090f2f24}
 #field.night #enterCup{box-shadow:0 0 0 1px #edeedd75,0 4px 12px #09152d30}
@@ -80,7 +87,6 @@
  .hub .matchup{gap:.45vh}
  .hub .duel{height:57%}
  .hub .matchup p{margin:0}
- #brand{top:16%}
 }
 @media (max-width:690px) and (orientation:landscape){
  #groundButton span{font-size:13px}

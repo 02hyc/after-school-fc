@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="放课后 FC">
   <meta name="description" content="选一支欧冠俱乐部，与团子球员一起从联赛阶段踢到决赛。">
   <title>放课后 FC · After School Football Club</title>
+  <link rel="preload" href="./wordmark.webp" as="image">
   <link rel="preload" href="./field.webp" as="image">
   <link rel="preload" href="./yukino.webp" as="image">
   <link rel="preload" href="./touma.webp" as="image">
@@ -20,8 +21,8 @@
   <link rel="stylesheet" href="./grounds.css">
   <link rel="stylesheet" href="./strength.css">
   <link rel="stylesheet" href="./viewport.css">
-  <link rel="apple-touch-icon" href="./touch.png">
-  <link rel="icon" href="./touch.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./touch.png?v=yukino">
+  <link rel="icon" type="image/png" sizes="48x48" href="./favicon.png?v=yukino">
   <link rel="manifest" href="./game.webmanifest">
 </head>
 <body>
@@ -29,14 +30,9 @@
   <canvas id="screen" aria-hidden="true"></canvas>
   <div id="safe">
     <section id="menu" aria-label="开始菜单">
-      <h1 class="sr">放课后 FC</h1>
+      <h1 id="brand"><img src="./wordmark.webp" width="2172" height="724" alt="放课后 FC" draggable="false" fetchpriority="high"></h1>
       <button id="records" class="icon" aria-label="查看战绩"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16v-6m6 6V4m6 12v-4"/></svg></button>
       <button class="icon" id="groundButton" aria-label="选择球场与天气"></button>
-      <div id="brand" aria-hidden="true">
-        <div class="title">放课后 <i>FC</i></div>
-        <svg viewBox="0 0 450 26" class="line"><path fill="currentColor" d="M4 22Q178-1 449 6L405 12Q250 5 4 22Z"/></svg>
-        <div class="cap">AFTER SCHOOL FOOTBALL CLUB</div>
-      </div>
       <button class="choice home" id="team0"></button><button class="choice away" id="team1"></button>
       <div id="pick">
       <button id="enterCup" class="icon chunk" aria-label="欧冠之路">
