@@ -1,5 +1,5 @@
 import {Match} from './match.js?v=clubs27'
-import {drawPlayer} from './sprites.js?v=clubs27'
+import {drawPlayer} from './sprites.js?v=duet1101'
 import {ballArt} from './art.js'
 import {effect, pickup, breakIce} from './effects.js?v=items'
 import {kickReach, pickupRadius, talents} from './talents.js?v=clubs27'

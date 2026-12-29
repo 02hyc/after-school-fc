@@ -23,7 +23,15 @@ for(const file of readdirSync(root).filter(f => f.endsWith('.js'))){
 const manifest = JSON.parse(text('game.webmanifest'))
 for(const ref of [manifest.start_url,manifest.scope]) assert.equal(new URL(ref,mount).href, mount.href)
 for(const icon of manifest.icons) check(icon.src)
-for(const file of ['cast.webp','yukino.webp','touma.webp','jujutsu.webp','clubs.webp','nanami.webp']) check(file)
+for(const file of ['cast.webp','duet.webp','jujutsu.webp','clubs.webp','nanami.webp']) check(file)
+// A cached renderer from an older screen would request the retired pet sheets.
+const renderers = new Set()
+for(const file of readdirSync(root).filter(f => f.endsWith('.js'))){
+  for(const [,ref] of text(file).matchAll(/from\s*['"](\.\/sprites\.js[^'"]*)['"]/g)) renderers.add(ref)
+}
+assert.equal(renderers.size,1,'All player views must share one renderer')
+assert.match(text('index.html'),/rel="preload" href="\.\/duet\.webp"/)
+assert.doesNotMatch(text('index.html'),/\/(yukino|touma)\.webp/)
 for(const {world} of profiles) assert(parks.includes(world),world)
 for(const key of parks) {
   check(groundFile(key))

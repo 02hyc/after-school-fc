@@ -1,4 +1,4 @@
-import {drawPlayer,ready} from './sprites.js?v=clubs27'
+import {drawPlayer,ready} from './sprites.js?v=duet1101'
 import {badge,shortName,squads,names} from './roster.js?v=clubs27'
 import {ballArt} from './art.js'
 import {parks,thumb,venue,glyph} from './grounds.js?v=clubs27'

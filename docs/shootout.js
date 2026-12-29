@@ -1,5 +1,5 @@
 import {teamLabel} from './roster.js?v=clubs27'
-import {drawPlayer} from './sprites.js?v=clubs27'
+import {drawPlayer} from './sprites.js?v=duet1101'
 import {ballArt} from './art.js'
 import {coast} from './coast.js?v=clubs27'
 

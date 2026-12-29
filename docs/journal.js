@@ -1,6 +1,6 @@
 import {names,teamLabel} from './roster.js?v=clubs27'
 import {profiles} from './profiles.js?v=clubs27'
-import {drawPlayer} from './sprites.js?v=clubs27'
+import {drawPlayer} from './sprites.js?v=duet1101'
 import {titleOf,progressOf,career} from './career.js?v=clubs27'
 import {talents} from './talents.js?v=clubs27'
 import {lanes,gamesPlayed,offer,taken,counts,trainingSummary,trainingGains} from './training.js?v=impact'
