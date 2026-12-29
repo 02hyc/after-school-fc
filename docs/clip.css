@@ -1,0 +1,74 @@
+/* The portrait and the explanation stay on the left; all three comparisons
+   share the same player, camera and playback controls on the right. */
+#clubPanel .hasFilm .paper{gap:clamp(8px,1.7vh,18px);padding:clamp(14px,3.4vh,32px) clamp(14px,2.5vw,34px)}
+#clubPanel .hasFilm .identity{flex:1;min-height:0;gap:.8em;padding:.6em 0}
+.hasFilm .standee{height:auto;flex:1;min-height:0;max-height:64%}
+.hasFilm .nameplate{flex:none;margin:0;width:96%;padding:.72em .85em .9em}
+.hasFilm .filmTitle{display:block;border-top:1px solid #27456124;margin:.46em auto .2em;padding-top:.41em;color:#255e82;font-size:1.15em}
+#clubPanel .hasFilm .filmDesc{font-size:.93em;color:#29435d;line-height:1.48;text-wrap:balance}
+.filmOptions{display:flex;justify-content:center;gap:.22em;background:#f8f7f2eb;border-radius:9px;padding:3px;flex:none}
+.filmOptions:empty{display:none}
+.filmOptions button{font-size:.87em;flex:auto;min-height:2.35em;border-radius:6px}
+.filmOptions [aria-pressed=true]{background:#246356;color:#fff}
+.dossier .bookTabs button{padding:0 .23em}
+.film{
+  display:flex;flex:1;min-height:0;flex-direction:column;justify-content:center;
+  gap:clamp(6px,1.45vh,16px);font-size:clamp(14px,1.9vh,18px);
+}
+.filmBar,.filmBar>div{display:flex;align-items:center;gap:.48em}
+.filmBar>div{margin-right:auto;gap:.16em}
+.filmBar button{min-height:2.38em;padding-inline:.95em;border-radius:7px;background:#e9eeec;color:#304c64}
+.filmBar [data-mode]{background:none;border-radius:0;color:#47617a;border-bottom:3px solid transparent}
+.filmBar [aria-pressed=true]{border-color:#296989;color:#145477;font-weight:800}
+.filmBar [data-mode="2"][aria-pressed=true]{border-color:#c68645;color:#935019}
+.filmCanvas{position:relative;min-height:0;flex:0 1 auto;width:100%;aspect-ratio:680/236}
+.filmCanvas canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;border-radius:11px}
+.filmTime{height:1.42em;display:flex;align-items:center;flex:none;padding:0 3px;gap:.82em}
+.filmTime small{white-space:nowrap;color:#536a77;font-size:max(12px,.83em)}
+.filmTime input{
+  appearance:none;-webkit-appearance:none;display:block;width:100%;height:2em;
+  background:linear-gradient(to right,#397b89 var(--done,0%),#d7e0df var(--done,0%)) center/100% 4px no-repeat;
+  cursor:pointer;touch-action:none;outline-offset:2px;
+}
+.filmTime input::-webkit-slider-thumb{appearance:none;width:1.12em;height:1.12em;background:#286778;border-radius:50%;border:2px solid #fff;box-shadow:0 0 2px #1d303d}
+.filmTime input::-moz-range-thumb{width:1em;height:1em;background:#286778;border-radius:50%;border:2px solid #fff}
+@media(orientation:landscape) and (max-height:540px){
+  #clubPanel .hasFilm .paper{padding:2.5vh 2vw;gap:1.25vh}
+  #clubPanel .hasFilm .identity{gap:.34em;padding:.32em 0}
+  #clubPanel .hasFilm .cover{padding:2vh 1.6vw}
+  .hasFilm .nameplate{padding:.55em .62em}
+  .hasFilm .filmTitle{margin:.26em 0 .13em;padding-top:.25em;font-size:1.05em}
+  .filmBar button{min-height:2.14em;padding-inline:.8em}
+  .film{gap:1.25vh}
+  .filmOptions button{min-height:2.2em}
+}
+@media(orientation:landscape) and (max-height:340px), (orientation:landscape) and (max-width:670px){
+  .dossier .bookTabs button,.hasFilm footer button,.dossier footer button{font-size:13px}
+  .dossier footer{gap:5px}
+  .dossier footer button,.dossier footer .commit{padding-inline:.65em}
+  #clubPanel .hasFilm .paper{padding:6px 10px;gap:4px}
+  #clubPanel .hasFilm .cover{padding:5px 7px}
+  .hasFilm .nameplate{padding:.35em;width:100%}
+  #clubPanel .hasFilm .filmDesc{font-size:12px;line-height:1.35}
+  .hasFilm .filmTitle{font-size:13px}
+  .filmOptions{gap:0;padding:2px}
+  .filmOptions button{font-size:12px}
+  .filmBar{gap:4px}
+  .filmBar button{font-size:13px;padding-inline:.58em}
+  .film{gap:3px}
+  .filmTime{height:18px}
+  .filmTime input{height:18px}
+}
+@media(orientation:portrait){
+  .hasFilm .standee{width:35%;height:100%;flex:none;max-height:100%}
+  #clubPanel .hasFilm .identity{gap:2vw;padding-block:.3em}
+  #clubPanel .hasFilm .nameplate{max-width:61%;padding:.55em}
+  .hasFilm .filmTitle{margin:.18em auto .12em;padding-top:.2em}
+  .filmBar button{padding-inline:.62em}
+  .filmOptions{margin-inline:auto;width:min(100%,400px)}
+}
+@media(max-width:380px){
+  .dossier .bookTabs button,.dossier footer button{font-size:12px}
+  .dossier footer button{padding-inline:.48em}
+  #clubPanel .hasFilm .filmDesc{font-size:12px;line-height:1.35}
+}

@@ -2,7 +2,8 @@ import {playGround} from './sound.js?v=items'
 import {ratings,cupTeams} from './strength.js'
 import {clubCard,numberBadge,playerTrait,matchReport} from './report.js'
 import {venue,groundOf,cupVenue,venueText} from './grounds.js'
-import {gameRect} from './viewport.js?v=items'
+import {gameRect} from './viewport.js?v=film1'
+import {clipMarkup,mountClip} from './clip.js'
 import {squads,names,badge,teamLabel as team,shortName} from './roster.js'
 import {titles,standings,aggregate,winner} from './cup.js'
 import {profiles} from './profiles.js'
@@ -49,7 +50,10 @@ function coverPark(ground){
   cover.dataset.world=ground.key
   playGround(ground.key)
 }
+let stopClip=null
 function mount(html,onBack){
+  stopClip?.()
+  stopClip=null
   panel.hidden=false
   panel.innerHTML=html
   find('.return').onclick=onBack
@@ -84,29 +88,31 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
   const title=isCup?'欧冠之路':side?'客队阵容':'主队阵容'
   const pots=['一档','二档','三档','四档']
   if(!isCup)pots.push('国家队')
+  let demoMode=1
   function dossier(id,page=0){
     const story=profiles[id],stadium=venue(groundOf(id))
     const flip=delta=>{tap();dossier((id+delta+profiles.length)%profiles.length,page)}
     const counter=String(id+1).padStart(2,'0')+'/'+profiles.length
-    mount(`<article class="book dossier">
+    mount(`<article class="book dossier ${page===0?'hasFilm':''}">
       <div class="cover">
         <header>${back}<span>人物档案 ${counter}</span></header>
         <div class="identity">
           <div class="standee">${player(id)}</div>
-          <div class="nameplate">${playerName(id)}<p class="parkName">${venueText(stadium)}</p></div>
+          <div class="nameplate">${playerName(id)}${page===0?'<b class="filmTitle"></b><p class="filmDesc"></p>':'<p class="parkName">'+venueText(stadium)+'</p>'}</div>
         </div>
+        ${page===0?'<div class="filmOptions" role="group" aria-label="对比例子"></div>':''}
       </div>
       <div class="paper">
-        ${tabs(['球员特性','作品与人物'],page)}
-        <div class="reading" tabindex="0">
-          ${page===0?talentNotes(id):`<h3>出场作品</h3>
+        ${tabs(['球技演示','球员特性','作品与人物'],page)}
+        ${page===0?clipMarkup():`<div class="reading" tabindex="0">
+          ${page===1?talentNotes(id):`<h3>出场作品</h3>
           <h2>${story.work}</h2>
           <p>${story.story}</p>
           <hr>
           <h3>人物简介</h3>
           <h2>${story.name}</h2>
           <p>${story.bio}</p>`}
-        </div>
+        </div>`}
         <footer>
           <button class="previous">上一位</button>
           <button class="following">下一位</button>
@@ -114,6 +120,7 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
         </footer>
       </div></article>`,()=>{tap();render()})
     coverPark(stadium)
+    if(page===0)stopClip=mountClip(find('.dossier'),id,demoMode,tap,n=>{demoMode=n})
     choose('[data-tab]',i=>{tap();dossier(id,i)})
     find('.previous').onclick=()=>flip(-1)
     find('.following').onclick=()=>flip(1)

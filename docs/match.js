@@ -110,6 +110,28 @@ const SKILL = [
 const skillIds = SKILL.map(s=>s.level)
 const cpuSkill = level => SKILL.find(s => s.level === level)
 
+// Expert decisions spend fractional chances on eligible plays. For example,
+// at .75 willingness the CPU takes three of four opportunities, without a
+// run of random misses. Offset each decision so the misses do not coincide.
+const initialCadence = {kick:.54, jump:.49, lob:.64, drive:.52, corner:.56, restart:.40, lowRestart:.24}
+function attempt(cadence, action, chance) {
+  if (!cadence) return Math.random() < chance
+  const total = cadence[action] + bound(chance, 0, 1)
+  cadence[action] = total % 1
+  return total >= 1
+}
+function expertState(match) {
+  if (!match.plan || match.cpu.level !== 2) return null
+  match.ai.cadence ??= {...initialCadence, lastHigh:false}
+  return match.ai.cadence
+}
+function savedCadence(state) {
+  if (!state) return null
+  const result = {lastHigh:flag(state.lastHigh)}
+  for (const key of Object.keys(initialCadence)) result[key] = number(state[key], 0, 1)
+  return result
+}
+
 // Defensive line when the other team controls the ball, preferred shooting
 // distances for low drives and lobs, and willingness to contest high balls.
 const STYLES = {
@@ -140,10 +162,16 @@ function tactics(team, skill) {
   const blend = (a,b) => mix(a,b,pressure)
   const topRead = bound(.42 * quality + .61, 0, 1)
   const shot = rating(team.shot), air = rating(team.air)
+  const speed = blend(.70+.12*edge,.70+.30*topRead)
+  const delay = blend(.265-.085*edge,.262-.20*topRead)
+  const expert = level === 2
+  // Teams already differ in physical pace. A narrower band for the CPU
+  // controller limits compounding team, weather and player modifiers.
   return {
-    style, reading:blend(.19+.42*quality,topRead),
-    speed:blend(.70+.12*edge,.70+.30*topRead),
-    delay:blend(.265-.085*edge,.262-.20*topRead),
+    style:expert ? {...style, line:mix(590,style.line,.55), space:mix(135,style.space,.55)} : style,
+    reading:blend(.19+.42*quality,topRead),
+    speed:expert ? mix(.86,speed,.4) : speed,
+    delay:expert ? mix(.152,delay,.4) : delay,
     error:blend(55-24*edge,61-55*topRead),
     shoot:blend(.54+.14*(shot-.5),bound(.41+topRead*.46+.14*shot,.44,.99)),
     jump:blend(bound(.42+.12*(air-.5)+style.jump*.4,.06,.70),
@@ -245,6 +273,7 @@ function matchState(s) {
       vy: number(b.vy, -1600, 1600), angle: number(b.angle), spin: number(b.spin)
     },
     ai: {
+      cadence: savedCadence(ai.cadence),
       think: number(ai.think, 0, 1.5), drive: flag(ai.drive), dir: direction(ai.dir), shoot: flag(ai.shoot),
       lob: flag(ai.lob), jumpWait: number(ai.jumpWait, -1e8, 1),
       jumpRead: number(ai.jumpRead ?? 0, 0, 7)
@@ -381,6 +410,7 @@ export class Match {
       vy: 0, angle: 0, spin: 0
     }
     this.ai = {think: random(.1, .28), dir: 0, shoot: false, lob: false, drive: false,
+      cadence:this.ai?.cadence ?? null,
       jumpWait: 0, jumpRead: this.ai?.jumpRead ?? 0}
     if (this.restart) {
       const i = this.restart.player
@@ -558,16 +588,27 @@ export class Match {
     } else {
       this.ai.think -= STEP
       if (this.ai.think > 0 && restart.life > 1e-9) return
-      const draw = Math.random()
+      const cadence = expertState(this)
       if (this.plan) {
         const {style, reading} = this.plan
         const lob = (.22 + style.lob * .52 + .12 * reading) * this.cpu.loft
-        dir = draw < lob ? 1 : draw < lob + style.drive * .62 ? -1 : 0
-      } else dir = draw < .37*this.cpu.loft ? 1 : draw < .37*this.cpu.loft+.31 ? -1 : 0
+        if (cadence) {
+          // Never chain high set pieces; choose a drive or an arc in between.
+          const high = attempt(cadence, 'restart', Math.min(.48,lob)) && !cadence.lastHigh
+          dir = high ? 1 : attempt(cadence, 'lowRestart', style.drive*.95) ? -1 : 0
+        } else {
+          const draw = Math.random()
+          dir = draw < lob ? 1 : draw < lob + style.drive * .62 ? -1 : 0
+        }
+      } else {
+        const draw = Math.random()
+        dir = draw < .37*this.cpu.loft ? 1 : draw < .37*this.cpu.loft+.31 ? -1 : 0
+      }
       this.ai.think = .12
     }
     this.restart = null
-    this.ai.think = this.plan ? this.plan.delay * random(.91, 1.31)
+    if (inputs.length === 1 && expertState(this)) this.ai.think = .16
+    else this.ai.think = this.plan ? this.plan.delay * random(.91, 1.31)
       : i ? .17 : this.cpu.anticipate ? .26 : random(.40, .73)
     this.move(i, dir, true)
     this.shot(i, inputs.length === 1, true)
@@ -675,13 +716,14 @@ export class Match {
     const {ai, ball: b, plan} = this
     const {reading, style} = plan
     const [rival, p] = this.players
-    ai.think = plan.delay * random(.84, 1.16)
+    const cadence = expertState(this)
+    ai.think = plan.delay * (cadence ? random(.988,1.012) : random(.84,1.16))
     // Learn a keeper's repeated jumps from visible play. Mix in a dipping
     // finish on later chances, while keeping a stationary keeper honest.
     ai.jumpRead = rival.x < 210 && rival.y < FLOOR - 19 ? 7 : Math.max(0, ai.jumpRead - ai.think)
     const gap = p.x - b.x, space = b.x - rival.x
     const speed = RUN * factor(p, 'speed') * plan.speed
-    const error = random(-1, 1) * plan.error * (this.landingHint(1) === null ? 1 : .6)
+    const error = random(-1, 1) * plan.error * (cadence ? .2 : 1) * (this.landingHint(1) === null ? 1 : .6)
     const arc = descent(b, 324)
     const high = arc > .04 && (b.y < 324 || b.vy < -290)
     const landing = travel(b, arc)
@@ -724,12 +766,16 @@ export class Match {
     const ballY = Math.min(FLOOR - R, b.y + meet * (b.vy + G * meet / 2))
     const footY = Math.min(FLOOR, p.y + meet * (p.vy + PLAYER_G * meet / 2))
     ai.shoot = gap > -22 && gap < 81 + closing * .16 && ballY > footY - 72 &&
-      Math.random() < plan.shoot
+      attempt(cadence, 'kick', plan.shoot * (cadence ? .96 : 1))
     const above = rival.y < FLOOR - 25
     const inBox = rival.x < 192 && b.x > 212 && b.x < 490
     const open = space > (inBox ? 68 : 136) && b.x > 210 && b.x < 711
-    ai.lob = open && !above && Math.random() < this.cpu.loft * (inBox ? .72 + .24 * reading : style.lob + .22 * reading)
-    ai.drive = !ai.lob && Math.random() < (above ? plan.shoot : style.drive)
+    const canAim = !cadence || ai.shoot
+    const lob = cadence ? mix(.43, style.lob, .55) : style.lob
+    const lift = this.cpu.loft * (inBox ? .72 + .24 * reading : lob + .22 * reading)
+    const drive = cadence ? mix(.30, style.drive, .55) : style.drive
+    ai.lob = canAim && open && !above && attempt(cadence, 'lob', cadence ? Math.min(.48,lift) : lift)
+    ai.drive = canAim && !ai.lob && attempt(cadence, 'drive', above ? plan.shoot : drive)
 
     if (p.y !== FLOOR || p.recovery || ai.jumpWait > 0) return
     const jumpTime = JUMP * factor(p, 'jump') / PLAYER_G
@@ -751,7 +797,8 @@ export class Match {
     const recover = gap < -45 && gap > -161 && b.y > 377 && b.vx < speed
     if (canHead || recover || risingShot) {
       ai.jumpWait = .21
-      if (Math.random() < adjustJump(pattern, plan.jump, context)) p.jumpBuffer = .10
+      const chance = adjustJump(pattern, plan.jump, context)
+      if (attempt(cadence, 'jump', chance * (cadence ? .94 : 1))) p.jumpBuffer = .10
     }
   }
 
@@ -867,13 +914,14 @@ export class Match {
     // Against a keeper planted behind the line, aim in the gap below the bar.
     const keeper = this.players[1 - i]
     const cpu = single && i === 1
-    const aimCorner = cpu && !restart && this.cpu.finish
+    const cadence = cpu ? expertState(this) : null
+    const aimCorner = cpu && !restart && !cadence?.lastHigh && this.cpu.finish
     const chip = aimCorner && keeper.x < MOUTH + 8 && keeper.y === FLOOR &&
-      b.x > 222 && b.x < 650 && Math.random() < this.cpu.finish * Math.max(.70, this.cpu.shot)
+      b.x > 222 && b.x < 650 && attempt(cadence, 'corner', this.cpu.finish * Math.max(.70, this.cpu.shot))
     const dip = aimCorner && this.plan && keeper.x < 194 && keeper.x > MOUTH &&
-      b.x > 362 && b.x < 780 && Math.random() < this.cpu.finish * (this.ai.jumpRead > 0 ? .56 + .30 * this.plan.reading : .16)
+      b.x > 362 && b.x < 780 && attempt(cadence, 'corner', this.cpu.finish * (this.ai.jumpRead > 0 ? .56 + .30 * this.plan.reading : .16))
     const kind = air ? 'volley' : chip || dip ? 'normal' : i === 1 && this.ai.drive ? 'drive' :
-      i === 1 && this.ai.lob ? 'lob' : cpu && !restart && this.plan ? 'normal'
+      i === 1 && this.ai.lob && !cadence?.lastHigh ? 'lob' : cpu && !restart && this.plan ? 'normal'
       : aim > 0 ? 'drive' : aim < 0 ? 'lob' : 'normal'
     const v = shotVector(kind, i, p, b)
     if (dip && !air) {
@@ -887,6 +935,7 @@ export class Match {
       v.vy = (325 - b.y) / t - G * (t + STEP) / 2
     }
     const actual = finishShot(this, i, kind, v)
+    if (cadence) cadence.lastHigh = actual === 'lob' || (!air && !!(chip || dip))
     if(cpu && this.cpu.power<1){
       v.vx*=this.cpu.power
       if(v.vy<0)v.vy*=Math.sqrt(this.cpu.power)
