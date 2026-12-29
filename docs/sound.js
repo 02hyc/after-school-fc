@@ -201,8 +201,20 @@ const presets={
   start:[899,888,.21,.075,'square']
 }
 export function sound(effect){
+  if(!ctx||ctx.state==='closed'||away||prefs.muted||!prefs.effects)return
+  if(effect==='awaken'){
+    // A low impact and an upward sweep, routed through the effects slider.
+    for(const [from,to,delay,life,volume,wave] of [[195,53,0,.28,.32,'sine'],[285,1730,.04,.48,.18,'triangle']]){
+      const t=ctx.currentTime+delay,s=ctx.createOscillator(),g=ctx.createGain()
+      s.type=wave;s.frequency.setValueAtTime(from,t);s.frequency.exponentialRampToValueAtTime(to,t+life)
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.025)
+      g.gain.exponentialRampToValueAtTime(.0001,t+life)
+      s.connect(g);g.connect(effectsBus);s.start(t);s.stop(t+life+.01)
+    }
+    return
+  }
   const preset=presets[effect]
-  if(!preset||!ctx||ctx.state==='closed'||away||prefs.muted||!prefs.effects)return
+  if(!preset)return
   const [a,b,d,v,type]=preset,t=ctx.currentTime,s=ctx.createOscillator(),g=ctx.createGain()
   s.type=type;s.frequency.setValueAtTime(a,t);s.frequency.exponentialRampToValueAtTime(b,t+d)
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.006)

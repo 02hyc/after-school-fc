@@ -1,42 +1,60 @@
 // IDs follow profiles.js. Descriptions are shown in the picker and in scouting.
 export const talents = [
   // 雪之下雪乃
-  ['yukino','精准反击', '急停更稳', '绝对理性', '在地面迎击来球，打出低平反击', '起高球，绕过她的脚下拦截'],
+  ['yukino','精准反击', '急停制动力 +65%，迎球触距 +12', '绝对理性', '在地面迎击来球，打出低平反击', '起高球，绕过她的脚下拦截',
+    {tag:'冰镜',detail:'迎球触距再加 12',symbol:'snow',color:'#398fd3',light:'#e4faff'}],
   // 冬马和纱
-  ['kazusa','节奏射手', '出脚间隔更短', '切分音', '球刚落地时起脚，打出弹地快球', '提前截球，别等球落地'],
+  ['kazusa','节奏射手', '出脚间隔 −22%，落地后 0.24 秒内可抢射', '切分音', '球刚落地时起脚，打出弹地快球', '提前截球，别等球落地',
+    {tag:'终章',detail:'抢射窗口延长至 0.4 秒',symbol:'note',color:'#8263ca',light:'#fff0ff'}],
   // 小木曾雪菜
-  ['setsuna','逆境追分', '落后时跑速提升', '安可', '落后时前进射门，球速和弹跳增强', '领先后留在地面封低球'],
+  ['setsuna','逆境追分', '落后时跑速 +22%', '安可', '落后时前进射门，球速和弹跳增强', '领先后留在地面封低球',
+    {tag:'返场',detail:'平局或领先也能提速、发动安可',symbol:'note',color:'#e18349',light:'#ffe4ac'}],
   // 牧濑红莉栖
-  ['kurisu','预判落点', '可看到空中球的预计落点', '世界线', '迎着下落的球射门，压低球路', '抢在落地前用头球改变落点'],
+  ['kurisu','预判落点', '显示空中球落点，下落球触距 +10', '世界线', '迎着下落的球射门，压低球路', '抢在落地前用头球改变落点',
+    {tag:'未来视',detail:'下落球触距再加 16',symbol:'ring',color:'#d54868',light:'#ffdee6'}],
   // 冈部伦太郎
-  ['okabe','后撤反击', '后退时跑速提升', '时间跳跃', '后退挑射来球，弧线更高', '佯攻后回撤，盯紧高球'],
+  ['okabe','后撤反击', '后退跑速 +24%', '时间跳跃', '后退挑射来球，弧线更高', '佯攻后回撤，盯紧高球',
+    {tag:'逆转',detail:'后退挑射不再要求来球迎面飞来',symbol:'ring',color:'#258f8d',light:'#cefff7'}],
   // 椎名真由理
-  ['mayuri','定点射手', '落地后能更早起跳', '星尘', '站定单按射门，打出快速弧线球', '贴身逼抢，别让她站稳'],
+  ['mayuri','定点射手', '落地恢复时间 −42%', '星尘', '站定单按射门，打出快速弧线球', '贴身逼抢，别让她站稳',
+    {tag:'星愿',detail:'跑动中也能单按射门发动星尘',symbol:'spark',color:'#3b90bc',light:'#d2f9ff'}],
   // 凉宫春日
-  ['haruhi','道具干扰', '足球更容易碰到道具', '世界重构', '场上有道具时起跳，变换道具种类', '趁她起跳时用低平球穿过'],
+  ['haruhi','道具干扰', '道具拾取半径 41 → 70', '世界重构', '场上有道具时起跳，变换道具种类', '趁她起跳时用低平球穿过',
+    {tag:'团长令',detail:'拾取半径扩大至 105',symbol:'spark',color:'#df762a',light:'#fff08a'}],
   // 长门有希
-  ['yuki','空中截击', '空中变向更灵活', '信息重构', '跳起拦截来球，用头把球顶回前场', '先等她起跳，再贴地射门'],
+  ['yuki','空中截击', '空中变向 +55%，空中跑速 +15%', '信息重构', '跳起拦截来球，用头把球顶回前场', '先等她起跳，再贴地射门',
+    {tag:'静界',detail:'空中头球无需迎球即可发动',symbol:'ring',color:'#8158ba',light:'#f0dbff'}],
   // 散华礼弥
-  ['rea','稳守反击', '冰冻和减速时间缩短四成', '不死之身', '在己方半场迎球射门，大脚反击', '逼她离开后场再争球'],
+  ['rea','稳守反击', '冰冻与减速时长 −55%', '不死之身', '在己方半场迎球射门，大脚反击', '逼她离开后场再争球',
+    {tag:'复苏',detail:'免疫冰冻和减速',symbol:'spark',color:'#bb589b',light:'#ffdbf3'}],
   // 橘晶
-  ['akira','雨中快攻', '跑速提升，雨天急停和跑速更强', '雨后疾驰', '向前跑动后低射，打出弹射球', '退一步等球，避开贴身竞速'],
+  ['akira','雨中快攻', '跑速 +9%，雨天改为 +22%，雨中制动 +45%', '雨后疾驰', '向前跑动后低射，打出弹射球', '退一步等球，避开贴身竞速',
+    {tag:'疾风',detail:'前进加速度额外 +45%',symbol:'blade',color:'#169b93',light:'#c0fff4'}],
   // 御剑冥夜
-  ['meiya','凌空强攻', '头球更有力', '一闪', '跳起凌空射门，球更快地斜向下冲', '诱她起跳，落地前先出脚'],
+  ['meiya','凌空强攻', '头球发力 +42%，凌空触距 +8', '一闪', '跳起凌空射门，球更快地斜向下冲', '诱她起跳，落地前先出脚',
+    {tag:'剑闪',detail:'凌空触距再加 20',symbol:'blade',color:'#715dd4',light:'#e4deff'}],
   // 鉴纯夏
-  ['sumika','近身抢攻', '起步加速更快', '全力一击', '贴近对手前进射门，打出强力低射', '保持距离，用远射牵制'],
+  ['sumika','近身抢攻', '起步加速度 +45%，贴身低射球速 +20%', '全力一击', '贴近对手前进射门，打出强力低射', '保持距离，用远射牵制',
+    {tag:'零距离',detail:'贴身判定从 165 扩至 300',symbol:'spark',color:'#eb6971',light:'#ffdae5'}],
   // 四季夏目
-  ['natsume','巧射过顶', '急停和起步更快', '蝶舞', '在对方半场后退挑射，小弧线过顶', '提前回防，在落点等球'],
+  ['natsume','巧射过顶', '起步加速度、急停制动力 +32%', '蝶舞', '在对方半场后退挑射，小弧线过顶', '提前回防，在落点等球',
+    {tag:'蝶影',detail:'全场可触发蝶舞，后退射门触距 +20',symbol:'spark',color:'#4a92bf',light:'#ece8ff'}],
   // 宫水三叶
-  ['mitsuha','道具强化', '疾速和强射持续时间延长至 5 秒', '结绳', '带着增益射门，缩短下次出脚间隔', '等增益消退，再和她拼抢'],
+  ['mitsuha','道具强化', '疾速和强射持续 6 秒，拾取半径 +12', '结绳', '带着增益射门，缩短下次出脚间隔', '等增益消退，再和她拼抢',
+    {tag:'红线',detail:'无增益时也能发动结绳',symbol:'ring',color:'#d03d47',light:'#fff0cd'}],
   // 爱德华
-  ['ed','空中压制', '跳跃略高', '钢之炼成', '上升时顶球，向前猛力头槌', '避开正面争顶，改用低射'],
+  ['ed','空中压制', '起跳速度 +9%，顶点高度约 +19%', '钢之炼成', '上升时顶球，向前猛力头槌', '避开正面争顶，改用低射',
+    {tag:'炼成阵',detail:'下落时也能发动钢之炼成',symbol:'ring',color:'#c88926',light:'#ffef98'}],
   // 比企谷八幡
-  ['hachiman','抢断反击', '己方半场加速更快', '反其道行', '对手离地时在地面射门，打出贴地球', '稳住地面防守，少做无谓起跳'],
+  ['hachiman','抢断反击', '己方半场跑速 +16%，起步加速度 +36%', '反其道行', '对手离地时在地面射门，打出贴地球', '稳住地面防守，少做无谓起跳',
+    {tag:'死角',detail:'对手站在地面也能发动反其道行',symbol:'blade',color:'#477fb1',light:'#d1f9ff'}],
   // 亚丝娜
-  ['asuna','高速压迫', '向前跑动时加速更快', '闪光', '持续前进半秒，再低射并短暂提速', '等她前压后挑射身后'],
+  ['asuna','高速压迫', '前进跑速 +14%，前进加速度 +36%', '闪光', '前冲 0.35 秒再低射，短暂提速', '等她前压后挑射身后',
+    {tag:'星闪',detail:'闪光蓄力从 0.35 秒缩至 0.12 秒',symbol:'blade',color:'#ec8c43',light:'#fff7c5'}],
   // 桐人
-  ['kirito','连续进攻', '出脚间隔更短', '二刀流', '射门被挡或中框，立刻补射更快', '封堵时把球解围到远处']
-].map(([key,style,passive,skill,trigger,counter])=>({key,style,passive,skill,trigger,counter}))
+  ['kirito','连续进攻', '出脚间隔 −16%，射门被封可立即补射', '二刀流', '射门被挡或中框，立刻补射更快', '封堵时把球解围到远处',
+    {tag:'双星',detail:'出脚间隔再缩短 30%',symbol:'blade',color:'#367ac1',light:'#cbf6ff'}]
+].map(([key,style,passive,skill,trigger,counter,awake])=>({key,style,passive,skill,trigger,counter,awake}))
 
 // Each skill has a short lockout. One continuous contact or repeated jump
 // shouldn't produce a stream of special shots and messages.
@@ -52,46 +70,68 @@ export function adjustRun(match, i, dir, speed, grip, step) {
   const p = match.players[i], state = match.formState.players[i]
   const forward = i ? -1 : 1
   const braking = dir * p.vx <= 0
+  const awake = match.rhythm[i].seconds > 0
   switch (p.hero) {
     case 'yukino':
-      if (braking) grip *= 1.24
+      if (braking) grip *= 1.65
       break
     case 'setsuna':
-      if (match.score[i] < match.score[1-i]) speed *= 1.11
+      if (awake || match.score[i] < match.score[1-i]) speed *= 1.22
       break
     case 'okabe':
-      if (dir === -forward) speed *= 1.1
+      if (dir === -forward) speed *= 1.24
       break
     case 'yuki':
-      if (p.y < 445) grip *= 1.3
+      if (p.y < 445) { grip *= 1.55; speed *= 1.15 }
       break
     case 'akira':
-      speed *= match.climate === 'rain' ? 1.1 : 1.035
-      if (braking && match.climate === 'rain') grip *= 1.3
+      speed *= match.climate === 'rain' ? 1.22 : 1.09
+      if (braking && match.climate === 'rain') grip *= 1.45
+      if (awake && dir===forward) grip *= 1.45
       break
     case 'sumika':
-      if (dir) grip *= 1.18
+      if (dir) grip *= 1.45
       break
     case 'natsume':
-      grip *= 1.12
+      grip *= 1.32
       break
     case 'hachiman':
-      if (dir && (p.x-480)*forward < 0) grip *= 1.25
+      if ((p.x-480)*forward < 0) { if(dir)grip *= 1.36; speed *= 1.16 }
       break
     case 'asuna':
-      if (dir === forward) grip *= 1.22
+      if (dir === forward) { grip *= 1.36; speed *= 1.14 }
       state.rush = dir === forward && p.vx * forward > 0 ? Math.min(.5, state.rush + step) : 0
       // A boost never negates a slow or stacks on top of a speed pickup.
-      if (state.dash && !['slow','speed'].includes(p.power?.type)) speed *= 1.27
+      if (state.dash && !['slow','speed'].includes(p.power?.type)) speed *= 1.30
       break
   }
   return {speed, grip}
+}
+
+// Contact range is measured ball-centre to player-centre. Extra reach is
+// conditional so defenders must still time an interception and pick a side.
+export function kickReach(match,i,aim,air) {
+  const p=match.players[i], b=match.ball, dir=i?-1:1
+  const awake=match.rhythm[i].seconds>0
+  let reach=aim<0&&dir*p.vx < -50?87:66
+  if(p.hero==='yukino'&&!air&&b.vx*dir < -105)reach+=awake?24:12
+  if(p.hero==='kurisu'&&b.vy>100)reach+=awake?26:10
+  if(p.hero==='meiya'&&air)reach+=awake?28:8
+  if(p.hero==='natsume'&&aim<0&&awake)reach+=20
+  if((p.x-480)*dir<0)reach+=p.attributes?.blockReach??0
+  return reach
+}
+
+export function pickupRadius(match,i) {
+  const hero=match.players[i].hero
+  return hero==='haruhi'?(match.rhythm[i].seconds>0?105:70):hero==='mitsuha'?53:41
 }
 
 // Resolve skill shots against the incoming ball, never the opponent's input.
 // Preview and the set-piece kick use the same path without consuming the skill.
 export function specialShot(match, i, kind, vector, preview = false) {
   const p = match.players[i], b = match.ball, state = match.formState.players[i]
+  const awake = match.rhythm[i].seconds > 0
   if (!p.hero || state.cooldown > 0) return kind
   const dir = i ? -1 : 1
   const incoming = b.vx * dir < -105
@@ -101,29 +141,29 @@ export function specialShot(match, i, kind, vector, preview = false) {
   const strike = p.attributes?.strike ?? 1
   const kick = (vx, vy, shot = kind) => {
     if (!preview) useTalent(match, i)
-    vector.vx = dir * Math.min(1170, vx)
+    vector.vx = dir * Math.min(1450, vx)
     vector.vy = Math.max(-790, Math.min(790, vy))
     return shot
   }
 
   switch (p.hero) {
     case 'yukino':
-      if (incoming && ground) return kick(Math.max(speed, 967 * strike), -64, 'drive')
+      if (incoming && ground) return kick(Math.max(speed, 1050 * strike), -52, 'drive')
       break
     case 'kazusa':
-      if (match.formState.bounce > 0) return kick(Math.max(speed, 975 * strike), 290, 'drive')
+      if (match.formState.bounce > (awake?0:.16)) return kick(Math.max(speed, 1040 * strike), 320, 'drive')
       break
     case 'setsuna':
-      if (kind === 'drive' && match.score[i] < match.score[1-i]) return kick(speed * 1.1, -208)
+      if (kind === 'drive' && (awake||match.score[i] < match.score[1-i])) return kick(speed * 1.15, -208)
       break
     case 'kurisu':
       if (b.vy > 100) return kick(Math.max(speed, 832 * strike), 94, 'drive')
       break
     case 'okabe':
-      if (incoming && kind === 'lob') return kick(speed * .96, vector.vy - 36)
+      if ((incoming||awake) && kind === 'lob') return kick(speed * .96, vector.vy - 36)
       break
     case 'mayuri':
-      if (kind === 'normal' && Math.abs(p.vx) < 30) return kick(speed * 1.15, vector.vy)
+      if (kind === 'normal' && (awake||Math.abs(p.vx) < 45)) return kick(speed * 1.24, vector.vy)
       break
     case 'rea':
       if (ownHalf && incoming && ground) return kick(Math.max(speed, 903 * strike), -434, 'normal')
@@ -135,28 +175,28 @@ export function specialShot(match, i, kind, vector, preview = false) {
       if (kind === 'volley') return kick(speed * 1.12, 218)
       break
     case 'sumika':
-      if (kind === 'drive' && Math.abs(p.x-match.players[1-i].x) < 165) return kick(speed * 1.14, -95)
+      if (kind === 'drive' && Math.abs(p.x-match.players[1-i].x) < (awake?300:165)) return kick(speed * 1.20, -95)
       break
     case 'natsume':
-      if (!ownHalf && kind === 'lob') {
+      if ((!ownHalf||awake) && kind === 'lob') {
         // A short, lower arc that still descends inside the goalmouth.
         const distance = Math.abs((i ? 74 : 886) - b.x)
-        const t = .83
+        const t = ownHalf ? Math.min(1.08,.83+(distance-406)/1450) : .83
         return kick(Math.max(120, distance * 1.037 / t), (370 - b.y) / t - 630 * (t + 1/180))
       }
       break
     case 'mitsuha':
-      if (p.power?.type === 'speed' || p.power?.type === 'strike') {
+      if (awake || p.power?.type === 'speed' || p.power?.type === 'strike') {
         if (!preview) p.ready = Math.min(.065, p.ready)
         return kick(speed, vector.vy)
       }
       break
     case 'hachiman':
-      if (ground && match.players[1-i].y < 429) return kick(Math.max(speed, 941 * strike), -42, 'drive')
+      if (ground && (awake||match.players[1-i].y < 429)) return kick(Math.max(speed, 1010 * strike), -42, 'drive')
       break
     case 'asuna':
-      if (kind === 'drive' && state.rush >= .5) {
-        if (!preview) state.dash = .65
+      if (kind === 'drive' && state.rush >= (awake ? .12 : .35)) {
+        if (!preview) state.dash = .85
         return kick(speed * 1.07, -66)
       }
       break

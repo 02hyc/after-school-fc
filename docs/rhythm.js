@@ -1,11 +1,13 @@
-// One six-second burst per side, timed in live-ball seconds. Waiting for
+// One burst per side, timed in live-ball seconds. Waiting for
 // a restart, a replay, pausing and holding a movement key never charge it.
+export const awakening={duration:8,speed:1.16,shot:1.16,reload:.8,grip:1.25,cooldown:2}
+export const awakeningText='8 秒 · 跑速和直射球速 +16%，出脚间隔 −20%，球技冷却速度翻倍'
 const safe=(n,max)=>Number.isFinite(n)?Math.min(max,Math.max(0,n)):0
 export function rhythmState(raw){
   return [0,1].map(i=>{
     const row=raw?.[i]
     const used=row?.used===true
-    return {used,seconds:used?safe(row.seconds,6):0,energy:used?0:safe(row?.energy,100),
+    return {used,seconds:used?safe(row.seconds,awakening.duration):0,energy:used?0:safe(row?.energy,100),
       skills:Math.floor(safe(row?.skills,999)),shots:Math.floor(safe(row?.shots,999)),
       guard:safe(row?.guard,.65)}
   })
@@ -32,9 +34,12 @@ export function tickRhythm(match,dt){
   for(let i=0;i<2;i++){
     const row=match.rhythm[i]
     row.guard=Math.max(0,row.guard-dt)
-    if(row.seconds>0)row.seconds=Math.max(0,row.seconds-dt)
+    if(row.seconds>0&&match.players[i].power?.type!=='freeze')row.seconds=Math.max(0,row.seconds-dt)
     if(!row.used&&row.energy>=100&&match.players[i].power?.type!=='freeze'){
-      row.used=true;row.energy=0;row.seconds=6
+      row.used=true;row.energy=0;row.seconds=awakening.duration
+      match.formState.players[i].cooldown=0
+      match.players[i].ready=0
+      if(match.players[i].hero==='rea'&&match.players[i].power?.type==='slow')match.players[i].power=null
       match.emit('awaken',i,match.players[i])
     }
   }

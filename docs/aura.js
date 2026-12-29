@@ -1,0 +1,179 @@
+// Field coordinates, like the player sprites. All effects are derived from the
+// current frame, so pausing and resuming do not leave pending particles.
+import {awakening} from './rhythm.js?v=impact'
+const {PI, sin, cos, abs, min, max, hypot} = Math
+const TAU = 2 * PI
+
+function stroke(c, color, width) {
+  c.strokeStyle = color
+  c.lineWidth = width
+  c.stroke()
+}
+
+// Draw at a fixed size before scaling. Use paths rather than a symbol font
+// so that phones show the same silhouettes as desktops.
+function mote(c, symbol, x, y, scale, angle, color, light) {
+  c.save()
+  c.translate(x, y)
+  c.rotate(angle)
+  c.scale(scale, scale)
+  c.beginPath()
+  if (symbol === 'snow') {
+    for (let k = 0; k < 6; k++) {
+      c.moveTo(0, 0); c.lineTo(0, -8)
+      c.moveTo(-2.8, -6); c.lineTo(0, -4); c.lineTo(2.8, -6)
+      c.rotate(PI / 3)
+    }
+    stroke(c, color, 4)
+    stroke(c, light, 1.8)
+  } else if (symbol === 'ring') {
+    c.arc(0, 0, 5.5, 0, TAU)
+    stroke(c, color, 4)
+    stroke(c, light, 2)
+  } else {
+    if (symbol === 'note') {
+      c.moveTo(0, 4); c.lineTo(0, -9)
+      c.bezierCurveTo(1, -6, 7, -6, 6, 0)
+      c.lineTo(2, -3); c.lineTo(2, 4)
+      c.bezierCurveTo(2, 10, -9, 10, -6, 5)
+      c.quadraticCurveTo(-5, 2, 0, 3)
+    } else if (symbol === 'blade') {
+      c.moveTo(4, -10); c.lineTo(2, 2); c.lineTo(-5, 10); c.lineTo(-2, -2)
+    } else {
+      c.moveTo(0, -10); c.quadraticCurveTo(1, -1, 7, 0)
+      c.quadraticCurveTo(1, 1, 0, 10); c.quadraticCurveTo(-1, 1, -7, 0)
+      c.quadraticCurveTo(-1, -1, 0, -10)
+    }
+    c.closePath()
+    stroke(c, color, 2.7)
+    c.fillStyle = light; c.fill()
+  }
+  c.restore()
+}
+
+function groundRing(c, y, phase, color, light) {
+  const radius = 45 + 2 * sin(phase)
+  c.beginPath(); c.ellipse(0, y, radius, 7, 0, 0, TAU)
+  c.fillStyle = color + '42'; c.fill()
+  stroke(c, '#14263e50', 7)
+  stroke(c, color, 5)
+  stroke(c, light, 2.1)
+  for (const a of [phase / 2, phase / 2 + PI]) {
+    c.beginPath(); c.ellipse(0, y, radius + 8, 10, 0, a, a + 1.7)
+    stroke(c, light, 2.5)
+  }
+}
+
+function launch(c, elapsed, color, light) {
+  const f = elapsed / .65
+  const r = 30 + 64 * (1 - (1-f)**3)
+  c.save()
+  c.globalAlpha *= (1-f)**1.5
+  c.beginPath(); c.ellipse(0, -44, r, r * .72, 0, 0, TAU)
+  stroke(c, color, 9)
+  stroke(c, light, 3)
+  for (let j = 0; j < 7; j++) {
+    const a = PI + .22 + j * .45
+    const length = 22 * sin(PI * f)
+    c.beginPath(); c.moveTo(r * cos(a), -44 + .72 * r * sin(a))
+    c.lineTo((r + length) * cos(a), -44 + (.72*r + length) * sin(a))
+    stroke(c, light, 4)
+  }
+  c.restore()
+}
+
+export function drawAura(c, game, i, t, profile, reduced = false) {
+  const p = game.players[i], seconds = game.rhythm[i].seconds
+  if (!profile || seconds <= 0) return
+  const {color,light,symbol} = profile
+  const elapsed = awakening.duration - seconds, phase = reduced ? 0 : t * 4 + i * PI
+  c.save()
+  c.lineCap = c.lineJoin = 'round'
+  c.globalAlpha *= min(1, seconds * 3) * (p.power?.type === 'freeze' ? .55 : 1)
+  c.translate(p.x, p.y)
+  const item = game.pickup
+  if (item && hypot(item.x-p.x,item.y-p.y+44) < 154) {
+    c.beginPath(); c.rect(-192,-192,384,384)
+    c.arc(item.x-p.x, item.y-p.y, 30, 0, TAU, true)
+    c.clip('evenodd')
+  }
+  groundRing(c, 443 - p.y, phase, color, light)
+  if (reduced) {
+    mote(c, symbol, i ? 48 : -48, -68, 1.2, 0, color, light)
+    c.restore()
+    return
+  }
+  if (elapsed >= 0 && elapsed < .65 && !game.restart && game.phase === 'play')
+    launch(c, elapsed, color, light)
+
+  const halo = c.createRadialGradient(0,-43,21,0,-43,66)
+  halo.addColorStop(0, light + 'da')
+  halo.addColorStop(.44, color + '88')
+  halo.addColorStop(1, color + '00')
+  c.fillStyle = halo; c.fillRect(-66,-109,132,132)
+
+  // Short, tapering speed lines trail the player only while running.
+  const speed = min(1.4, max(0,(abs(p.vx)-100)/220))
+  if (speed > 0) {
+    c.save(); c.scale(-Math.sign(p.vx),1)
+    for (let k=0; k<3; k++) {
+      const y = -27 - 14*k, len = speed * (46 + 20*sin(k*2+phase*2))
+      c.beginPath(); c.moveTo(22,y-3); c.lineTo(31+len,y+4); c.lineTo(22,y+3)
+      c.fillStyle = k===1 ? color : light; c.fill()
+    }
+    c.restore()
+  }
+
+  for (const side of [-1,1]) {
+    const wave = phase + side*1.2, width = 53 + 4*sin(wave)
+    c.save(); c.scale(side,1)
+    // A tapered brush-stroke curls from the turf up behind the hair.
+    c.beginPath(); c.moveTo(19,-1)
+    c.bezierCurveTo(width+16,-20,width,-69,25,-99+6*cos(wave))
+    c.bezierCurveTo(width+13,-66,width+25,-20,19,-1)
+    c.fillStyle = color + 'ce'; c.fill()
+    c.beginPath(); c.moveTo(24,-4)
+    c.quadraticCurveTo(width+12,-34,width-11,-71)
+    stroke(c,light,2.5)
+    c.restore()
+    for (let k=0; k<3; k++) {
+      const f = (t*.90 + k/3 + i*.24 + (side===1?.15:0))%1
+      const x = side*(43 + 17*sin(PI*f) - 12*f*f + 4*cos(wave+k))
+      const y = -9 - 106*f
+      const a = symbol==='snow' ? wave*.25 : side*(.14+.28*cos(wave))
+      mote(c, k===1?'spark':symbol, x,y,(.18+.82*sin(PI*f))*(k===1?.65:1.08),a,color,light)
+    }
+  }
+  c.restore()
+}
+
+// Use the actual flight path so a volley and a lofted ball leave different
+// curves. Truncate at a deflection or a discontinuity such as a new serve.
+export function drawShotTrail(c, ball, trail, profile, reduced = false) {
+  if (!profile || !trail.length) return
+  const {color, light} = profile
+  const path = [{x:ball.x,y:ball.y,d:0}]
+  let last = ball, len = 0, ux = 0, uy = 0
+  const limit = reduced ? 48 : 152
+  for (let j=trail.length-1;j>=0 && len<limit;j--) {
+    const dx=trail[j].x-last.x, dy=trail[j].y-last.y, d=hypot(dx,dy)
+    if (d<.1) continue
+    if (d>96 || dx*ux+dy*uy<0) break
+    ux=dx/d; uy=dy/d
+    const step=min(d,limit-len)
+    len+=step
+    last={x:last.x+ux*step,y:last.y+uy*step,d:len}
+    path.push(last)
+  }
+  if (len<=19) return
+  c.save(); c.lineCap='round'
+  for (let j=path.length-1; j>0; j--) {
+    const p=path[j], q=path[j-1]
+    const weight=1-(p.d+q.d)/(2*len)
+    c.beginPath(); c.moveTo(p.x,p.y); c.lineTo(q.x,q.y)
+    stroke(c,color+'55',32*weight)
+    stroke(c,color+'cd',20*weight)
+    stroke(c,light,8*weight)
+  }
+  c.restore()
+}

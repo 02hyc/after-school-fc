@@ -1,4 +1,4 @@
-import {playGround,soundtrack} from './sound.js'
+import {playGround,soundtrack} from './sound.js?v=impact'
 import {parks,climates,thumb,localVenue,glyph} from './grounds.js'
 import {coast} from './coast.js'
 import {profiles} from './profiles.js'

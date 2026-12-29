@@ -120,10 +120,10 @@ function getItem(id, type, dx=0){
 }
 assert.equal(getItem(6,'speed',50),4)
 assert.equal(getItem(0,'speed',50),undefined)
-assert.equal(getItem(8,'slow'),2.4)
-assert(Math.abs(getItem(8,'freeze')-.9)<1e-9)
-assert.equal(getItem(13,'speed'),5)
-assert.equal(getItem(13,'strike'),5)
+assert.equal(getItem(8,'slow'),1.8)
+assert(Math.abs(getItem(8,'freeze')-.675)<1e-9)
+assert.equal(getItem(13,'speed'),6)
+assert.equal(getItem(13,'strike'),6)
 const sprint=(id,weather,behind=false)=>{
   const m=setup(id,0,weather)
   if(behind)m.score[1]=1

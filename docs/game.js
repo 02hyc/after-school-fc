@@ -1,22 +1,25 @@
-import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js'
+import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=impact'
 import {cupTeams,matchTeams} from './strength.js'
 import {quickReport} from './report.js'
-import { Match } from './match.js?v=advanced'
+import { Match } from './match.js?v=impact'
+import {drawAura,drawShotTrail} from './aura.js?v=impact'
+import {talents} from './talents.js?v=impact'
+import {awakening,awakeningText} from './rhythm.js?v=impact'
 import { drawPlayer,ready } from './sprites.js'
 import {coast,scenery,fetchScene} from './coast.js'
 import {localVenue,cupVenue,glyph,validSite,validWeather,venueText} from './grounds.js'
-import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js'
-import {drawPreview,openPicker,hidePicker} from './venue-picker.js'
+import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=impact'
+import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=impact'
 import {squads,names,abilities,teamLabel,shortName} from './roster.js'
 import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=impact'
 import {showShootout} from './shootout.js'
 import {combo,pickup,effect,aim,iconSVG} from './effects.js'
 import { ballArt, goal } from './art.js'
 import {career,loadCareer,award,levelOf} from './career.js'
 import {readPattern} from './reading.js'
-import {lanes,offer,counts,train,trainingDue,restoreCourses,applyTraining} from './training.js'
-import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js'
+import {lanes,offer,counts,train,trainingDue,restoreCourses,applyTraining,trainingGains} from './training.js?v=impact'
+import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=impact'
 
 const $=id=>document.getElementById(id)
 const canvas=$('screen'), ctx=canvas.getContext('2d',{alpha:false})
@@ -100,6 +103,8 @@ function checkpoint(){
 }
 
 let game=null,dialog='',remaining=0,announcement=0,fx=[],trail=[],lastFrame=0
+let trailOwner=null,tryAwake=false
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let W,H,S,ox,oy,base,pitch,area,menuHeight,menuY,blobR,spread
 function updateSoundUI(){
   $('audio').classList.toggle('muted',silent())
@@ -235,6 +240,11 @@ function resize(){
     blobR=min(W*.046,menuHeight*.121)
     pitch=coast(W,H,menuY,park)
   }else{
+    const board=gameRect($('board')),pauseButton=gameRect($('pause'))
+    const room=pauseButton.left-board.right-16
+    $('board').style.setProperty('--sideRoom',max(70,room)+'px')
+    $('board').classList.toggle('miniForm',room<124)
+    $('board').classList.toggle('stackForm',room<72)
     // Keep even the outer stroke of the posts and the players' shadows
     // above the mobile buttons, accounting for the actual safe-area insets.
     let ground=area.top+area.height*(tall && touchControls ? .67 : .817)
@@ -298,12 +308,17 @@ function matchFrame(t,dt){
     ctx.restore()
   }
   for(let p of players)shadow(p.x,445,23+10*p.y/445)
+  const chargedTrail=trailOwner!==null&&game.rhythm[trailOwner].seconds>0
+  if(chargedTrail)drawShotTrail(ctx,b,trail,talents[indexOf(trailOwner)].awake,reducedMotion.matches)
+  for(let i=0;i<2;i++){
+    if(game.rhythm[i].seconds>0)drawAura(ctx,game,i,t,talents[indexOf(i)].awake,reducedMotion.matches)
+  }
   for(let i=0;i<2;i++){
     let p=players[i]
     let mood=phase==='goal'?scorer===i?'win':'lose':'play'
     const frozen=p.power?.type==='freeze'
     let jump=mood==='win'?abs(sin(game.delay*8))*19:0
-    if(game.rhythm[i].seconds>0||mood==='win'&&levelOf(indexOf(i))>=5){
+    if(!reducedMotion.matches&&mood==='win'&&levelOf(indexOf(i))>=5){
       ctx.save();ctx.translate(p.x,p.y-40-jump)
       for(let j=0;j<6;j++){
         const a=t*2+j*PI/3,x=49*cos(a),y=52*sin(a),r=4+3*sin(t*6+j*2)
@@ -321,7 +336,7 @@ function matchFrame(t,dt){
     }
     if(phase==='play'&&(!i||duo()))playerMark(p.x,p.y-119+2*sin(t*4),i)
   }
-  for(let i=0;i<trail.length;i++){
+  for(let i=0;!chargedTrail&&i<trail.length;i++){
     let part=trail[i]
     ctx.fillStyle='rgba(255,249,151,'+(.10+i*.063)+')'
     let r=6+i*2;ctx.fillRect(part.x-r,part.y-r,2*r,2*r)
@@ -345,6 +360,41 @@ function setCall(label='',big=false,duration=0){
   $('call').textContent=label;$('call').classList.toggle('big',big);announcement=duration
 }
 const tech=[...$('tech').children],popTimers=[0,0]
+const awakenings=[0,1].map(i=>{
+  const panel=document.createElement('aside')
+  panel.className='awakePanel side'+i
+  panel.hidden=true
+  panel.innerHTML='<canvas width="130" height="146" aria-hidden="true"></canvas><div><em>觉醒</em><strong></strong></div><time></time><i></i>'
+  $('board').append(panel)
+  return {panel,canvas:panel.firstElementChild,name:panel.querySelector('strong'),time:panel.querySelector('time')}
+})
+function showAwakening(i,form){
+  const {panel,canvas,name,time}=awakenings[i]
+  const active=form.seconds>0&&game.phase!=='end'
+  if(!active){
+    if(!panel.hidden){panel.hidden=true;tech[i].classList.remove('belowForm')}
+    return
+  }
+  if(panel.hidden||panel.dataset.player!==String(indexOf(i))){
+    const id=indexOf(i),profile=talents[id].awake
+    panel.dataset.player=id
+    panel.style.setProperty('--accent',profile.color)
+    panel.style.setProperty('--glow',profile.light)
+    name.textContent=profile.tag
+    panel.setAttribute('aria-label',names[id]+'觉醒 · '+profile.tag)
+    const c=canvas.getContext('2d')
+    c.clearRect(0,0,130,146)
+    drawPlayer(c,i,65,145,139,{index:id,time:.25,mood:'win'})
+    panel.hidden=false
+    tech[i].classList.add('belowForm')
+  }
+  const label=(Math.ceil(form.seconds*10)/10).toFixed(1)+'s'
+  if(time.textContent!==label){
+    time.textContent=label
+    panel.style.setProperty('--leftTime',form.seconds/awakening.duration)
+    panel.classList.toggle('finishing',form.seconds<=2)
+  }
+}
 function pop(i,text,color,duration=720){
   const el=tech[i]
   el.textContent=text;el.style.background=color
@@ -371,10 +421,11 @@ function hud(){
     const perk=game.players[i].power,badge=$('b'+i)
     const form=game.rhythm[i]
     const meter=$(i?'red':'blue')
-    const fill=round(form.seconds>0?form.seconds/6*100:form.energy)+'%'
+    showAwakening(i,form)
+    const fill=round(form.seconds>0?form.seconds/awakening.duration*100:form.energy)+'%'
     if(meter.style.getPropertyValue('--charge')!==fill)meter.style.setProperty('--charge',fill)
     meter.classList.toggle('activeForm',form.seconds>0)
-    meter.classList.toggle('spent',form.used&&!form.seconds||practice)
+    meter.classList.toggle('spent',!form.seconds&&(form.used||practice))
     let info=i===0&&!touring&&!practice?'快速对战':''
     if(touring){
       if(i===0)info=period?'加时'+(period===1?'上':'下')+'半场':liveRound<8?'欧冠 · 第 '+(liveRound+1)+'/8 轮':titles[liveRound]
@@ -383,7 +434,6 @@ function hud(){
         info='总比分 '+(prev[0]+score[0])+' – '+(prev[1]+score[1])
       }else if(liveRound<16)info=cup.rounds[liveRound].find(m=>m.a===cup.team).home===cup.team?'主场':'客场'
     }
-    if(form.seconds>0&&!practice)info='觉醒 '+Math.ceil(form.seconds)+'s'
     const txt=perk?abilities[perk.type][2]+' '+(perk.type==='freeze'?perk.life.toFixed(1):Math.ceil(perk.life))+'s':info
     const freeze=perk?.type==='freeze'
     if(i===0){
@@ -412,9 +462,8 @@ function event(e){
       pop(e.player,e.name,e.player?'#974e47':'#205985',960)
       burst(e.x,e.y-40,9)
       break
-    case 'awaken':
-      pop(e.player,'觉醒','#885b23',1150)
-      sound('power')
+    case 'immune':
+      pop(e.player,'免疫','#67395e')
       break
     case 'power':
       burst(e.x,e.y,19)
@@ -464,8 +513,10 @@ function advance(dt){
   if(game.phase==='end'||dialog)return
   if(touring&&(performance.now()-lastSaved>1000||events.some(e=>e.type==='goal'||e.type==='serve')))checkpoint()
   const b=game.ball
-  if(abs(b.vx)>590&&game.phase==='play'){
-    trail.push({x:b.x,y:b.y});if(trail.length>5)trail.shift()
+  if(trailOwner!==game.lastTouch){trailOwner=game.lastTouch;trail=[]}
+  const glowing=trailOwner!==null&&game.rhythm[trailOwner].seconds>0
+  if(abs(b.vx)>(glowing?180:590)&&game.phase==='play'){
+    trail.push({x:b.x,y:b.y});if(trail.length>(glowing?8:5))trail.shift()
   }else trail.shift()
   hud()
 }
@@ -762,9 +813,9 @@ function openDuel(back){
 function development(back){
   returnPanel=back
   box('development','成长与觉醒',
-    '<div class="rulesList"><p><b>球技</b>选择球员查看触发条件。连续使用同一种射门，电脑会调整防线。换两次球路可以打乱预判。</p>'+
-    '<p><b>觉醒</b>射门、门前拦截、中框、球技、道具和失球会累积能量。队名下的能量条满后，自动觉醒 6 秒，起步、出脚和球技恢复更快。每队每场一次。</p>'+
-    '<p><b>欧冠训练</b>每踢完两场且仍在参赛，就能三选一。同类训练两次额外解锁专长。新赛季清空训练，直通轮不计场次。</p>'+
+    '<div class="rulesList"><p><b>球技</b>选人时可查被动和触发条件。触距是能踢到球的距离，一个球直径为 38。除陪练外，电脑会针对重复射门调整防线。换两次球路可以打乱预判。</p>'+
+    '<p><b>觉醒</b>射门、门前拦截、中框、球技、道具和失球会累积能量。队名下的能量条满后，自动觉醒，每队每场一次。'+awakeningText+'，并立即刷新球技。冻结、进球庆祝和等待定位球时不倒计时。暂停后打开「球员对位」可查看专属增益。</p>'+
+    '<p><b>欧冠训练</b>每踢完两场且仍在参赛，就能三选一。同类训练两次额外解锁专长。新赛季清空训练，直通轮不计场次。百分比逐项相乘，触距按距离相加。球队评分单独计算。</p>'+
     '<p><b>球员生涯</b>踢完比赛获得经验，进球、胜利、球技等有额外奖励。等级跨届保留，只影响称号和庆祝。在首页的战绩里查看。</p></div>',
     [['返回',back]])
 }
@@ -775,10 +826,10 @@ function showInfo(){
   sound('ui')
   const first=duo()?'同屏双人各守一侧，朝对方球门的方向是前进。':'你守左门，往右进攻。点球员可换人。'
   const note=touchControls?'左手按方向，右手点射门。长按可以连续出脚。':keyGuide(duo())
-  box('help','玩法','<p><em>'+first+'</em></p><p>'+note+'</p><div class="moveList"><b>前进＋射门</b><span>低平劲射，穿过脚下</span><b>后退＋射门</b><span>挑过头顶，落向门前</span><b>跳跃＋射门</b><span>空中接球，凌空抽射</span><b>单按射门</b><span>中等高度的弧线球</span></div><p class="note">丢球方发定位球，4 秒后自动开球。练习时不限时，可以预览球路。</p>',[...(game?[]:[['定位球练习',drill]]),['球员对位',()=>openDuel(showInfo)],['成长与觉醒',()=>development(showInfo)],['场上道具',itemGuide],['欧冠赛制',rules],['球队实力',strengthGuide],['返回',returnGuide]])
+  box('help','玩法','<p><em>'+first+'</em></p><p>'+note+'</p><div class="moveList"><b>前进＋射门</b><span>低平劲射，穿过脚下</span><b>后退＋射门</b><span>挑过头顶，落向门前</span><b>跳跃＋射门</b><span>空中接球，凌空抽射</span><b>单按射门</b><span>中等高度的弧线球</span></div><p class="note">丢球方发定位球，4 秒后自动开球。定位球练习中可切换常态与觉醒，比较球路。</p>',[...(game?[]:[['定位球练习',drill]]),['球员对位',()=>openDuel(showInfo)],['成长与觉醒',()=>development(showInfo)],['场上道具',itemGuide],['欧冠赛制',rules],['球队实力',strengthGuide],['返回',returnGuide]])
 }
 function strengthGuide(){
-  box('help','球队实力','<p><em>本场实力是四项能力的平均值，单项上限 99。</em></p><p>速度决定跑动和加速，射门影响球速与出脚间隔，弹跳影响起跳和头球，防守影响急停与落地恢复。</p><p>主队享受主场加成。碰到擅长的天气，客队也能加成。自选球场和欧冠决赛没有主场加成。</p><p>欧冠每场有状态起伏，基础实力落后至少 8 分的球队还可能爆发。状态在赛前确定，读档不会重抽。</p>',[['返回玩法',showInfo]])
+  box('help','球队实力','<p><em>球队评分是四项能力的平均值，单项上限 99。球员被动、训练与觉醒另计，详见球员对位。</em></p><p>速度决定跑动和加速，射门影响球速与出脚间隔，弹跳影响起跳和头球，防守影响急停与落地恢复。</p><p>主队享受主场加成。碰到擅长的天气，客队也能加成。自选球场和欧冠决赛没有主场加成。</p><p>欧冠每场有状态起伏，基础实力落后至少 8 分的球队还可能爆发。状态在赛前确定，读档不会重抽。</p>',[['返回玩法',showInfo]])
 }
 function itemGuide(){
   const items=[['freeze','冰封','对手无法移动、跳跃或射门，持续 1.5 秒。'],['speed','疾速','自己的跑速升到 170%，持续 4 秒。'],['slow','减速','对手的跑速降到 40%，持续 4 秒。'],['strike','强射','提升自己的射门速度，持续 4 秒。']]
@@ -786,6 +837,7 @@ function itemGuide(){
 }
 function drill(){
   practice=true
+  tryAwake=false
   kickoff()
   remaining=0
   resetDrill()
@@ -794,9 +846,18 @@ function drill(){
 function resetDrill(){
   // Reuse live restart physics and controls without touching saved matches or stats.
   game.serve(1);game.time=60;game.nextPickup=8;game.clearPowers()
-  for(const player of game.rhythm)player.energy=0
+  for(const player of game.rhythm)Object.assign(player,{energy:0,seconds:0,used:true})
+  if(tryAwake)game.rhythm[0].seconds=awakening.duration
+  $('tryBurst').textContent=tryAwake?'切回常态':'试用觉醒'
+  $('tryBurst').setAttribute('aria-pressed',String(tryAwake))
   for(const player of game.formState.players)player.cooldown=0
   resetAfter=2.35;trail=[];fx=[];setCall();clearPops()
+}
+$('tryBurst').onclick=()=>{
+  if(!practice||dialog||!game?.restart)return
+  tryAwake=!tryAwake
+  resetDrill();hud()
+  sound(tryAwake?'awaken':'ui')
 }
 function rules(){
   box('help','2026/27 欧冠','<p>选择俱乐部和球员后，阵容锁定至本届结束。8 轮联赛，胜 3 分，平 1 分。</p><p>前 8 名直通十六强，第 9 至 24 名踢附加赛。其余球队出局。</p><p>决赛单场，其余淘汰赛踢主客场两回合。总比分相同，加时上下半场各 10 秒，仍平则点球决胜。</p>',[['返回玩法',showInfo]])
@@ -844,7 +905,14 @@ function trainingRoom(){
     selected=rows[i]
     const lane=lanes[selected.lane]
     buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===btn)))
-    $('lessonTip').textContent=(n[selected.lane]===1?'本次解锁':n[selected.lane]>=2?'已经解锁':'同类训练两次解锁')+'「'+lane.advanced+'」 · '+lane.effect
+    const before=trainingGains(cup)
+    const changes=trainingGains(cup,selected.id).flatMap(g=>{
+      const prev=before.find(v=>v.key===g.key)?.value
+      if(prev===g.value)return []
+      return [g.label+' '+(prev??(g.key==='blockReach'?'0':'0%'))+' → '+g.value]
+    })
+    const tip=$('lessonTip')
+    tip.innerHTML='<b>'+changes.join('　')+'</b><small>'+(n[selected.lane]===1?'本次解锁':n[selected.lane]>=2?'已解锁':'同类两次解锁')+'「'+lane.advanced+'」 · '+lane.effect+'</small>'
     confirm.disabled=false
   })
 }
@@ -882,7 +950,9 @@ function kickoff(champions=false){
     el.innerHTML=teamLabel(lineup()[i])
   }
   preparePad()
-  remaining=1.74;fx=[];trail=[];hud();setCall(3,true);resize()
+  for(const {panel} of awakenings)panel.hidden=true
+  tech.forEach(el=>el.classList.remove('belowForm'))
+  remaining=1.74;fx=[];trail=[];trailOwner=null;hud();setCall(3,true);resize()
   if(touring&&mid?.shootout){
     setCall();pitch(ctx,0);matchFrame(0,0)
     return penalties()

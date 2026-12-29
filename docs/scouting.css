@@ -14,14 +14,33 @@
 .signature span{border-left:1px solid #223b5644;padding-left:.7em}
 .pickPeople .nameplate p{font-size:.9em;line-height:1.44;text-wrap:balance}
 .pickPeople .nameplate .workLabel{font-size:.87em;color:#526277}
+.pickPeople .nameplate .passivePreview{color:#24536d;text-wrap:balance}
+.passivePreview b,.burstName{margin-right:.46em}
+.statPhrase{display:inline-block;max-width:100%}
+.scoutValue{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;color:#175a7c}
+.duelNotes p,.faceoff p{text-wrap:balance}
+.burstLine .scoutValue,.baseBurst .scoutValue{color:#8a4a12}
+.abilityNotes .burstName,.burstLine .burstName,.duelNotes p.burstLine b,
+.baseBurst b{color:#854811;white-space:nowrap}
+.baseBurst{
+  display:grid;grid-template-columns:max-content 1fr;align-items:baseline;
+  gap:.72em;padding:.56em .8em;border-radius:7px;
+  background:#f7edd9;color:#684e34;font-size:.92em;text-align:left;line-height:1.4
+}
+#box .baseBurst,#box .seasonNotes{margin-top:.64em}
+#copy .faceoff .burstLine{
+  border-top:1px solid #27364820;margin-top:.45em;padding-top:.44em
+}
+#copy .faceoff .lit{color:#764316;border-top-color:#ac692e}
+#copy .faceoff .lit .burstName{background:#ffdf92;padding:.12em .42em;border-radius:5px}
 .pickPeople .coverNote{font-size:1em;text-shadow:0 1px 4px #142737}
 .book.dossier .reading{min-height:0;justify-content:flex-start}
 .reading .abilityNotes{margin-block:auto}
 .abilityNotes h2{color:#234d6e}
 .abilityNotes h2 small{font-size:.62em;margin-left:.85em}
 .abilityNotes dl{
-  margin:1em 0;border-block:1px solid #24486522;display:grid;grid-template-columns:auto 1fr;
-  align-items:baseline;gap:.86em 1.12em;padding-block:1.1em;line-height:1.6
+  margin:.84em 0;border-block:1px solid #24486522;display:grid;grid-template-columns:auto 1fr;
+  align-items:baseline;gap:.73em 1em;padding-block:.9em;line-height:1.54
 }
 .abilityNotes dd{color:#273f55;font-weight:500}
 .abilityNotes dt{color:#526579;font-size:.9em}
@@ -38,7 +57,7 @@
 
 .scouting{
   font-size:.95em;display:flex;flex-direction:column;
-  gap:1.05em;line-height:1.54;font-weight:500;color:#30475d
+  gap:.72em;line-height:1.48;font-weight:500;color:#30475d
 }
 .scouting>*{flex:none}
 .scouting>:first-child{margin-top:auto}
@@ -57,41 +76,49 @@
   font-size:1.22em;color:var(--side);margin:.66em 0 .3em
 }
 .duelNotes h4 small{font-size:.69em}
-.duelNotes p+p{margin-top:.56em;color:#415568}
+.duelNotes p+p{margin-top:.46em;color:#415568}
 .duelNotes p b{font-size:.9em;color:var(--side);margin-right:.48em}
-.scouting>.defend,.scouting>.seasonNotes{border-radius:7px;font-size:.96em}
-.scouting>p,.scouting summary{
-  display:grid;grid-template-columns:max-content 1fr;gap:.84em;padding:.72em .9em
+.scouting>.defend,.seasonNotes{border-radius:7px;font-size:.94em}
+.scouting>p,.seasonNotes summary{
+  display:grid;grid-template-columns:max-content 1fr;gap:.72em;padding:.56em .8em
 }
-.scouting .defend{color:#1a5548;background:#e4eee7}
-.scouting .seasonNotes{color:#314962;background:#e6ebee;margin-bottom:auto}
+.scouting .defend{color:#1a5548;background:#e4eee7;margin-bottom:auto}
+.seasonNotes{color:#314962;background:#e6ebee;text-align:left;font-weight:500}
+#box p.seasonNotes{display:flex;gap:.6em;padding:.55em .8em}
 .seasonNotes summary{cursor:pointer;grid-template-columns:max-content 1fr auto}
-.seasonNotes summary span{text-wrap:balance;word-break:keep-all}
 .seasonNotes summary::-webkit-details-marker{display:none}
 .seasonNotes summary:after{
  content:"";width:.48em;height:.48em;align-self:center;border-right:2px solid;border-bottom:2px solid;
  transform:translateY(-.1em) rotate(45deg)
 }
 .seasonNotes[open] summary:after{transform:translateY(.1em) rotate(225deg)}
-.seasonNotes dl{margin:0 .9em;padding:.56em 0 .72em;border-top:1px solid #30475d29;
+.seasonNotes>p,.seasonNotes>small{display:block;padding:0 .8em .48em}
+.seasonNotes>small{color:#475c6e;font-size:.92em}
+.seasonNotes dl{margin:0 .8em;padding:.56em 0 .72em;border-top:1px solid #30475d29;
  display:grid;grid-template-columns:auto 1fr;gap:.32em 1em;line-height:1.45}
 .seasonNotes dt{font-weight:700}
+.gainList{display:flex;flex-wrap:wrap;align-items:baseline;gap:.14em 1em;font-variant-numeric:tabular-nums}
+.gainList>span{white-space:nowrap}
+.gainList>span b{color:#155f49}
 
 @media (orientation:landscape){
-  .pickPeople .standee{height:min(61%,calc(100% - 8em));min-height:0}
+  .pickPeople .standee{height:min(61%,calc(100% - 9em));min-height:0}
   .pickPeople .nameplate{flex-shrink:0;margin-top:.76em}
 }
 @media (orientation:landscape) and (max-height:540px){
   .pickPeople .nameplate{width:min(100%,285px);padding:.44em .55em;margin-top:.35em}
-  .pickPeople .standee{height:min(70%,calc(100% - 93px))}
+  .pickPeople .standee{height:min(70%,calc(100% - 112px))}
   .pickPeople .signature{margin:.3em 0 .15em;padding-top:.3em}
   .pickPeople .nameplate p{font-size:13px}
   .book.dossier .paper{padding:2.3vh 2vw;gap:1.6vh}
-  .abilityNotes dl{margin:.5em 0;gap:.38em .78em;padding-block:.52em;line-height:1.42}
-  .scouting{font-size:14px;gap:.55em;line-height:1.4}
+  .abilityNotes dl{margin:.42em 0;gap:.28em .75em;padding-block:.5em;line-height:1.38}
+  .scouting{font-size:14px;gap:.46em;line-height:1.38}
   .duelNotes h4{font-size:1.12em;margin:.45em 0 .28em}
   .duelNotes p+p{margin-top:.36em}
-  .scouting>p,.scouting summary{padding:.55em .65em}
+  .scouting>p,.scouting summary,.baseBurst{padding:.44em .61em}
+  #box .baseBurst,#box .seasonNotes,#box .opponentNote{margin-top:.5em}
+  #copy .faceoff p+p{margin-top:.32em}
+  #copy .faceoff .burstLine{padding-top:.28em}
 }
 @media (max-width:700px){
   .duelNotes{gap:.34em}
@@ -110,7 +137,7 @@
   .players button{padding-bottom:1px}
   .openBio,.dossier footer button,.selection.pickPeople footer .commit{padding-inline:.55em;min-width:0}
   .pickPeople .nameplate p{font-size:12px}
-  .pickPeople .standee{height:min(70%,calc(100% - 114px))}
+  .pickPeople .standee{height:min(70%,calc(100% - 124px))}
   .pickPeople .nameplate .playerName{font-size:14px;letter-spacing:-.015em}
   .scouting{font-size:13px}
 }
@@ -119,7 +146,7 @@
   .duelNotes h4{margin:.32em 0 .18em}
   .scouting>p,.scouting summary{padding:.4em .56em}
 }
-@media (max-height:355px), (max-width:620px){
+@media (max-height:385px), (max-width:660px){
   .pickPeople .workLabel{display:none}
 }
 @media (orientation:portrait){
@@ -128,4 +155,11 @@
   .pickPeople .nameplate p{font-size:clamp(12px,3.5vw,16px)}
   .pickPeople .coverNote{font-size:14px}
   .scouting{font-size:clamp(14px,3.7vw,18px)}
+}
+@media (orientation:portrait) and (max-width:560px){
+  .duelNotes{grid-template-columns:1fr;gap:.78em}
+  .duelNotes section+section{border-left:none;padding:.7em .18em 0;border-top:1px solid #21395620}
+  .duelNotes h4{font-size:1.12em;margin:.34em 0}
+  .duelNotes p+p{margin-top:.24em}
+  .scouting{gap:.58em}
 }

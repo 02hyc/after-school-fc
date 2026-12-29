@@ -79,7 +79,7 @@ try{
   g.step(.04,{})
   assert.equal(g.rhythm[0].seconds,0,'restarts preserve charge')
   g.step(.04,{kick:true})
-  assert(g.rhythm[0].seconds>5.9)
+  assert(g.rhythm[0].seconds>7.9)
   const resumed=Match.restore(clone(g.snapshot())).setTeams(teamPair)
   assert.deepEqual(resumed.rhythm,g.rhythm)
   const cold=friendly(),hot=friendly()
@@ -90,7 +90,7 @@ try{
   }
   assert(hot.players[0].vx>cold.players[0].vx&&hot.players[0].ready<cold.players[0].ready)
   assert(hot.formState.players[0].cooldown<cold.formState.players[0].cooldown)
-  for(let j=0;j<1100;j++)tickRhythm(resumed,1/180)
+  for(let j=0;j<1460;j++)tickRhythm(resumed,1/180)
   for(let j=0;j<30;j++)resumed.emit('kick',0)
   assert(resumed.rhythm[0].used&&resumed.rhythm[0].seconds===0&&resumed.rhythm[0].energy===0)
   assert.equal(resumed.rhythm[1].used,false)

@@ -1,16 +1,17 @@
-import {playGround} from './sound.js'
+import {playGround} from './sound.js?v=impact'
 import {ratings,cupTeams} from './strength.js'
 import {clubCard,numberBadge,playerTrait,matchReport} from './report.js'
 import {venue,groundOf,cupVenue,venueText} from './grounds.js'
-import {gameRect} from './viewport.js'
+import {gameRect} from './viewport.js?v=impact'
 import {squads,names,badge,teamLabel as team,shortName} from './roster.js'
 import {titles,standings,aggregate,winner} from './cup.js'
 import {profiles} from './profiles.js'
 import {drawPlayer} from './sprites.js'
-import {talents} from './talents.js'
+import {talents} from './talents.js?v=impact'
+import {awakeningText} from './rhythm.js?v=impact'
 import {levelOf,titleOf,progressOf} from './career.js'
-import {trainingDue,trainingSummary,taken,lanes,counts} from './training.js'
-import {pairing} from './journal.js'
+import {trainingDue} from './training.js?v=impact'
+import {pairing,statText,awakeText,sharedAwakening,trainingNotes} from './journal.js?v=impact'
 
 export const cupIcon=`<svg class="champCup" viewBox="0 0 130 110" aria-hidden="true">
   <g fill="none" stroke="#b67228" stroke-width="6" stroke-linecap="round">
@@ -59,13 +60,15 @@ function playerName(id){
   return `<h2 class="playerName">${profiles[id].name}<small aria-label="熟练度 ${lv} 级">Lv.${lv}</small></h2>`
 }
 function talentNotes(id){
-  const {skill,style,passive,trigger,counter}=talents[id]
+  const {skill,style,passive,trigger,counter,awake}=talents[id]
   const {level,earned,needed}=progressOf(id)
   return `<div class="abilityNotes">
     <h2>${skill}<small>${style}</small></h2>
     <dl>
-      <dt>发动</dt><dd>${trigger}</dd>
-      <dt>被动</dt><dd>${passive}</dd>
+      <dt>被动</dt><dd>${statText(passive)}</dd>
+      <dt>发动</dt><dd>${statText(trigger)}</dd>
+      <dt class="burstName">专属觉醒</dt><dd class="burstLine"><b class="burstName">${awake.tag}</b>${statText(awake.detail)}</dd>
+      <dt class="burstName">通用觉醒</dt><dd class="burstLine">${statText(awakeningText)}</dd>
       <dt>防守建议</dt><dd>${counter}</dd>
     </dl>
     <div class="experience">
@@ -151,11 +154,12 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
       const stadium=venue(groundOf(personId))
       coverPark(stadium)
       if(tab){
-        const {skill,style,trigger}=talents[personId]
+        const {skill,style,trigger,passive}=talents[personId]
         find('.nameplate').innerHTML=`${playerName(personId)}
           <p class="workLabel">${profiles[personId].work}</p>
           <div class="signature"><b>${skill}</b><span>${style}</span></div>
-          <p>${trigger}</p>`
+          <p>${statText(trigger)}</p>
+          <p class="passivePreview"><b>被动</b>${statText(passive)}</p>`
         find('.nameplate').setAttribute('aria-live','polite')
         find('.coverNote').innerHTML='<span class="parkName">'+venueText(stadium)+'</span>'
         return
@@ -245,37 +249,26 @@ function matchup(cup,mid,rank){
     <p>${active?home+'　·　'+msg:'本届冠军　'+team(cup.champion)}</p>
     </div>`
 }
-function trainingNotes(cup){
-  const courses=taken(cup)
-  const summary='<b>本届训练</b><span>'+trainingSummary(cup)+'</span>'
-  if(!courses.length)return '<p class="seasonNotes">'+summary+'</p>'
-  const advanced=counts(cup).flatMap((n,i)=>n>=2?[lanes[i]]:[])
-  return `<details class="seasonNotes">
-    <summary>${summary}</summary>
-    <dl>
-      ${courses.map(c=>'<dt>'+c.name+'</dt><dd>'+c.detail+'</dd>').join('')}
-      ${advanced.map(l=>'<dt>'+l.advanced+'</dt><dd>'+l.effect+'</dd>').join('')}
-    </dl>
-  </details>`
-}
 function scouting(cup){
   const opponent=cup.rounds[cup.round].find(m=>m.a===cup.team).b
   const rival=cup.avatars[opponent]
   const encounter=pairing([cup.avatar,rival])
   const brief=(id,label)=>{
-    const {skill,style,passive,trigger}=talents[id]
+    const {skill,style,passive,trigger,awake}=talents[id]
     return `<section>
       <h3><span>${label}</span>${names[id]}</h3>
       <h4>${skill}<small>${style}</small></h4>
-      <p>${trigger}</p>
-      <p><b>被动</b>${passive}</p>
+      <p>${statText(trigger)}</p>
+      <p><b>被动</b>${statText(passive)}</p>
+      <p class="burstLine">${awakeText(awake)}</p>
     </section>`
   }
   return `<div class="tabBody scouting" tabindex="0">
     ${encounter?'<h3 class="specialMatch">特别对决 · '+encounter[1]+'</h3>':''}
     <div class="duelNotes">${brief(cup.avatar,'我方')}${brief(rival,'对手')}</div>
-    <p class="defend"><b>防守建议</b>${talents[rival].counter}</p>
     ${trainingNotes(cup)}
+    ${sharedAwakening()}
+    <p class="defend"><b>防守建议</b>${talents[rival].counter}</p>
   </div>`
 }
 export function showHub(cup,mid,{play,leave,reset,tap,stored,level,chooseDifficulty}){

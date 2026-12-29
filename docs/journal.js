@@ -1,9 +1,10 @@
 import {names,teamLabel} from './roster.js'
 import {drawPlayer} from './sprites.js'
 import {titleOf,progressOf,career} from './career.js'
-import {talents} from './talents.js'
-import {lanes,gamesPlayed,offer,taken,counts,trainingSummary} from './training.js'
+import {talents} from './talents.js?v=impact'
+import {lanes,gamesPlayed,offer,taken,counts,trainingSummary,trainingGains} from './training.js?v=impact'
 import {readPattern} from './reading.js'
+import {awakening,awakeningText} from './rhythm.js?v=impact'
 
 const portraitMarkup=(id,mood='intro')=>`<canvas width="180" height="204" data-star="${id}" data-pose="${mood}" aria-hidden="true"></canvas>`
 export function paintPortraits(el){
@@ -39,10 +40,36 @@ export function trainingCards(cup){
   return `<div class="lessonPlayer">${portraitMarkup(cup.avatar)}<b>${names[cup.avatar]}</b><span>已赛 ${gamesPlayed(cup)} 场</span></div>
    <div class="lessons">${cards}</div><div id="lessonTip" role="status">选择一项训练，本届欧冠内持续生效。</div>`
 }
-export function courseDetails(cup){
+// Keep signs, numbers and units together on narrow screens. Only local
+// skill and course descriptions enter this formatter, never saved user text.
+export function statText(text){
+  const marked=text.replace(/[+−-]?\d+(?:\.\d+)?(?:\s*(?:%|毫秒|秒|倍|次|格))?/g,'<span class="scoutValue">$&</span>')
+  return marked.split('，').map((part,i,parts)=>{
+    const clause=i<parts.length-1?part+'，':part
+    return i&&/\d/.test(part)?'<span class="statPhrase">'+clause+'</span>':clause
+  }).join('')
+}
+export function awakeText(awake){
+  return `<b class="burstName">觉醒 · ${awake.tag}</b>${statText(awake.detail)}`
+}
+export function sharedAwakening(){
+  return `<div class="baseBurst"><b>通用觉醒</b><span>${statText(awakeningText)}</span></div>`
+}
+export function trainingNotes(cup){
+  const courses=taken(cup)
+  if(!courses.length)return '<p class="seasonNotes"><b>本届训练</b><span>'+trainingSummary(cup)+'</span></p>'
   const n=counts(cup)
-  return taken(cup).length?`<div class="courseList">${taken(cup).map(c=>'<div><b>'+c.name+'</b> '+c.detail+'</div>').join('')}</div>
-   ${lanes.map((r,i)=>n[i]>=2?'<p><em>'+r.advanced+'</em>　'+r.effect+'</p>':'').join('')}`:''
+  const totals=trainingGains(cup).map(({label,value})=>`<span>${label} <b>${value}</b></span>`).join('')
+  const included=[n[1]>=2?'追击的间隔缩短':'',n[2]>=2?'沉着的后场触距':''].filter(Boolean)
+  return `<details class="seasonNotes">
+    <summary><b>训练累计</b><span class="gainList">${totals}</span></summary>
+    <p>${trainingSummary(cup)}</p>
+    <dl>
+      ${lanes.map((lane,i)=>n[i]>=2?'<dt>'+lane.advanced+'</dt><dd>'+statText(lane.effect)+'</dd>':'').join('')}
+      ${courses.map(c=>'<dt>'+c.name+'</dt><dd>'+statText(c.detail)+'</dd>').join('')}
+    </dl>
+    ${included.length?'<small>累计数值已包含'+included.join('和')+'。</small>':''}
+  </details>`
 }
 // Optional stories appear for these pairings in either order, without a stat bonus.
 export const encounters=[
@@ -54,19 +81,30 @@ export const encounters=[
   [[10,11],'明天仍在这里','训练结束后，两人约好了明天再在同一块草地见面。','fog']
 ]
 export const pairing=ids=>encounters.find(([pair])=>pair.every(n=>ids.includes(n)))
+const seconds=n=>(Math.ceil(n*10)/10).toFixed(1)+' 秒'
+function liveStatus(game,i){
+  const charge=game.rhythm[i],cooldown=game.formState.players[i].cooldown
+  // Cooldown ticks faster only while the current burst lasts.
+  const boosted=Math.min(charge.seconds,cooldown/awakening.cooldown)
+  const wait=cooldown-boosted*(awakening.cooldown-1)
+  const state=charge.seconds>0?'觉醒 '+seconds(charge.seconds):charge.used?'觉醒结束':'能量 '+Math.floor(charge.energy)+'%'
+  return state+' · '+(wait>0?'冷却 '+seconds(wait):'球技 '+charge.skills+' 次')
+}
 export function duelCard(ids,game,cup){
   const cols=ids.map((id,i)=>{
     const t=talents[id]
-    const charge=game?.rhythm[i]
-    const status=charge?(charge.seconds>0?'觉醒 '+charge.seconds.toFixed(1)+' 秒':charge.used?'已觉醒':'能量 '+Math.floor(charge.energy)+'%')+'　·　球技 '+charge.skills+' 次':t.style
+    const status=game?liveStatus(game,i):t.style
     return `<section class="faceoff"><header>${portraitMarkup(id)}<div><b>${names[id]}</b><small>${status}</small></div></header>
-      <p><em>被动</em>　${t.passive}</p><p><em>${t.skill}</em>　${t.trigger}</p></section>`
+      <p><em>被动</em>${statText(t.passive)}</p>
+      <p><em>${t.skill}</em>${statText(t.trigger)}</p>
+      <p class="burstLine${game?.rhythm[i].seconds>0?' lit':''}">${awakeText(t.awake)}</p></section>`
   }).join('')
   const pattern=game&&readPattern(game.history,game.plan?.reading)
   const pair=pairing(ids)
   return `${pair?'<p class="duelName">特别对决　·　'+pair[1]+'</p>':''}<div class="foes">${cols}</div>
-    <div class="opponentNote"><b>${pattern?'对手正在'+pattern.label:'对位建议'}</b>　${pattern?pattern.hint:talents[ids[1]].counter}</div>
-    ${cup?'<p class="workNote">本届训练　'+trainingSummary(cup)+'</p>'+courseDetails(cup):''}`
+    ${cup?trainingNotes(cup):''}
+    ${sharedAwakening()}
+    <div class="opponentNote"><b>对位建议</b>　${talents[ids[1]].counter}${pattern?'<div><b>对手正在'+pattern.label+'</b>　'+pattern.hint+'</div>':''}</div>`
 }
 export function playerPage(id){
   const stats=career[id],level=progressOf(id).level

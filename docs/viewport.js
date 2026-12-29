@@ -22,7 +22,7 @@ function logicalStyles() {
   for (const sheet of document.styleSheets) {
     if (!sheet.href) continue
     const url=new URL(sheet.href)
-    if (url.origin!==location.origin || !/\/(style|league|moves|shootout|grounds|strength|scouting|progress|difficulty)\.css$/.test(url.pathname)) continue
+    if (url.origin!==location.origin || !/\/(style|league|moves|shootout|grounds|strength|scouting|progress|difficulty|awakening)\.css$/.test(url.pathname)) continue
     // A missing or redirected optional stylesheet can be opaque to CSSOM.
     let rules
     try { rules=sheet.cssRules } catch { continue }
