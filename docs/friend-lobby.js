@@ -7,7 +7,8 @@ import {defaultRules,friendVenue,friendTeams} from './friend-rules.js'
 const icons={
   settings:'M3 6h4m4 0h10M3 18h10m4 0h4M7 3v6h4V3zm6 12v6h4v-6z',
   back:'M15 5l-7 7 7 7',
-  plus:'M12 5v14M5 12h14',
+  field:'M2 4h20v16H2zM12 4v16m0-5a3 3 0 0 1 0-6 3 3 0 1 1 0 6M2 9h3v6H2m20-6h-3v6h3',
+  goal:'M2 16V5h20v11M5 16h2m10 0h2M12 21a3.5 3.5 0 1 1 0-7 3.5 3.5 0 1 1 0 7M12 11V8m-4 4-2-2m10 2 2-2',
   copy:'M9 8h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V10q0-2 2-2Zm7-4q0-2-2-2H5Q3 2 3 4v11q0 2 1 2',
   link:'M9 15l6-6m-4-3 2-2a5 5 0 0 1 7 7l-3 3M7 10l-3 3a5 5 0 0 0 7 7l2-2',
   edit:'M4 7h15m-4-4 4 4-4 4m5 6H5l4 4m-4-4 4-4',
@@ -58,8 +59,11 @@ export function makeLobby(actions){
   function open(code=''){
     retry=null
     landing('open',`<h2>好友对战</h2>
-      <p>创建房间，把邀请链接发给好友。</p>
-      <button id="friendCreate" class="friendMain">${icon('plus')}创建房间</button>
+      <p>选择模式创建房间，邀请好友加入。</p>
+      <div class="friendModes" role="group" aria-label="创建房间">
+        <button id="friendCreate" class="friendMain" aria-label="创建常规赛房间"><span>${icon('field')}常规赛</span><small>60 秒对战</small></button>
+        <button id="friendCreatePK" aria-label="创建点球大战房间"><span>${icon('goal')}点球大战</span><small>五轮互罚</small></button>
+      </div>
       <form>
         <label id="friendHint" for="friendCode">已有房间码</label>
         <div class="friendEntry">
@@ -89,11 +93,13 @@ export function makeLobby(actions){
       const code=codeFrom(e.clipboardData?.getData('text/plain'))
       if(code){e.preventDefault();input.value=code;sync()}
     }
-    q('#friendCreate').onclick=()=>{
+    const create=mode=>{
       input.blur()
-      retry=()=>actions.create()
+      retry=()=>actions.create(mode)
       retry()
     }
+    q('#friendCreate').onclick=()=>create('match')
+    q('#friendCreatePK').onclick=()=>create('shootout')
     q('form').onsubmit=e=>{
       e.preventDefault()
       const code=codeFrom(input.value)
@@ -141,13 +147,14 @@ export function makeLobby(actions){
   }
   function settings(){
     const host=current.side===0
+    const shootout=current.mode==='shootout'
     if(host&&current.players[0]?.ready)return
     draft={...current.rules}
     const disabled=host?'':'disabled'
     show('settings',`<div class="ruleCover">
       <div class="ruleHead">
         <button id="friendRulesCancel">${icon('back')}${host?'取消':'返回'}</button>
-        <h2>比赛设置</h2>
+        <h2>${shootout?'点球场地':'比赛设置'}</h2>
       </div>
       <div class="rulePreview">
         <h3></h3>
@@ -156,7 +163,7 @@ export function makeLobby(actions){
       </div>
       ${host?'<button id="friendRulesSave">保存设置</button>':'<p class="ruleLocked">仅房主可修改</p>'}
     </div>
-    <div class="ruleOptions">
+    <div class="ruleOptions${shootout?' shootoutOptions':''}">
       <div class="ruleVenue" role="group" aria-label="主场归属">
         ${Object.entries(sides).map(([key,name])=>`<button data-venue="${key}" ${disabled}>${name}</button>`).join('')}
       </div>
@@ -164,10 +171,10 @@ export function makeLobby(actions){
       <div class="ruleGrounds" role="group" aria-label="选择中立球场">
         ${parks.map(key=>`<button data-ground="${key}" ${disabled} style="--ground:url('${thumb(key)}')"><span>${venue(key).title}</span></button>`).join('')}
       </div>
-      <div class="ruleToggles">
+      ${shootout?'':`<div class="ruleToggles">
         <button id="friendExtra" ${disabled}>加时赛<small>2 × 10 秒</small></button>
         <button id="friendPens" ${disabled}>点球大战<small>五轮<span>后逐轮决胜</span></small></button>
-      </div>
+      </div>`}
     </div>`)
     q('#friendRulesCancel').onclick=closeSettings
     if(host){
@@ -180,8 +187,10 @@ export function makeLobby(actions){
         draft.ground=b.dataset.ground
         updateSettings()
       }
-      for(const [id,key] of [['#friendExtra','extraTime'],['#friendPens','penalties']]){
-        q(id).onclick=()=>{draft[key]=!draft[key];updateSettings()}
+      if(!shootout){
+        for(const [id,key] of [['#friendExtra','extraTime'],['#friendPens','penalties']]){
+          q(id).onclick=()=>{draft[key]=!draft[key];updateSettings()}
+        }
       }
       q('#friendRulesSave').onclick=()=>{
         const next=draft
@@ -198,11 +207,13 @@ export function makeLobby(actions){
   }
   function updateSettings(){
     const {players}=current
+    const shootout=current.mode==='shootout'
     const park=friendVenue(players,draft)
     const i=draft.venue==='host'?0:1
     const neutral=draft.venue==='neutral'
     let note=neutral?'双方无主场加成':sides[draft.venue]
-    if(!neutral&&players[i]){
+    if(shootout)note='场地仅影响背景'
+    else if(!neutral&&players[i]){
       const club=players[i].team
       // A vacant seat cannot change the home team's bonus.
       const strength=friendTeams(players.map(p=>p||players[i]),draft,park.climate)[i]
@@ -211,17 +222,20 @@ export function makeLobby(actions){
     q('.ruleCover').style.setProperty('--ground',park?'url("'+park.url+'")':'none')
     q('.rulePreview h3').innerHTML=park?park.title+' <span>'+glyph(park.climate)+park.condition+'</span>':'等待好友加入'
     q('.rulePreview p').textContent=note
-    q('.rulePath').textContent=draft.penalties?(draft.extraTime?'平局 → 加时 → 点球':'平局 → 点球'):(draft.extraTime?'加时仍平则平局':'平局直接结束')
+    q('.rulePath').textContent=shootout?'五轮互罚 · 每球 15 秒':draft.penalties?(draft.extraTime?'平局 → 加时 → 点球':'平局 → 点球'):(draft.extraTime?'加时仍平则平局':'平局直接结束')
     for(const b of room.querySelectorAll('[data-venue]'))b.setAttribute('aria-pressed',String(b.dataset.venue===draft.venue))
     for(const b of room.querySelectorAll('[data-ground]'))b.setAttribute('aria-pressed',String(neutral&&b.dataset.ground===draft.ground))
-    q('#friendExtra').setAttribute('aria-pressed',String(draft.extraTime))
-    q('#friendPens').setAttribute('aria-pressed',String(draft.penalties))
+    if(!shootout){
+      q('#friendExtra').setAttribute('aria-pressed',String(draft.extraTime))
+      q('#friendPens').setAttribute('aria-pressed',String(draft.penalties))
+    }
   }
   function waiting(session){
     current={...session,message:''}
     const {code,side,players,ping,message,rules,rulesVersion}=session
+    const shootout=session.mode==='shootout'
     const me=players[side],other=players[1-side]
-    const supportsRules=rulesVersion===1&&!!rules
+    const supportsRules=rulesVersion>=1&&!!rules
     if(draft&&supportsRules&&(side===1||!me.ready)){
       // Refresh a spectator's view without discarding the host's unsaved picks.
       if(side===1)draft={...rules}
@@ -277,8 +291,10 @@ export function makeLobby(actions){
       const park=friendVenue(players,rules)
       q('.friendPitch').style.setProperty('--ground',park?'url("'+park.url+'")':'none')
       q('#friendSettings').disabled=side===0&&me.ready
-      q('#friendSettings span').textContent=side===0?'比赛设置':'查看设置'
-      q('#friendRulesSummary').innerHTML=`<b>${sides[rules.venue]}</b><span>${park?park.title:'待定'}</span><span>${tieRule(rules)}</span>`
+      q('#friendSettings span').textContent=shootout?(side===0?'选择场地':'查看场地'):(side===0?'比赛设置':'查看设置')
+      q('#friendRulesSummary').innerHTML=shootout
+        ?`<b>点球大战</b><span>五轮互罚</span><span>${park?park.title:'待定'}</span>`
+        :`<b>${sides[rules.venue]}</b><span>${park?park.title:'待定'}</span><span>${tieRule(rules)}</span>`
       info.hidden=!message
       if(message){
         info.textContent=message

@@ -56,7 +56,15 @@
 .friendPaper p {font-size:.94em;font-weight:500;color:var(--sub);line-height:1.48}
 #friendRoom .friendMain {background:var(--navy);color:var(--paper);font-size:1.08em}
 #friendRoom .friendMain .friendIcon {color:#ffdd9d}
-#friendCreate {margin-top:1.2cqh}
+.friendModes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.68em;margin-top:1.2cqh}
+#friendRoom .friendModes button {
+  display:flex;flex-direction:column;gap:.35em;padding:0;
+  height:clamp(46px,22cqh,112px);font-size:1.06em;
+}
+.friendModes span {display:flex;align-items:center;gap:.34em;line-height:1.38}
+.friendModes small {font-size:.79em;font-weight:550;opacity:.86}
+#friendCreatePK {background:#f9e2b3;color:#273c50}
+#friendRoom #friendCreatePK .friendIcon {color:#8d5924}
 .friendPaper label {
   display:flex;gap:.85em;align-items:center;margin:2.2cqh 0 3.6cqh;
   font-size:.85em;color:var(--sub);font-weight:550
@@ -76,8 +84,8 @@
 #friendCode::placeholder {font:500 .9em/1.2 "PingFang SC",sans-serif;color:#6c7c89;letter-spacing:.02em}
 #friendJoin {background:#dde5e8}
 #friendRoom .hasInvite #friendJoin {color:var(--paper);background:var(--navy)}
-#friendRoom .hasInvite #friendCreate {color:var(--navy);background:#e6ebed}
-#friendRoom .hasInvite #friendCreate .friendIcon {color:inherit}
+#friendRoom .hasInvite .friendModes button {color:var(--navy);background:#e6ebed}
+#friendRoom .hasInvite .friendModes .friendIcon {color:inherit}
 .friendSpinner {
   width:2.1em;height:2.1em;border-radius:50%;border:.2em solid #dde5e8;
   border-top-color:#385e80;animation:friendSpin .85s linear infinite;
@@ -195,6 +203,7 @@
   display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:0;
   padding:3.2cqh 2.3cqw;gap:2.3cqh;
 }
+.ruleOptions.shootoutOptions {grid-template-rows:auto auto minmax(0,1fr)}
 #friendRoom .ruleOptions button:disabled {opacity:1;filter:none}
 .ruleVenue {
   display:grid;grid-template-columns:repeat(3,1fr);gap:.25em;padding:.25em;
@@ -310,6 +319,16 @@
 @container (max-height:166px) {
   .friendPaper p:not([role=alert]),.friendPaper h2:not([role=status]) {display:none}
   .friendPaper label {margin-block:1.3cqh}
+}
+@container (max-width:413px) {
+  .friendModes {gap:.4em}
+  .friendModes span {gap:.23em}
+  #friendRoom .friendModes button {font-size:1em}
+}
+@container (max-width:350px), (max-height:185px) {
+  .friendModes .friendIcon {display:none}
+  .friendPaper p:not([role=alert]) {display:none}
+  #friendRoom .friendModes button {height:41px;gap:.1em}
 }
 
 #friends {

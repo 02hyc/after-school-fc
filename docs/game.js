@@ -10,7 +10,7 @@ import {coast,scenery,fetchScene} from './coast.js'
 import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js'
 import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=motion'
 import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=rules1'
-import {makeLobby} from './friend-lobby.js?v=rules1'
+import {makeLobby} from './friend-lobby.js?v=shootout1'
 import {friendVenue} from './friend-rules.js'
 import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=items'
 import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js'
@@ -1017,7 +1017,7 @@ function trainingRoom(){
 let room=null,ping=null,editing=false
 const link=makeLink(friendPacket,friendLost)
 const lobby=makeLobby({
-  create:()=>connectFriend('create'),
+  create:mode=>connectFriend('create',undefined,mode),
   join:code=>connectFriend('join',code),
   leave:leaveFriend,
   ready:ready=>{clickTone();link.send({t:'ready',ready,revision:room.revision})},
@@ -1036,12 +1036,12 @@ function openFriends(){
   lobbyMode()
   lobby.open(inviteCode())
 }
-function connectFriend(t,code){
+function connectFriend(t,code,mode){
   unlock();clickTone()
   const seat=t==='create'?0:1
-  lobby.busy(code?'正在加入房间…':'正在创建房间…')
+  lobby.busy(code?'正在加入房间…':mode==='shootout'?'正在创建点球房…':'正在创建房间…')
   ping=null
-  link.connect({t,code,team:teams[seat],person:people[seat],rulesVersion:1})
+  link.connect({t,code,mode,team:teams[seat],person:people[seat],rulesVersion:1,supportsShootout:true})
 }
 function clearInvite(){
   if(inviteCode())history.replaceState(history.state,'',location.pathname+location.search)
@@ -1071,7 +1071,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.7.0#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.8.0#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')
@@ -1111,6 +1111,26 @@ function friendPenalties(msg){
   }
   online.shootout.update(msg)
 }
+function finishShootout(msg){
+  if(online?.mode!=='shootout'||online.matchId!==msg.matchId||dialog==='end')return
+  online.shootout?.stop()
+  online.shootout=null
+  const {pens,shots,winner}=msg
+  const roundNo=Math.ceil(shots.length/2),first=Math.max(0,roundNo-5)
+  const team=i=>{
+    const marks=Array.from({length:5},(_,j)=>{
+      const shot=shots[(first+j)*2+i]
+      return '<i class="'+(shot==null?'':shot?'hit':'miss')+'"></i>'
+    }).join('')
+    return '<div><b>'+teamLabel(online.teams[i])+'</b><div class="pk-history" aria-hidden="true">'+marks+'</div></div>'
+  }
+  const score='<div class="pk-result">'+team(0)+'<strong>'+pens.join(' : ')+'</strong>'+team(1)+'</div>'
+  const note='点球大战 · '+(online.side?'你是右方':'你是左方')+(roundNo>5?' · 第 '+roundNo+' 轮决胜':'')
+  pitch(ctx,performance.now()/1000)
+  sound('end')
+  box('end',winner===online.side?'你赢了！':'惜败',score+'<p>'+note+'</p>',
+    [['返回房间',returnToRoom,true],['退出房间',leaveFriend,true]])
+}
 function friendPacket(msg){
   switch(msg.t){
     case 'pong':
@@ -1128,15 +1148,24 @@ function friendPacket(msg){
     }
     case 'start':
       lobby.hide();closeBox()
-      online={side:room.side,matchId:msg.matchId,period:0,teams:msg.players.map(p=>p.team),ids:msg.players.map(p=>p.person),
-        park:venue(msg.key,msg.climate),playback:makePlayback(msg,room.side,link.send),count:0}
+      online={mode:msg.mode,side:room.side,matchId:msg.matchId,period:0,teams:msg.players.map(p=>p.team),
+        ids:msg.players.map(p=>p.person),park:venue(msg.key,msg.climate),count:0}
+      if(msg.mode==='shootout'){
+        dialog='friendPens'
+        $('safe').inert=true
+        $('field').classList.add('pkOnly')
+        resize()
+      }else online.playback=makePlayback(msg,room.side,link.send)
       sound('ready')
       break
     case 'penalty':
       friendPenalties(msg)
       break
+    case 'penaltyEnd':
+      finishShootout(msg)
+      break
     case 'frame':
-      if(!online)return
+      if(!online?.playback)return
       if(msg.pens){
         online.pens=msg.pens
         online.shootout?.stop()
@@ -1187,6 +1216,7 @@ window.addEventListener('hashchange',()=>{
 window.addEventListener('pagehide',()=>{if(room||online||dialog==='friends')leaveFriend()})
 
 function home(){
+  $('field').classList.remove('pkOnly')
   challenge=null
   closeBox();game=null;touring=false;practice=false;period=0;liveTeams=[]
   $('match').hidden=true;$('menu').hidden=false;$('tools').hidden=false
@@ -1376,7 +1406,7 @@ window.addEventListener('pagehide',checkpoint)
 window.addEventListener('blur',()=>{release();pause()})
 setupViewport(()=>{
   resize()
-  if(dialog&&pitch){const t=performance.now()/1000;pitch(ctx,t);if(game)matchFrame(t,0);else menuFrame(t)}
+  if(dialog&&pitch){const t=performance.now()/1000;pitch(ctx,t);if(game)matchFrame(t,0);else if(online?.mode!=='shootout')menuFrame(t)}
 })
 Promise.all([ready,scenery,fetchScene(exhibition())]).then(()=>{
   loaded=true;$('field').classList.remove('wait');$('load').hidden=true

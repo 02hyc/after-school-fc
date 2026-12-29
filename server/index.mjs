@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {randomBytes} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import {WebSocket, WebSocketServer} from 'ws'
-import {HZ, Round, validPick, defaultRules, validRules} from './round.mjs'
+import {HZ, Round, ShootoutRound, validPick, defaultRules, validRules} from './round.mjs'
 
 const defaultOrigins = 'https://02hyc.github.io,https://after-school-fc.yukinoyukinoshita970.chatgpt.site'
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -14,6 +14,7 @@ const newCode = () => Array.from(randomBytes(8), n => alphabet[n & 31]).join('')
 const frameMs = 1000 / HZ
 const idleLimit = 10 * 60_000
 const roomLimit = 32
+const shootoutRules = ({venue,ground})=>({venue,ground,extraTime:false,penalties:true})
 
 function send(peer, data) {
   const ws = peer.ws
@@ -39,7 +40,7 @@ function invalidateReady(room) {
 function notify(room) {
   const players = members(room)
   for (const peer of room.seats) {
-    if (peer?.lobby) send(peer, {t:'room',code:room.code,side:peer.side,players,
+    if (peer?.lobby) send(peer, {t:'room',mode:room.mode,code:room.code,side:peer.side,players,
       rules:room.rules,rulesVersion:room.rules?1:0,revision:room.revision})
   }
 }
@@ -50,7 +51,10 @@ function broadcast(room, message) {
 }
 
 function start(room, now) {
-  const game = new Round(members(room),room.rules,++room.matchId)
+  const matchId=++room.matchId
+  const game = room.mode==='shootout'
+    ? new ShootoutRound(members(room),room.rules,matchId,now)
+    : new Round(members(room),room.rules,matchId)
   room.round = game
   room.nextTick = now + frameMs
   for (const peer of room.seats) {
@@ -58,7 +62,7 @@ function start(room, now) {
     peer.lobby = false
   }
   broadcast(room, game.start)
-  broadcast(room, game.frame())
+  broadcast(room, game.shootout ? game.shootout.packet(now) : game.frame())
 }
 
 function tick(room, now) {
@@ -164,12 +168,17 @@ export function createFriendServer(origins = process.env.ORIGINS || defaultOrigi
         if (rooms.size >= roomLimit) return error(peer, '房间已满，请稍后再试')
         let code
         do { code = newCode() } while (rooms.has(code))
-        room = {code,seats:[peer,null],rules:data.rulesVersion===1?defaultRules:null,revision:0,matchId:0}
+        const mode=data.mode??'match'
+        if(mode!=='match'&&mode!=='shootout')return error(peer,'请选择常规对战或点球大战。')
+        if(mode==='shootout'&&data.rulesVersion!==1)return error(peer,'请刷新游戏后再创建点球房。')
+        const rules=mode==='shootout'?shootoutRules(defaultRules):data.rulesVersion===1?defaultRules:null
+        room = {code,mode,seats:[peer,null],rules,revision:0,matchId:0}
         rooms.set(code, room)
         peer.side = 0
       } else if (t === 'join' && typeof data.code === 'string') {
         room = rooms.get(data.code.trim().toUpperCase())
         if (!room || room.seats[1]) return error(peer, '房间不存在或已满，请核对房间码')
+        if(room.mode==='shootout'&&data.supportsShootout!==true)return error(peer,'这是独立点球房，请用新版邀请链接加入。')
         if (room.rules&&data.rulesVersion!==1) return error(peer,'好友已使用新版比赛规则，请刷新游戏再加入。')
         room.seats[1] = peer
         peer.side = 1
@@ -185,6 +194,7 @@ export function createFriendServer(origins = process.env.ORIGINS || defaultOrigi
     const room = peer.room
     const {round} = room
     if (t === 'input') {
+      if(round?.shootout)return
       if (!Number.isSafeInteger(n) || n <= 0 || !Number.isInteger(mask) || mask < 0 || mask > 15) {
         return error(peer, '无效的按键消息')
       }
@@ -220,7 +230,7 @@ export function createFriendServer(origins = process.env.ORIGINS || defaultOrigi
     } else if (t==='rules') {
       if(!room.rules||peer.side!==0||peer.ready||!validRules(data.rules))return
       const {venue,ground,extraTime,penalties}=data.rules
-      room.rules={venue,ground,extraTime,penalties}
+      room.rules=room.mode==='shootout'?shootoutRules(data.rules):{venue,ground,extraTime,penalties}
       invalidateReady(room)
     } else if (t === 'edit' && validPick(data)) {
       if (peer.ready) return

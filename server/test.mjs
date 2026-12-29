@@ -3,7 +3,7 @@ import {once} from 'node:events'
 import {test} from 'node:test'
 import {WebSocket} from 'ws'
 import {createFriendServer} from './index.mjs'
-import {Round, HZ, defaultRules, validRules} from './round.mjs'
+import {Round, ShootoutRound, HZ, defaultRules, validRules} from './round.mjs'
 import {Shootout} from './shootout.mjs'
 
 const origin = 'https://example.test'
@@ -186,6 +186,68 @@ test('private room, synchronized game, pause, end, explicit rematch and leave', 
 
 const guests=[pick,{team:7,person:1}]
 const configured={...create,rulesVersion:1}
+
+test('shootout-only round goes straight to kicks, ends once and needs no match clock',()=>{
+  const round=new ShootoutRound(guests,{...defaultRules,venue:'guest'},7,0)
+  assert.equal(round.start.mode,'shootout')
+  assert.equal(round.start.wait,0)
+  assert.equal(round.start.key,'album')
+  assert.equal(round.game,undefined)
+  const pk=round.shootout
+  let packet=pk.packet(0)
+  for(let turn=0;turn<6;turn++){
+    assert.equal(packet.t,'penalty')
+    assert.equal(packet.phase,'pick')
+    assert.equal(packet.turn,turn)
+    const now=turn*1600
+    const hidden=pk.pick(0,{matchId:7,turn,dir:1},now)
+    assert.equal(hidden.result,null)
+    const reveal=pk.pick(1,{matchId:7,turn,dir:turn%2?1:0},now)
+    assert.equal(reveal.result.shooter,turn%2)
+    packet=round.step(now+1600)
+  }
+  assert.deepEqual(packet,{t:'penaltyEnd',matchId:7,pens:[3,0],shots:[1,0,1,0,1,0],winner:0})
+  assert(round.done)
+  assert.equal(round.step(12000),null)
+})
+
+test('shootout invite keeps mode, room revision and private picks without a match frame', {timeout:5000}, async t=>{
+  const {connect}=await harness(t)
+  const host=await connect(),outdated=await connect(),guest=await connect()
+  host.send({...configured,mode:'shootout',supportsShootout:true})
+  const {mode,code}=await host.next('room')
+  assert.equal(mode,'shootout')
+  const join={...guests[1],rulesVersion:1,t:'join',code}
+  outdated.send(join)
+  assert.match((await outdated.next('error')).message,/新版/)
+  guest.send({...join,supportsShootout:true})
+  for(const peer of [host,guest])assert.equal((await peer.next('room')).mode,'shootout')
+  host.send({t:'rules',rules:{...defaultRules,venue:'neutral',ground:'sao',penalties:false}})
+  for(const peer of [host,guest]){
+    const view=await peer.next('room')
+    assert.equal(view.mode,'shootout')
+    assert.deepEqual(view.rules,{venue:'neutral',ground:'sao',extraTime:false,penalties:true})
+  }
+  host.send({t:'ready',revision:1,ready:true})
+  for(const peer of [host,guest])await peer.next('room')
+  guest.send({t:'ready',revision:1,ready:true})
+  for(const peer of [host,guest]){
+    const start=await peer.next('start')
+    assert.equal(start.mode,'shootout')
+    assert.equal(start.key,'sao')
+    assert.equal((await peer.next('penalty')).turn,0)
+  }
+  host.send({t:'input',n:1,mask:8})
+  host.send({t:'penalty',matchId:1,turn:0,dir:-1})
+  const first=await host.next('penalty')
+  assert.deepEqual(first,await guest.next('penalty'))
+  assert.deepEqual(first.locked,[true,false])
+  assert.equal(first.result,null)
+  guest.send({t:'penalty',matchId:1,turn:0,dir:1})
+  for(const peer of [host,guest])assert.deepEqual((await peer.next('penalty')).pens,[1,0])
+  guest.ws.close()
+  await host.next('left')
+})
 
 test('host selects home advantage by seat, neutral picks map and rejects invalid options',()=>{
   const match=rules=>new Round(guests,{...defaultRules,...rules})

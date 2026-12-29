@@ -16,6 +16,24 @@ export const HZ = 60
 const frameMs = 1000 / HZ
 const neutral = () => ({mask:0, down:0, aim:0, at:0, n:0})
 
+// An invitation to a shootout starts on kick one. There is no open-play
+// simulation, countdown or synthetic 0-0 match to settle in this room.
+export class ShootoutRound {
+  constructor(players,rules,matchId,now){
+    const {key,climate}=friendVenue(players,rules)
+    this.start={t:'start',mode:'shootout',matchId,players,key,climate,rules,wait:0}
+    this.shootout=new Shootout(now,[0,0],matchId)
+  }
+  get done(){return this.shootout.finished}
+  step(now){
+    if(this.done)return null
+    const packet=this.shootout.step(now)
+    if(!this.done)return packet
+    const {matchId,pens,shots}=this.shootout
+    return {t:'penaltyEnd',matchId,pens,shots,winner:pens[0]>pens[1]?0:1}
+  }
+}
+
 // Both controllers are always present, even when idle. Omitting player 2
 // would cause Match.step() to hand the controller to the CPU.
 function read(input, held, now) {
@@ -38,7 +56,7 @@ export class Round {
     const teams = players.map(p => p.team)
     const {key,climate}=friendVenue(players,rules??defaultRules)
     this.levels=friendTeams(players,rules,climate)
-    this.start={t:'start',matchId,players,key,climate,wait:3000,rules}
+    this.start={t:'start',mode:'match',matchId,players,key,climate,wait:3000,rules}
     // A legacy room keeps the old golden-goal rule for old clients.
     this.game=new Match(1,teams.map(legacyTrait),!!rules,this.levels).setRoster(this.ids,climate)
     this.tick = 0
