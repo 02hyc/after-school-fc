@@ -1,8 +1,11 @@
 import {drawPlayer,ready} from './sprites.js'
 import {badge,shortName,squads,names} from './roster.js'
 import {ballArt} from './art.js'
+import {parks,thumb,venue,glyph} from './grounds.js'
+import {defaultRules,friendVenue,friendTeams} from './friend-rules.js'
 
 const icons={
+  settings:'M3 6h4m4 0h10M3 18h10m4 0h4M7 3v6h4V3zm6 12v6h4v-6z',
   back:'M15 5l-7 7 7 7',
   plus:'M12 5v14M5 12h14',
   copy:'M9 8h10q2 0 2 2v10q0 2-2 2H9q-2 0-2-2V10q0-2 2-2Zm7-4q0-2-2-2H5Q3 2 3 4v11q0 2 1 2',
@@ -15,6 +18,8 @@ const icons={
 const icon=key=>`<svg class="friendIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[key]}"/></svg>`
 const portrait=(side,index)=>`<canvas width="268" height="288" data-side="${side}" data-person="${index}" aria-hidden="true"></canvas>`
 const back=label=>`<button type="button" id="friendLeave">${icon('back')}${label}</button>`
+const sides={host:'左侧主场',guest:'右侧主场',neutral:'中立场地'}
+const tieRule=r=>r.extraTime?(r.penalties?'加时 → 点球':'仅加时'):(r.penalties?'直接点球':'允许平局')
 const codeFrom=text=>{
   const input=String(text??'').trim().toUpperCase()
   const code=input.match(/#ROOM=([A-Z0-9]{8})(?:$|[&?\s])/)?.[1]??input.replace(/[\s-]/g,'')
@@ -24,12 +29,14 @@ const codeFrom=text=>{
 export function makeLobby(actions){
   const room=document.getElementById('friendRoom')
   const q=selector=>room.querySelector(selector)
-  let retry=null
+  let retry=null,current=null,draft=null,noticeTimer=0
   function show(view,body){
+    clearTimeout(noticeTimer)
+    if(view!=='settings')draft=null
     room.dataset.view=view
     room.innerHTML=`<div class="friendBook">${body}</div>`
     room.hidden=false
-    q('#friendLeave').onclick=()=>actions.leave()
+    if(q('#friendLeave'))q('#friendLeave').onclick=()=>actions.leave()
   }
   function paint(){
     const players=room.querySelectorAll('canvas[data-person]')
@@ -107,6 +114,7 @@ export function makeLobby(actions){
     q('#friendRetry').onclick=()=>retry?retry():open()
   }
   function latency(ms){
+    if(current)current.ping=ms
     const signal=q('.friendSignal')
     if(!signal)return
     const known=Number.isFinite(ms)&&ms>=0
@@ -124,8 +132,102 @@ export function makeLobby(actions){
         ${i===side?'我':'好友'} · ${i===0?'左侧':'右侧'}<span>${player.ready?icon('check'):''}${state}</span>
       </div>`
   }
-  function waiting({code,side,players,ping,message}){
+  function closeSettings(){
+    if(!draft)return false
+    draft=null
+    waiting(current)
+    q('#friendSettings')?.focus({preventScroll:true})
+    return true
+  }
+  function settings(){
+    const host=current.side===0
+    if(host&&current.players[0]?.ready)return
+    draft={...current.rules}
+    const disabled=host?'':'disabled'
+    show('settings',`<div class="ruleCover">
+      <div class="ruleHead">
+        <button id="friendRulesCancel">${icon('back')}${host?'取消':'返回'}</button>
+        <h2>比赛设置</h2>
+      </div>
+      <div class="rulePreview">
+        <h3></h3>
+        <p></p>
+        <div class="rulePath" aria-live="polite"></div>
+      </div>
+      ${host?'<button id="friendRulesSave">保存设置</button>':'<p class="ruleLocked">仅房主可修改</p>'}
+    </div>
+    <div class="ruleOptions">
+      <div class="ruleVenue" role="group" aria-label="主场归属">
+        ${Object.entries(sides).map(([key,name])=>`<button data-venue="${key}" ${disabled}>${name}</button>`).join('')}
+      </div>
+      <div class="ruleLabel">中立球场${host?'<span>点选即切换为中立场</span>':''}</div>
+      <div class="ruleGrounds" role="group" aria-label="选择中立球场">
+        ${parks.map(key=>`<button data-ground="${key}" ${disabled} style="--ground:url('${thumb(key)}')"><span>${venue(key).title}</span></button>`).join('')}
+      </div>
+      <div class="ruleToggles">
+        <button id="friendExtra" ${disabled}>加时赛<small>2 × 10 秒</small></button>
+        <button id="friendPens" ${disabled}>点球大战<small>五轮<span>后逐轮决胜</span></small></button>
+      </div>
+    </div>`)
+    q('#friendRulesCancel').onclick=closeSettings
+    if(host){
+      for(const b of room.querySelectorAll('[data-venue]'))b.onclick=()=>{
+        draft.venue=b.dataset.venue
+        updateSettings()
+      }
+      for(const b of room.querySelectorAll('[data-ground]'))b.onclick=()=>{
+        draft.venue='neutral'
+        draft.ground=b.dataset.ground
+        updateSettings()
+      }
+      for(const [id,key] of [['#friendExtra','extraTime'],['#friendPens','penalties']]){
+        q(id).onclick=()=>{draft[key]=!draft[key];updateSettings()}
+      }
+      q('#friendRulesSave').onclick=()=>{
+        const next=draft
+        const changed=Object.keys(defaultRules).some(k=>next[k]!==current.rules[k])
+        closeSettings()
+        if(changed){
+          q('#friendReady').disabled=true
+          q('#friendSettings').disabled=true
+          actions.rules(next)
+        }
+      }
+    }
+    updateSettings()
+  }
+  function updateSettings(){
+    const {players}=current
+    const park=friendVenue(players,draft)
+    const i=draft.venue==='host'?0:1
+    const neutral=draft.venue==='neutral'
+    let note=neutral?'双方无主场加成':sides[draft.venue]
+    if(!neutral&&players[i]){
+      const club=players[i].team
+      // A vacant seat cannot change the home team's bonus.
+      const strength=friendTeams(players.map(p=>p||players[i]),draft,park.climate)[i]
+      note=shortName(club)+' · 主场 +'+strength.homeGain
+    }
+    q('.ruleCover').style.setProperty('--ground',park?'url("'+park.url+'")':'none')
+    q('.rulePreview h3').innerHTML=park?park.title+' <span>'+glyph(park.climate)+park.condition+'</span>':'等待好友加入'
+    q('.rulePreview p').textContent=note
+    q('.rulePath').textContent=draft.penalties?(draft.extraTime?'平局 → 加时 → 点球':'平局 → 点球'):(draft.extraTime?'加时仍平则平局':'平局直接结束')
+    for(const b of room.querySelectorAll('[data-venue]'))b.setAttribute('aria-pressed',String(b.dataset.venue===draft.venue))
+    for(const b of room.querySelectorAll('[data-ground]'))b.setAttribute('aria-pressed',String(neutral&&b.dataset.ground===draft.ground))
+    q('#friendExtra').setAttribute('aria-pressed',String(draft.extraTime))
+    q('#friendPens').setAttribute('aria-pressed',String(draft.penalties))
+  }
+  function waiting(session){
+    current={...session,message:''}
+    const {code,side,players,ping,message,rules,rulesVersion}=session
     const me=players[side],other=players[1-side]
+    const supportsRules=rulesVersion===1&&!!rules
+    if(draft&&supportsRules&&(side===1||!me.ready)){
+      // Refresh a spectator's view without discarding the host's unsaved picks.
+      if(side===1)draft={...rules}
+      updateSettings()
+      return
+    }
     retry=null
     if(room.dataset.view!=='waiting'||room.hidden){
       show('waiting',`<header>${back('退出')}
@@ -135,7 +237,13 @@ export function makeLobby(actions){
       <div class="friendPitch">
         <div class="friendSeat"></div><i aria-hidden="true">VS</i><div class="friendSeat"></div>
       </div>
-      <p class="friendMessage" role="status"></p>
+      <div class="friendInfo">
+        <div class="friendRulesRow" hidden>
+          <div id="friendRulesSummary"></div>
+          <button id="friendSettings">${icon('settings')}<span></span></button>
+        </div>
+        <p class="friendMessage" role="status"></p>
+      </div>
       <footer>
         <button id="friendCopyLink">${icon('link')}复制邀请链接</button>
         <button id="friendEdit">${icon('edit')}调整阵容</button>
@@ -144,6 +252,7 @@ export function makeLobby(actions){
       q('#friendCopyLink').onclick=()=>actions.copyLink()
       q('#friendCopyCode').onclick=()=>actions.copyCode()
       q('#friendEdit').onclick=()=>actions.edit()
+      q('#friendSettings').onclick=settings
     }
     q('#friendCopyCode strong').textContent=code
     room.querySelectorAll('.friendSeat').forEach((el,i)=>{el.innerHTML=seat(players[i],i,side)})
@@ -154,14 +263,40 @@ export function makeLobby(actions){
     toggle.disabled=!me
     toggle.textContent=me?.ready?'取消准备':'准备'
     toggle.setAttribute('aria-pressed',String(!!me?.ready))
-    toggle.onclick=()=>actions.ready(!me.ready)
-    q('.friendMessage').textContent=message||(!other?'将房间码或邀请链接发给好友。':
-      me?.ready?(other.ready?'双方已准备，即将开赛。':'等待好友准备…'):'双方准备后自动开赛。')
+    toggle.onclick=()=>{
+      toggle.disabled=true
+      q('#friendSettings').disabled=true
+      q('#friendEdit').disabled=true
+      actions.ready(!me.ready)
+    }
+    const info=q('.friendMessage')
+    clearTimeout(noticeTimer)
+    q('.friendRulesRow').hidden=!supportsRules
+    if(supportsRules){
+      if(info.parentNode!==q('header'))q('header').append(info)
+      const park=friendVenue(players,rules)
+      q('.friendPitch').style.setProperty('--ground',park?'url("'+park.url+'")':'none')
+      q('#friendSettings').disabled=side===0&&me.ready
+      q('#friendSettings span').textContent=side===0?'比赛设置':'查看设置'
+      q('#friendRulesSummary').innerHTML=`<b>${sides[rules.venue]}</b><span>${park?park.title:'待定'}</span><span>${tieRule(rules)}</span>`
+      info.hidden=!message
+      if(message){
+        info.textContent=message
+        noticeTimer=setTimeout(()=>{info.hidden=true},1800)
+      }
+    }else{
+      if(info.parentNode!==q('.friendInfo'))q('.friendInfo').append(info)
+      info.hidden=false
+      info.textContent=message||(!other?'将房间码或邀请链接发给好友。':
+        me?.ready?(other.ready?'双方已准备，即将开赛。':'等待好友准备…'):'双方准备后自动开赛。')
+    }
   }
   function hide(){
+    clearTimeout(noticeTimer)
+    draft=current=null
     room.hidden=true
     room.replaceChildren()
     retry=null
   }
-  return {open,busy,error,waiting,latency,hide}
+  return {open,busy,error,waiting,latency,hide,closeSettings}
 }

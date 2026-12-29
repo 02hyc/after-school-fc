@@ -7,15 +7,16 @@ import {talents,pickupRadius} from './talents.js?v=items'
 import {awakening,awakeningText} from './rhythm.js?v=items'
 import { drawPlayer,ready } from './sprites.js'
 import {coast,scenery,fetchScene} from './coast.js'
-import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue,groundOf} from './grounds.js'
+import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js'
 import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=motion'
-import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=motion'
-import {makeLobby} from './friend-lobby.js'
+import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=rules1'
+import {makeLobby} from './friend-lobby.js?v=rules1'
+import {friendVenue} from './friend-rules.js'
 import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=items'
 import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js'
 import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js'
 import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=friends'
-import {showShootout} from './shootout.js'
+import {showShootout,showFriendShootout} from './shootout.js?v=rules1'
 import {combo,pickup,effect,aim,breakIce} from './effects.js?v=items'
 import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=neutral'
 import {itemProfile} from './items.js'
@@ -447,6 +448,7 @@ function hud(){
     meter.classList.toggle('spent',!form.seconds&&(form.used||practice))
     let info=i===0&&!touring&&!practice?'快速对战':''
     if(online)info=i===online.side?(ping==null?'我方':'我方 '+ping+' ms'):(i?'好友 · 右':'好友 · 左')
+    if(online?.period&&i!==online.side)info=online.period===1?'加时上半场':'加时下半场'
     if(touring){
       if(i===0)info=period?'加时'+(period===1?'上':'下')+'半场':liveRound<8?'欧冠 · 第 '+(liveRound+1)+'/8 轮':titles[liveRound]
       else if(liveRound>=9&&liveRound<16&&liveRound%2){
@@ -685,7 +687,8 @@ window.addEventListener('keydown',e=>{
   unlock()
   if(dialog){
     if(e.code==='Escape'&&!e.repeat){e.preventDefault();if(dialog==='grounds')returnPicker()
-      else if(dialog==='friends')leaveFriend()
+      else if(dialog==='friends'){if(!lobby.closeSettings())leaveFriend()}
+      else if(dialog==='friendPens')return
       else if(dialog==='friendPause')link.send({t:'resume'})
       else if(dialog==='end'&&online)returnToRoom()
       else if(dialog==='club')$('clubPanel').querySelector('.return')?.click()
@@ -1017,12 +1020,14 @@ const lobby=makeLobby({
   create:()=>connectFriend('create'),
   join:code=>connectFriend('join',code),
   leave:leaveFriend,
-  ready:ready=>{clickTone();link.send({t:'ready',ready})},
+  ready:ready=>{clickTone();link.send({t:'ready',ready,revision:room.revision})},
+  rules:rules=>{clickTone();link.send({t:'rules',rules})},
   edit:editFriend,
   copyCode:()=>shareRoom(false),
   copyLink:()=>shareRoom(true)
 })
 function lobbyMode(){
+  online?.shootout?.stop()
   online=null;editing=false
   home();panelMode();dialog='friends'
 }
@@ -1036,12 +1041,13 @@ function connectFriend(t,code){
   const seat=t==='create'?0:1
   lobby.busy(code?'正在加入房间…':'正在创建房间…')
   ping=null
-  link.connect({t,code,team:teams[seat],person:people[seat]})
+  link.connect({t,code,team:teams[seat],person:people[seat],rulesVersion:1})
 }
 function clearInvite(){
   if(inviteCode())history.replaceState(history.state,'',location.pathname+location.search)
 }
 function leaveFriend(){
+  online?.shootout?.stop()
   link.close();room=null;online=null;editing=false
   lobby.hide();clearInvite();home()
 }
@@ -1065,7 +1071,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.7.0#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')
@@ -1091,34 +1097,66 @@ function returnToRoom(){
   if(!room)return leaveFriend()
   lobbyMode();lobby.busy('正在返回房间…');link.send({t:'lobby'})
 }
+function friendPenalties(msg){
+  if(!online||msg.matchId!==online.matchId)return
+  if(!online.shootout){
+    dialog='friendPens'
+    release();clearPops();setCall()
+    $('safe').inert=true;$('shootout').hidden=false
+    online.shootout=showFriendShootout({
+      root:$('shootout'),sound,park,teams:online.teams,avatars:online.ids,side:online.side,
+      onPick:(turn,dir)=>link.send({t:'penalty',matchId:msg.matchId,turn,dir}),
+      onExit:leaveFriend
+    })
+  }
+  online.shootout.update(msg)
+}
 function friendPacket(msg){
   switch(msg.t){
     case 'pong':
       ping=Math.round(performance.now()-msg.n)
       lobby.latency(ping)
       break
-    case 'room':
+    case 'room':{
+      const changed=room&&room.revision!==msg.revision
       room=msg
       clearInvite()
-      fetchScene(venue(groundOf(room.players[0].person)))
-      showFriendRoom()
+      const nextPark=friendVenue(room.players,room.rules??undefined)
+      if(nextPark)fetchScene(nextPark)
+      showFriendRoom(changed?'对局已更新，请重新准备。':undefined)
       break
+    }
     case 'start':
       lobby.hide();closeBox()
-      online={side:room.side,teams:msg.players.map(p=>p.team),ids:msg.players.map(p=>p.person),
+      online={side:room.side,matchId:msg.matchId,period:0,teams:msg.players.map(p=>p.team),ids:msg.players.map(p=>p.person),
         park:venue(msg.key,msg.climate),playback:makePlayback(msg,room.side,link.send),count:0}
       sound('ready')
       break
+    case 'penalty':
+      friendPenalties(msg)
+      break
     case 'frame':
       if(!online)return
+      if(msg.pens){
+        online.pens=msg.pens
+        online.shootout?.stop()
+        online.shootout=null
+        $('shootout').hidden=true
+      }
       const first=!game
       game=online.playback.sync(msg,ping)
       if(first)displayMatch()
       remaining=msg.wait/1000
+      if(msg.period&&msg.period!==online.period){
+        online.period=msg.period
+        release();clearPops();fx=[];trail=[];trailOwner=null
+        sound('ready')
+      }
       const count=Math.ceil(remaining)
       if(online.count!==count){
         online.count=count
-        if(count)setCall(count,true)
+        if(count&&online.period)setCall((online.period===1?'加时上半场':'加时下半场')+' · '+count)
+        else if(count)setCall(count,true)
         else{setCall('开球！',false,.43);sound('start')}
       }
       if(msg.paused){
@@ -1134,7 +1172,10 @@ function friendPacket(msg){
       }
       if(dialog==='friendPause')closeBox()
       for(const e of msg.events)event(e)
-      if(game.phase==='end'&&dialog!=='end')finish(game.score[0]>game.score[1]?0:1)
+      if(game.phase==='end'&&dialog!=='end'){
+        const [a,b]=online.pens||game.score
+        finish(a===b?null:a>b?0:1)
+      }
       hud()
       break
   }
@@ -1229,9 +1270,11 @@ function record(winner){
 function finish(winner){
   if(online){
     setCall();hud()
-    const result=winner===online.side?'你赢了！':'惜败'
+    const result=winner==null?'握手言和':winner===online.side?'你赢了！':'惜败'
     const note=online.side?'你是右方':'你是左方'
-    box('end',result,'<strong>'+game.score.join(' : ')+'</strong><p>好友对战 · '+note+'</p>',
+    const stage=online.period?'加时赛后':'好友对战'
+    const shootout=online.pens?'<p><em>点球大战　'+online.pens.join(' : ')+'</em></p>':''
+    box('end',result,'<strong>'+game.score.join(' : ')+'</strong><p>'+stage+' · '+note+'</p>'+shootout,
       [['返回房间',returnToRoom,true],['退出房间',leaveFriend,true]])
     return
   }

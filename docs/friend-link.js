@@ -1,5 +1,5 @@
 import {Match} from './match.js?v=film1'
-import {matchTeams} from './strength.js'
+import {friendTeams} from './friend-rules.js'
 
 // The public builds always use the same TLS endpoint. Only local development
 // connects to a loopback server; invite URLs cannot change the endpoint.
@@ -126,7 +126,7 @@ function motionClock(){
 // Local controls are predicted immediately. Never let a predicted goal,
 // pickup, sound or match result overwrite an authoritative one.
 export function makePlayback(start,side,send){
-  const levels=matchTeams(start.players.map(p=>p.team),null,start.climate,0,false)
+  const levels=friendTeams(start.players,start.rules,start.climate)
   const clock=motionClock()
   let mask=-1,n=0,sent=0,ackMask=0,queue=[],model,view,received,played,local
   let pending,previous,lead,wasPaused=false

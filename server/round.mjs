@@ -1,11 +1,13 @@
 import {existsSync} from 'node:fs'
+import {Shootout} from './shootout.mjs'
 
 // The Pages mirror uses docs/; a packaged server and the Sites project use dist/.
 const engine = new URL(existsSync(new URL('../dist/match.js', import.meta.url)) ? '../dist/' : '../docs/', import.meta.url)
 const load = name => import(new URL(name + '.js', engine))
 const {Match} = await load('match')
-const {legacyTrait, matchTeams, ratings} = await load('strength')
-const {venue, groundOf} = await load('grounds')
+const {legacyTrait, ratings} = await load('strength')
+const {defaultRules,validRules,friendVenue,friendTeams} = await load('friend-rules')
+export {defaultRules,validRules}
 const {profiles} = await load('profiles')
 
 const validIndex = (index, list) => Number.isInteger(index) && index >= 0 && index < list.length
@@ -28,13 +30,17 @@ function read(input, held, now) {
 }
 
 export class Round {
-  constructor(players) {
-    const ids = players.map(p => p.person)
+  constructor(players,rules=defaultRules,matchId=1) {
+    this.rules=rules
+    this.period=0
+    this.shootout=null
+    this.ids=players.map(p=>p.person)
     const teams = players.map(p => p.team)
-    const {key, climate} = venue(groundOf(ids[0]))
-    this.start = {t:'start', players, key, climate, wait:3000}
-    this.game = new Match(1, teams.map(legacyTrait), false, matchTeams(teams, null, climate, 0, false))
-      .setRoster(ids, climate)
+    const {key,climate}=friendVenue(players,rules??defaultRules)
+    this.levels=friendTeams(players,rules,climate)
+    this.start={t:'start',matchId,players,key,climate,wait:3000,rules}
+    // A legacy room keeps the old golden-goal rule for old clients.
+    this.game=new Match(1,teams.map(legacyTrait),!!rules,this.levels).setRoster(this.ids,climate)
     this.tick = 0
     this.countdown = 3 * HZ
     this.paused = false
@@ -42,9 +48,27 @@ export class Round {
     this.ack = [0, 0]
   }
 
+  get done(){
+    return this.shootout?this.shootout.finished:this.game.phase==='end'
+  }
+
+  nextHalf(){
+    const prev=this.game
+    this.period++
+    this.game=new Match(1,prev.traits,true,this.levels).setRoster(this.ids,this.start.climate)
+    this.game.time=10
+    this.game.score=[...prev.score]
+    this.game.rhythm=prev.rhythm
+    this.game.history=prev.history
+    this.game.formState.players.forEach((p,i)=>{p.cooldown=prev.formState.players[i].cooldown})
+    this.inputs=[neutral(),neutral()]
+    this.countdown=2*HZ
+    return this.frame()
+  }
+
   input(side, n, mask, now) {
     const input = this.inputs[side]
-    if (this.paused || n <= input.n) return
+    if (this.paused || this.shootout || n <= input.n) return
     const pressed = (mask & ~input.mask) & 12
     if (pressed & 8) input.aim = mask & 3
     input.down |= pressed
@@ -60,7 +84,13 @@ export class Round {
   }
 
   step(now) {
-    if (this.paused || this.game.phase === 'end') return null
+    if(this.paused||this.done)return null
+    if(this.shootout){
+      const message=this.shootout.step(now)
+      if(!this.shootout.finished)return message
+      const pens=this.shootout.pens
+      return {...this.frame([{type:'end',player:pens[0]>pens[1]?0:1}]),pens}
+    }
     this.tick++
     if (this.countdown > 0) {
       this.countdown--
@@ -71,11 +101,19 @@ export class Round {
       return read(input, this.game.held[side], now)
     })
     const events = this.game.step(1 / HZ, keys[0], keys[1])
+    if(this.rules&&this.game.phase==='end'){
+      const tied=this.game.score[0]===this.game.score[1]
+      if(this.period===1||(this.period===0&&tied&&this.rules.extraTime))return this.nextHalf()
+      if(tied&&this.rules.penalties){
+        this.shootout=new Shootout(now,this.game.score,this.start.matchId)
+        return this.shootout.packet(now)
+      }
+    }
     return this.tick % 2 && !events.length ? null : this.frame(events)
   }
 
   frame(events = []) {
-    return {t:'frame', tick:this.tick, ack:[...this.ack], state:this.game.snapshot(),
+    return {t:'frame',period:this.period,tick:this.tick, ack:[...this.ack], state:this.game.snapshot(),
       held:[...this.game.held], events, wait:Math.round(this.countdown * frameMs), paused:this.paused}
   }
 }

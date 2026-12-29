@@ -53,3 +53,68 @@
   #shootout .pk-back{top:calc(var(--top,0px) + 2vh)}
   #shootout .pk-options button{width:clamp(90px,21vw,158px);height:clamp(46px,15.7vh,68px)}
 }
+
+/* Friend shootouts share the cup camera. Allow two safe margins for the
+   leave control and the per-kick clock, even with long team names. */
+#shootout.pk-online{
+  --pk-w:calc((var(--game-width) - var(--left) - var(--right)) / 100);
+  --pk-h:calc((var(--game-height) - var(--top) - var(--bottom)) / 100);
+  --pk-edge:clamp(5px,calc(2.8 * var(--pk-h)),26px);
+  --k-size:clamp(10px,min(calc(2.9 * var(--pk-w)),calc(4.6 * var(--pk-h))),24px);
+  padding-top:calc(var(--top) + var(--pk-edge));padding-bottom:calc(var(--bottom) + var(--pk-edge));
+}
+#shootout.pk-online .pk-board{
+  padding:.44em .85em;gap:.7em;margin-top:0;line-height:1.12;
+}
+#shootout.pk-online .pk-team{gap:.35em}
+#shootout.pk-online .pk-mine span{color:#ffe6a4}
+#shootout.pk-online .pk-team svg{width:1.58em;height:1.58em}
+#shootout.pk-online .pk-team .flag{font-size:1.36em}
+#shootout.pk-online .pk-tally small{font-size:max(10px,.79em)}
+#shootout.pk-online .pk-back{
+  width:clamp(30px,calc(11 * var(--pk-h)),52px);aspect-ratio:1;height:auto;
+  top:calc(var(--top) + var(--pk-edge));left:calc(var(--left) + var(--pk-edge));
+}
+#shootout.pk-online .pk-timer{
+  position:absolute;right:calc(var(--right) + var(--pk-edge));top:calc(var(--top) + var(--pk-edge));
+  display:grid;justify-items:center;align-content:center;gap:.12em;
+  background:#fffdf5e8;color:#29455d;border-radius:.82em;padding:.32em .55em;
+  font-size:max(10px,calc(var(--k-size) * .82));line-height:1.2;
+}
+#shootout.pk-online .pk-timer b{font-size:1.5em;font-variant-numeric:tabular-nums}
+#shootout.pk-online .pk-timer.urgent b{color:#ad452d}
+#shootout.pk-online .pk-instruction{
+  margin-top:calc(var(--pk-edge) * .58);border-radius:2em;color:#203349;
+  background:#fffdf4e0;padding:.26em 1em;line-height:1.18;
+  font-size:clamp(13px,calc(var(--pk-h) * 4.75),28px);white-space:nowrap;
+}
+#shootout.pk-online .pk-instruction[data-goal=true]{color:#14634f;background:#e7fff4ef}
+#shootout.pk-online .pk-instruction[data-goal=false]{color:#89372d;background:#fff0e6ef}
+#shootout.pk-online .pk-options{gap:calc(var(--pk-w) * 2)}
+#shootout.pk-online .pk-options button{
+  width:min(180px,calc(24 * var(--pk-w)));height:clamp(34px,calc(13 * var(--pk-h)),78px);
+  border-radius:.65em;font-size:clamp(15px,calc(5 * var(--pk-h)),26px);
+  background:#20374ee6;text-shadow:none;box-shadow:none;
+}
+#shootout.pk-online .pk-options button:disabled{background:#22384c90}
+#shootout.pk-online .pk-options button.pk-active{background:#ffe3a5;color:#20374e}
+#shootout .pk-exit{
+  position:absolute;inset:0;display:grid;place-items:center;background:#14243199;
+  padding:var(--top) var(--right) var(--bottom) var(--left);
+}
+#shootout .pk-exit>div{
+  background:#fcfaf2;padding:1.4em;border-radius:14px;
+  font-size:clamp(14px,calc(4.7 * var(--pk-h)),21px);
+  display:grid;grid-template-columns:1fr 1fr;gap:1em .75em;text-align:center;
+}
+#shootout .pk-exit strong{grid-column:1/-1;font-size:1.1em}
+#shootout .pk-exit button{height:2.65em;padding-inline:1em;border-radius:.5em}
+#shootout .pk-exit-cancel{background:#21374f;color:#fffef5}
+#shootout .pk-exit-confirm{background:#f1e7df;color:#8f3f28}
+#shootout .pk-exit button:focus-visible{outline:solid 2px #c79853;outline-offset:2px}
+@media(max-width:355px){
+  #shootout.pk-online .pk-board{padding-inline:.4em;gap:.4em}
+  #shootout.pk-online .pk-team span{gap:.15em}
+  #shootout.pk-online .pk-team svg{width:1.2em;height:1.2em}
+  #shootout.pk-online .pk-timer{padding-inline:.26em}
+}

@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {randomBytes} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import {WebSocket, WebSocketServer} from 'ws'
-import {HZ, Round, validPick} from './round.mjs'
+import {HZ, Round, validPick, defaultRules, validRules} from './round.mjs'
 
 const defaultOrigins = 'https://02hyc.github.io,https://after-school-fc.yukinoyukinoshita970.chatgpt.site'
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -31,10 +31,16 @@ function members(room) {
   return room.seats.map(peer => peer && {...peer.pick, ready:peer.ready})
 }
 
+function invalidateReady(room) {
+  room.revision++
+  for(const seat of room.seats)if(seat)seat.ready=false
+}
+
 function notify(room) {
   const players = members(room)
   for (const peer of room.seats) {
-    if (peer?.lobby) send(peer, {t:'room', code:room.code, side:peer.side, players})
+    if (peer?.lobby) send(peer, {t:'room',code:room.code,side:peer.side,players,
+      rules:room.rules,rulesVersion:room.rules?1:0,revision:room.revision})
   }
 }
 
@@ -44,7 +50,7 @@ function broadcast(room, message) {
 }
 
 function start(room, now) {
-  const game = new Round(members(room))
+  const game = new Round(members(room),room.rules,++room.matchId)
   room.round = game
   room.nextTick = now + frameMs
   for (const peer of room.seats) {
@@ -64,7 +70,7 @@ function tick(room, now) {
     room.nextTick += frameMs
     const frame = round.step(now)
     if (frame) broadcast(room, frame)
-    if (round.game.phase === 'end') {
+    if (round.done) {
       room.round = null
       room.lastAction = now
       break
@@ -158,12 +164,13 @@ export function createFriendServer(origins = process.env.ORIGINS || defaultOrigi
         if (rooms.size >= roomLimit) return error(peer, '房间已满，请稍后再试')
         let code
         do { code = newCode() } while (rooms.has(code))
-        room = {code, seats:[peer, null]}
+        room = {code,seats:[peer,null],rules:data.rulesVersion===1?defaultRules:null,revision:0,matchId:0}
         rooms.set(code, room)
         peer.side = 0
       } else if (t === 'join' && typeof data.code === 'string') {
         room = rooms.get(data.code.trim().toUpperCase())
         if (!room || room.seats[1]) return error(peer, '房间不存在或已满，请核对房间码')
+        if (room.rules&&data.rulesVersion!==1) return error(peer,'好友已使用新版比赛规则，请刷新游戏再加入。')
         room.seats[1] = peer
         peer.side = 1
       } else return error(peer, '请先创建或加入房间')
@@ -186,6 +193,16 @@ export function createFriendServer(origins = process.env.ORIGINS || defaultOrigi
     }
     if (!takeCredit(peer.commands, now, 12)) return error(peer, '操作过快，请重新连接')
     if (round) {
+      if(round.shootout){
+        if(t==='penalty'){
+          const result=round.shootout.pick(peer.side,data,now)
+          if(result){
+            room.lastAction=now
+            broadcast(room,result)
+          }
+        }
+        return
+      }
       if (t === 'pause' || t === 'resume') {
         const pause = t === 'pause'
         if (pause !== round.paused) {
@@ -200,12 +217,24 @@ export function createFriendServer(origins = process.env.ORIGINS || defaultOrigi
     if (!peer.lobby) {
       if (t !== 'lobby') return
       peer.lobby = true
+    } else if (t==='rules') {
+      if(!room.rules||peer.side!==0||peer.ready||!validRules(data.rules))return
+      const {venue,ground,extraTime,penalties}=data.rules
+      room.rules={venue,ground,extraTime,penalties}
+      invalidateReady(room)
     } else if (t === 'edit' && validPick(data)) {
       if (peer.ready) return
+      // The lineup also chooses the home pitch and its weather.
+      if(room.rules&&(team!==peer.pick.team||person!==peer.pick.person))invalidateReady(room)
       peer.pick = {team, person}
     } else if (t === 'ready' && typeof data.ready === 'boolean') {
+      // Do not let a ready click in flight accept rules the player has not seen.
+      if(room.rules&&data.ready&&data.revision!==room.revision)return notify(room)
       peer.ready = data.ready
-    } else if (t !== 'lobby') return error(peer, '无效的房间操作')
+    } else if (t !== 'lobby') {
+      if(t==='penalty')return
+      return error(peer, '无效的房间操作')
+    }
     room.lastAction = now
     if (room.seats.every(seat => seat?.lobby && seat.ready)) start(room, now)
     else notify(room)

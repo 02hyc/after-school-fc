@@ -90,6 +90,7 @@
   grid-template: auto minmax(0,1fr) auto auto / minmax(0,1fr)
 }
 .friendBook header {
+  position:relative;
   display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
   padding:.9cqh 2cqw;background:var(--navy);color:#f6f8f9;
 }
@@ -109,7 +110,7 @@
 .friendPitch {
   display:grid;grid-template-columns:minmax(0,1fr) 15% minmax(0,1fr);
   grid-template-rows:minmax(0,1fr);place-items:center;
-  background:linear-gradient(transparent 42%,#10294233 58%,#122938de), #acbad1 url('./grounds/sky.webp') center bottom/100% 130%;
+  background:linear-gradient(transparent 42%,#10294233 58%,#122938de), #acbad1 var(--ground,url('./grounds/sky.webp')) center bottom/100% 130%;
   padding:2cqh 4cqw 2.8cqh;
 }
 .friendPitch>i {
@@ -152,6 +153,129 @@
 }
 .friendBook footer button {background:#e6ebeb}
 #friendRoom #friendReady[aria-pressed=true] {background:#d6e5e8;color:#20445d}
+
+/* Keep the match preview, settings and action row in separate tracks. */
+.friendInfo {position:relative}
+.friendRulesRow,#friendRulesSummary {display:flex;align-items:center;white-space:nowrap}
+.friendRulesRow {justify-content:space-between;padding:1.3cqh 3cqw;gap:.5em}
+#friendRulesSummary {font-size:.92em;color:var(--sub);font-weight:550}
+#friendRulesSummary b {color:var(--navy)}
+#friendRulesSummary span {margin-left:.78em;padding-left:.78em;border-left:1px solid #afbec5;line-height:1.35}
+#friendRoom #friendSettings {
+  color:#205479;background:#e5eef2;height:clamp(28px,9cqh,46px);font-size:.93em;
+}
+.friendBook header:has(.friendMessage:not([hidden])) #friendCopyCode {opacity:0}
+.friendBook header .friendMessage {
+  position:absolute;inset:0 21%;display:grid;place-content:center;
+  padding:0;color:#ffdfa6;pointer-events:none;
+}
+#friendRoom[data-view=settings] .friendBook {
+  grid-template:minmax(0,1fr)/35% minmax(0,1fr)
+}
+.ruleCover {
+  background:linear-gradient(#102638a8,transparent 30%,#0c223644 44%,#112b40ec 78%),#8499aa var(--ground) center/cover;
+  color:#fffdf4;padding:2.2cqh 2.1cqw 3.2cqh;display:flex;flex-direction:column;
+  gap:2.8cqh;text-align:center;min-width:0;
+}
+.ruleHead {display:flex;align-items:center;justify-content:space-between}
+.ruleHead h2 {font-size:1em;text-shadow:0 1px 4px #0c253a}
+#friendRoom #friendRulesCancel {
+  height:clamp(28px,10cqh,45px);padding:0 .68em 0 .25em;gap:.14em;
+  background:#fffdf3ee;color:var(--navy);font-size:.94em
+}
+.rulePreview {margin-top:auto;text-shadow:0 1px 4px #102b41;line-height:1.4}
+.rulePreview h3 {display:flex;align-items:center;justify-content:center;font-size:1em;gap:.32em}
+.rulePreview h3 span {display:inline-flex;align-items:center;gap:.25em;white-space:nowrap}
+.rulePreview h3 svg {width:1.2em;height:1.2em;flex:none}
+.rulePreview p {font-size:.91em;font-weight:550;margin-top:.28em}
+.rulePath {font-size:.96em;color:#ffe1a2;padding-top:1.5cqh;margin-top:1.7cqh;border-top:1px solid #ffffff40}
+#friendRoom #friendRulesSave {color:var(--navy);background:#f9e2b3;flex:none;font-size:1.05em}
+.ruleLocked {font-size:.93em;color:#ecf1f5;font-weight:550;padding-block:1.6cqh}
+.ruleOptions {
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:0;
+  padding:3.2cqh 2.3cqw;gap:2.3cqh;
+}
+#friendRoom .ruleOptions button:disabled {opacity:1;filter:none}
+.ruleVenue {
+  display:grid;grid-template-columns:repeat(3,1fr);gap:.25em;padding:.25em;
+  background:#e3e9ec;border-radius:.65em;
+}
+#friendRoom .ruleVenue button {height:clamp(26px,9.8cqh,46px);padding:0;font-size:.94em;color:var(--sub)}
+#friendRoom .ruleVenue [aria-pressed=true] {color:#fffcf4;background:var(--navy)}
+.ruleLabel {display:flex;justify-content:space-between;align-items:baseline;line-height:1.2;font-size:.96em}
+.ruleLabel span {font-size:.9em;color:var(--sub);font-weight:500}
+.ruleGrounds {display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:1.1cqw}
+#friendRoom .ruleGrounds button {
+  position:relative;height:100%;padding:0;align-items:flex-end;
+  background:linear-gradient(#11304a08 6%,#132c4073 52%,#122636ed),#728da4 var(--ground) center/cover;
+  color:white;border-radius:.5em;font-size:.84em;line-height:1.2;padding-bottom:.47em;
+  text-shadow:0 1px 2px #102438;
+}
+#friendRoom .ruleGrounds button[aria-pressed=true] {
+  box-shadow:0 0 0 2px #27465d,inset 0 0 0 2px #ffdb95;
+}
+.ruleGrounds [aria-pressed=true]::after {
+  content:"✓";position:absolute;top:0;right:0;background:#ffdb95;color:#203a54;
+  border-radius:0 .48em 0 .5em;font-weight:850;width:1.5em;line-height:1.35;text-shadow:none;
+}
+.ruleToggles {display:grid;grid-template-columns:1fr 1fr;gap:1.5cqw}
+#friendRoom .ruleToggles button {
+  position:relative;height:clamp(40px,16cqh,80px);background:#eaf0ef;text-align:left;
+  flex-direction:column;align-items:flex-start;padding-inline:.8em;gap:.2em;
+  line-height:1.2;font-size:.98em;
+}
+.ruleToggles small {font-size:.81em;font-weight:500;color:var(--sub)}
+.ruleToggles button:before,.ruleToggles button:after {
+  content:"";position:absolute;right:.76em;top:50%;transform:translateY(-50%);
+}
+.ruleToggles button:before {width:2.03em;height:1.16em;border-radius:1em;background:#99a6af}
+.ruleToggles button:after {width:.88em;height:.88em;border-radius:50%;background:white;right:1.77em}
+.ruleToggles [aria-pressed=true]:before {background:#287768}
+.ruleToggles [aria-pressed=true]:after {right:.9em}
+@container (max-width:620px) {
+  .ruleCover {padding-inline:1.5cqw}
+  .ruleOptions {padding-inline:1.85cqw;gap:1.9cqh}
+  #friendRoom .ruleGrounds button {font-size:10px;padding-bottom:.28em;letter-spacing:-.03em}
+  #friendRoom .ruleToggles button {padding-inline:.55em}
+  .ruleToggles button:before,.ruleToggles button:after {top:31%;font-size:.86em}
+  .ruleToggles small,.ruleLabel span {font-size:10px}
+}
+@container (max-height:255px) {
+  .ruleOptions {padding-block:2.4cqh;gap:1.8cqh}
+  .ruleGrounds {gap:1.55cqh}
+  .ruleCover {gap:2.1cqh}
+  .ruleGrounds [aria-pressed=true]::after {font-size:.85em}
+  .friendRulesRow {padding-block:1cqh}
+}
+@container (max-width:413px) {
+  .ruleHead h2 {font-size:.9em}
+  .rulePreview {font-size:11px}
+  #friendRulesSummary span {margin-left:.53em;padding-left:.53em}
+  #friendRoom #friendSettings {padding-inline:.55em}
+  #friendRoom #friendSettings svg {display:none}
+  #friendRoom .ruleGrounds button {font-size:9px}
+}
+@container (max-width:365px) {
+  .rulePreview h3 {flex-direction:column;gap:0}
+  .ruleToggles small span,.ruleGrounds [aria-pressed=true]::after {display:none}
+  #friendRoom .ruleToggles button {font-size:11px}
+  .ruleGrounds {grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:1cqh}
+  #friendRoom .ruleGrounds button {padding-bottom:0;align-items:center}
+  .rulePath {font-size:10px}
+}
+@container (max-width:320px) {
+  .ruleHead h2,.ruleLabel span {display:none}
+  #friendRoom .ruleToggles button {padding-inline:.35em;font-size:10px}
+  .ruleToggles button:before,.ruleToggles button:after {top:72%;font-size:.8em}
+  .rulePreview,.rulePath {font-size:10px}
+  .rulePath {letter-spacing:-.06em}
+  #friendRoom .ruleVenue button {font-size:10px}
+  .ruleLabel {font-size:10px}
+  .ruleOptions {gap:1cqh}
+  .ruleToggles small {font-size:9px}
+  .rulePreview p {margin-top:0}
+  #friendRoom #friendRulesSave {padding-inline:.3em}
+}
 @container (max-width:560px) {
   .friendPaper {padding-inline:3.5cqw}
   .friendPitch {padding-inline:2cqw;grid-template-columns:minmax(0,1fr) 11% minmax(0,1fr)}
