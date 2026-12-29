@@ -60,15 +60,8 @@
 .players .rosterPage[data-count="5"] button:nth-child(n+4){grid-column:span 3}
 .players button{font-size:clamp(12px,1.9vh,16px);gap:0}
 .players button[aria-pressed=true]:after{top:0;right:0;border-top-right-radius:7px}
-.workFilter{
-  min-width:0;position:relative;display:flex;align-items:center;gap:.46em;
-  height:2.48em;font-size:1.13em;color:#203951;font-weight:700
-}
-.workFilter span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.workFilter select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
-.workFilter:focus-within,[data-roster-turn]:focus-visible{outline:2px solid #4587bc;outline-offset:1px;border-radius:6px}
-.workFilter svg,[data-roster-turn] svg{width:1.06em;flex:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.workFilter svg{width:1em;color:#466582}
+[data-roster-turn]:focus-visible{outline:2px solid #4587bc;outline-offset:1px;border-radius:6px}
+[data-roster-turn] svg{width:1.06em;flex:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .rosterPager{display:flex;align-items:center;gap:.25em}
 .rosterCount{font-variant-numeric:tabular-nums;color:#52667d;font-size:.94em;white-space:nowrap}
 [data-roster-turn]{font-size:1.08em;width:2.3em;min-height:2.3em;color:#244a65;border-radius:8px;background:#e4ebee}
@@ -120,16 +113,6 @@
 .ranks td:first-child i{font-weight:700;font-size:.94em;display:inline-block;text-align:center;width:2em;margin-right:.4em;color:#6c727f;font-style:normal}
 .ranks td:last-child{font-weight:800;color:#254563}
 .ranks .through td:first-child i{color:#197358}.ranks .playoff td:first-child i{color:#a46a11}
-.pair,.fixture{display:grid;gap:6px;align-items:center;border-bottom:1px solid #d9dede;padding:.55em .4em;font-size:.9em}
-.fixture{grid-template-columns:32% 1.85em 1fr auto}
-.fixture i{font-size:.89em;text-align:center;color:#5a6972;font-style:normal}
-.fixture b{font-variant-numeric:tabular-nums;white-space:nowrap}
-.fixture sub{display:block;font-size:.8em;color:#526377}
-.pair{grid-template-columns:1fr 22% 1fr}
-.pair div:last-child{text-align:right}
-.pair b{text-align:center}
-.pair small{display:block;color:#5f6e7b;font-size:.83em;font-weight:500}
-.pair .won{color:#197358;font-weight:800}
 .blank{display:flex;flex-direction:column;justify-content:center;text-align:center;line-height:1.7;gap:.8em;color:#536475}
 .blank b{font-size:1.17em;color:#1f394d}
 @media(orientation:portrait){
@@ -156,10 +139,7 @@
  .duel>div small{display:none}
  .matchup p{margin-top:.46em}
  .hub .commit{min-height:2.45em;margin:.15em auto 0;width:min(70%,250px)}
- .fixture{font-size:13px;grid-template-columns:28% 1.6em 1fr auto}
- .fixture small{font-size:12px}
  .details .bookTabs button{padding:0 .5em}
- .pair{font-size:13px}
  .ranks table{font-size:14px}
 }
 @media(orientation:landscape) and (max-height:540px){
@@ -274,7 +254,6 @@
  .players button{font-size:clamp(12px,3.65vw,16px)}
 }
 @media(max-width:740px){
- .pickPeople .workFilter{height:2em;gap:.18em}
  .pickPeople .openBio span{display:none}
  .pickPeople .openBio svg{margin-right:.26em}
  .pickPeople .rosterPager [data-roster-turn]{width:2.12em;min-height:2.12em}

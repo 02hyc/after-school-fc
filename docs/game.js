@@ -8,14 +8,14 @@ import {awakening,awakeningText} from './rhythm.js?v=items'
 import { drawPlayer,ready } from './sprites.js?v=duet1101'
 import {coast,scenery,fetchScene} from './coast.js?v=clubs27'
 import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=clubs27'
-import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=motion'
+import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=cup1110'
 import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=clubs27'
 import {makeLobby} from './friend-lobby.js?v=duet1101'
 import {friendVenue} from './friend-rules.js?v=clubs27'
 import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=clubs27'
 import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js?v=clubs27'
 import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js?v=clubs27'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=duet1101'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=cup1110'
 import {showShootout,showFriendShootout} from './shootout.js?v=duet1101'
 import {combo,pickup,effect,aim,breakIce} from './effects.js?v=items'
 import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=duet1101'
@@ -722,7 +722,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(keys.delete(binding(e.code)))light()})
 document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('touchmove',e=>{
-  if(!e.target.closest?.('.tabBody,.reading,#box'))e.preventDefault()
+  if(!e.target.closest?.('.tabBody,.workList,.reading,#box'))e.preventDefault()
 },{passive:false})
 
 function returnPicker(){
@@ -856,10 +856,11 @@ function signUp(){
 }
 function hub(){
   if(!cup)return signUp()
+  const justPlayed=touring&&dialog==='end'?liveRound:null
   home();panelMode()
   fetchScene(cupVenue(cup))
   const play=()=>!mid&&trainingDue(cup)?trainingRoom():kickoff(true)
-  showHub(cup,mid,{tap:clickTone,stored:storeOK,leave:home,reset:signUp,
+  showHub(cup,mid,{justPlayed,tap:clickTone,stored:storeOK,leave:home,reset:signUp,
     level:levelName(aiLevel),chooseDifficulty:difficultyPanel,
     play:cup.round>0&&!mid?clickToPlay(play):play})
 }
@@ -1072,7 +1073,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.10.1#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.11.0#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')

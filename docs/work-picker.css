@@ -1,0 +1,144 @@
+/* A work is identified by its home pitch and the first player in its roster. */
+.pickPeople .sheetTop .workFilter{
+  display:flex;min-width:0;height:2.35em;padding:0;gap:.4em;
+  color:var(--navy);font-size:1.1em;font-weight:750
+}
+.workFilter span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workFilter .shortWork{display:none}
+.workFilter svg,.workBook svg{
+  flex:none;width:1.22em;height:1.22em;fill:none;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round
+}
+.workFilter svg:first-child,.workBook h2 svg{color:var(--red)}
+.workFilter svg:last-child{width:.98em;height:.98em;stroke-width:2}
+.workFilter:focus-visible{outline:2px solid #4587bc;outline-offset:2px;border-radius:4px}
+.workVeil{
+  position:absolute;inset:0;z-index:1;display:grid;place-items:center;
+  grid-template:minmax(0,1fr)/minmax(0,1fr);container-type:size;
+  padding:calc(var(--top) + 12px) calc(var(--right) + 14px) calc(var(--bottom) + 12px) calc(var(--left) + 14px);
+  background:#172c4480;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)
+}
+.workBook{
+  --gutter:clamp(10px,2.3cqw,26px);
+  --row:clamp(52px,13cqh,86px);
+  display:flex;flex-direction:column;
+  background:var(--cream);width:min(100%,922px);max-height:100%;min-width:0;
+  border-radius:16px;padding:0 var(--gutter) 12px;overflow:hidden;
+  box-shadow:0 14px 48px #14263a45;
+  font-size:clamp(14px,1.92cqw,17px)
+}
+.workBook header{display:flex;align-items:center;flex:none;gap:.85em;height:clamp(54px,11cqh,80px);border-bottom:1px solid #20334933}
+.workBook h2{
+  font-size:1.26em;display:flex;align-items:center;gap:.46em;
+  font-weight:800;letter-spacing:.03em;white-space:nowrap
+}
+.workBook header [data-work]{
+  min-height:2.3em;margin-left:auto;gap:.48em;padding:0 .85em;
+  border-radius:7px;color:var(--navy);background:#e7ecea;font-size:.93em
+}
+.workBook header small{font-size:.87em;font-weight:500}
+.workBook header [aria-pressed=true]{color:#fff;background:var(--navy)}
+.workBook .closeWorks{background:none;border-radius:50%;height:2.3em;width:2.3em;padding:0}
+.closeWorks svg{height:1.4em;width:1.4em}
+.workList{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gutter);
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b4c0c2 transparent
+}
+.workList,.workList *{touch-action:pan-x pan-y}
+.workList button{
+  min-height:var(--row);min-width:0;padding:.46em .5em;gap:clamp(8px,1.37cqw,16px);
+  text-align:left;line-height:1.3;
+  border-bottom:1px solid #273e521c;position:relative;
+}
+.workList button[aria-pressed=true]{background:#dfece8;color:#1f514d}
+.workList button[aria-pressed=true]::before{content:'';position:absolute;left:0;top:17%;bottom:17%;width:3px;background:#34796e}
+.workScene{
+  position:relative;flex:none;display:block;overflow:hidden;background:#e1e8ec;
+  height:calc(var(--row)*.74);width:clamp(58px,10cqw,104px);border-radius:5px
+}
+.workScene img{width:100%;height:100%;object-fit:cover}
+.workScene canvas{position:absolute;height:95%;width:auto;left:50%;bottom:0;transform:translateX(-50%)}
+.workText{flex:1;min-width:0;display:grid;gap:.26em;white-space:normal}
+.workText b{font-weight:700;text-wrap:balance}
+.workText small{font-size:max(12px,.82em);color:#586e7d;font-weight:500}
+.workText small span::after{content:' · ';padding-inline:.22em}
+.workBook [aria-pressed=false] .workCheck{display:none}
+.workBook .workCheck{width:1.08em;height:1.08em;stroke-width:2.4}
+.workBook button:focus-visible{outline:2px solid #4587bc;outline-offset:-2px}
+@media (hover:hover){
+  .workBook button:hover{filter:none}
+  .workBook button[aria-pressed=false]:hover,.workBook .closeWorks:hover{background:#e2e8e6}
+  .workFilter:hover span{text-decoration:underline;text-underline-offset:.28em}
+}
+@media (prefers-reduced-motion:no-preference){
+  .workBook{animation:openShelf .14s ease-out}
+  @keyframes openShelf{from{opacity:.3;transform:translateY(6px)}}
+}
+@media(max-width:740px){
+  .workFilter .shortWork{display:block}
+  .workFilter span:has(+.shortWork){display:none}
+}
+@media(max-width:620px){
+  .pickPeople .sheetTop .workFilter{font-size:1em;gap:.23em}
+}
+@media(max-width:410px){
+  .workFilter svg:first-child{display:none}
+}
+@media(max-height:500px){
+  .workVeil{
+    padding:calc(var(--top) + 6px) calc(var(--right) + 8px) calc(var(--bottom) + 6px) calc(var(--left) + 8px)
+  }
+}
+@container (max-width:700px){
+  .workBook{--gutter:10px}
+  .workList button{gap:7px}
+}
+@container (max-height:500px){
+  .workBook{--row:clamp(38px,14.2cqh,66px);padding-bottom:4px;border-radius:10px}
+  .workBook header{height:clamp(40px,12cqh,52px)}
+  .workBook h2{font-size:1.13em}
+  .workList button{padding:.2em .4em}
+  .workText{gap:.05em}
+  .workText b{line-height:1.19}
+}
+@container (max-width:610px) and (max-height:500px){
+  .workBook{font-size:13px}
+  .workScene{width:47px}
+  .workList button{gap:6px}
+}
+@container (max-width:534px) and (min-height:501px){
+  .workList{grid-template-columns:minmax(0,1fr)}
+  .workBook{--row:clamp(44px,calc((100cqh - 70px)/12),75px)}
+  .workBook header{height:54px}
+  .workList button{padding-block:3px}
+  .workScene{width:72px}
+}
+@container (max-width:430px){
+  .workBook header{gap:6px}
+  .workBook header [data-work]{padding:0 .55em}
+}
+@container (max-width:700px) and (max-height:500px){
+  .workList .workCheck{position:absolute;top:1px;left:1px;stroke:#fff;background:#34796e;border-radius:50%}
+}
+@container (max-width:548px) and (max-height:500px){
+  .workBook{--gutter:7px}
+  .workText{grid-template-columns:1fr auto;align-items:center;gap:4px}
+  .workText small{white-space:nowrap}
+  .workText small span{display:none}
+  .workList button{padding-inline:4px}
+  .workScene{width:min(10cqw,48px)}
+}
+@container (max-height:280px){
+  .workBook{--row:clamp(33px,calc((100cqh - 38px)/6),40px);padding-bottom:2px}
+  .workBook header{height:36px}
+  .workList button{padding-block:1px}
+  .workText,.workText b{line-height:1.1}
+}
+@container (max-width:390px) and (max-height:500px){
+  .workText b{font-size:12px}
+  .workList button{gap:4px}
+}
+@container (max-width:350px){
+  .workList{grid-template-columns:minmax(0,1fr)}
+  .workBook header small{display:none}
+}

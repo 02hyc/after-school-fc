@@ -1,17 +1,18 @@
 import {playGround} from './sound.js?v=clubs27'
 import {ratings,cupTeams} from './strength.js?v=clubs27'
 import {clubCard,numberBadge,playerTrait,matchReport} from './report.js?v=clubs27'
-import {venue,groundOf,cupVenue,venueText} from './grounds.js?v=clubs27'
-import {gameRect} from './viewport.js?v=friends'
+import {venue,groundOf,cupVenue,venueText,thumb} from './grounds.js?v=clubs27'
+import {gameRect} from './viewport.js?v=cup1110'
 import {clipMarkup,mountClip} from './clip.js?v=duet1101'
 import {squads,names,badge,teamLabel as team,shortName} from './roster.js?v=clubs27'
-import {titles,standings,aggregate,winner,nextOpponent} from './cup.js?v=clubs27'
+import {fixtures,tree,reviewState} from './results.js?v=cup1110'
+import {titles,standings,nextOpponent} from './cup.js?v=clubs27'
 import {profiles} from './profiles.js?v=clubs27'
 import {drawPlayer} from './sprites.js?v=duet1101'
 import {talents} from './talents.js?v=clubs27'
 import {awakeningText} from './rhythm.js?v=items'
 import {levelOf,titleOf,progressOf} from './career.js?v=clubs27'
-import {trainingDue,gamesPlayed} from './training.js?v=impact'
+import {trainingDue} from './training.js?v=impact'
 import {pairing,statText,awakeText,sharedAwakening,trainingNotes,rosterIds,rosterPages,rosterTurn,bindRoster} from './journal.js?v=duet1101'
 
 export const cupIcon=`<svg class="champCup" viewBox="0 0 130 110" aria-hidden="true">
@@ -31,14 +32,76 @@ const scoreText=score=>score?score.join(' – '):'VS'
 const player=id=>'<canvas class="portrait" width="260" height="280" data-avatar="'+id+'" aria-label="'+names[id]+'"></canvas>'
 // Tiny tiles show the given name. The preview and accessible label keep the full name.
 const tileName=name=>name.replace(/^(雪之下|冬马|小木曾|牧濑|冈部|椎名|凉宫|长门|散华|御剑|鉴|四季|宫水|比企谷|虎杖|钉崎|由比滨|朝比奈|明月|墨染|七海)/,'<span class="surname">$1</span>')
-const workLabels=new Map(rosterIds.map(id=>[profiles[id].world,profiles[id].work]))
+const works=new Map()
+for(const id of rosterIds){
+  const key=profiles[id].world
+  if(!works.has(key))works.set(key,{label:profiles[id].work,ids:[]})
+  works.get(key).ids.push(id)
+}
+const booksIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v16H3zM7 5h4v15H7zM13 5l4-1 4 15-4 1zM3 8h4m0 8h4m5-1 4-1"/></svg>'
 function workFilter(work){
-  const options=[['','全部作品'],...workLabels].map(([key,label])=>
-    '<option value="'+key+'"'+(work===key?' selected':'')+'>'+label+'</option>').join('')
-  const label=workLabels.get(work)||'全部作品'
-  return `<label class="workFilter"><span>${label}</span>
+  const label=works.get(work)?.label||'全部作品'
+  const short={youth:'春物',haruhi:'凉宫春日',cafe:'星光咖啡馆'}[work]
+  return `<button type="button" class="workFilter" aria-label="按作品筛选球员，当前${label}" aria-haspopup="dialog">
+    ${booksIcon}<span>${label}</span>${short?'<span class="shortWork">'+short+'</span>':''}
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>
-    <select aria-label="按作品筛选球员" data-work>${options}</select></label>`
+  </button>`
+}
+// Mount inside the rotated playfield so the catalogue follows the game on iOS.
+function showWorks(work,tap,select){
+  tap()
+  const book=find('.selection'), veil=document.createElement('div')
+  const check='<svg class="workCheck" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10l4 4 8-9"/></svg>'
+  const rows=Array.from(works,([key,{label,ids}])=>
+    `<button type="button" data-work="${key}" aria-pressed="${key===work}">
+      <span class="workScene"><img alt="" src="${thumb(key)}"><canvas width="180" height="150" aria-hidden="true"></canvas></span>
+      <span class="workText"><b>${label}</b><small><span>${venue(key).title}</span>${ids.length} 人</small></span>
+      ${check}
+    </button>`).join('')
+  veil.className='workVeil'
+  veil.innerHTML=`<section class="workBook" role="dialog" aria-modal="true" aria-labelledby="workTitle">
+    <header>
+      <h2 id="workTitle">${booksIcon}选择作品</h2>
+      <button type="button" data-work="" aria-pressed="${!work}">${check}全部作品<small>${rosterIds.length} 人</small></button>
+      <button type="button" class="return closeWorks" aria-label="关闭作品选择"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </header>
+    <div class="workList">${rows}</div>
+  </section>`
+  // The game's Escape handler clicks the first .return in the active panel.
+  panel.prepend(veil)
+  book.inert=true
+  const options=[...veil.querySelectorAll('[data-work]')], close=find('.closeWorks')
+  function dismiss(key=work){
+    tap()
+    veil.remove()
+    book.inert=false
+    if(key!==work)select(key)
+    find('.workFilter').focus({preventScroll:true})
+  }
+  close.onclick=()=>dismiss()
+  veil.onclick=e=>{if(e.target===veil)dismiss()}
+  for(const button of options){
+    const key=button.dataset.work
+    button.onclick=()=>dismiss(key)
+    if(key)drawPlayer(button.querySelector('canvas').getContext('2d'),0,90,226,222,{index:works.get(key).ids[0]})
+  }
+  const current=options.find(b=>b.getAttribute('aria-pressed')==='true')
+  current.focus({preventScroll:true})
+  current.scrollIntoView({block:'nearest'})
+  veil.onkeydown=e=>{
+    const i=options.indexOf(e.target)
+    if(e.key==='Tab'){
+      if((e.shiftKey&&i===0)||(!e.shiftKey&&i===options.length-1)){
+        e.preventDefault()
+        options[e.shiftKey?options.length-1:0].focus()
+      }
+    }else if(i>=0&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
+      e.preventDefault()
+      const cols=getComputedStyle(find('.workList')).gridTemplateColumns.split(' ').length
+      const move={ArrowUp:-cols,ArrowDown:i?cols:1,ArrowLeft:-1,ArrowRight:1,Home:-i,End:options.length}
+      options[Math.max(0,Math.min(i+move[e.key],options.length-1))].focus()
+    }
+  }
 }
 const back='<button class="return" type="button"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>返回</button>'
 const tabs=(labels,active)=>'<nav class="bookTabs">'+labels.map((t,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===active)+'">'+t+'</button>').join('')+'</nav>'
@@ -144,7 +207,7 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
   const render=()=>{
     const heading=tab?workFilter(work):'<h2>'+(isCup?'选择俱乐部':'选择球队')+'</h2>'
     const start=pot*9
-    const ids=work?rosterIds.filter(id=>profiles[id].world===work):rosterIds
+    const ids=works.get(work)?.ids??rosterIds
     const grid=tab?
       rosterPages(ids,i=>'<button data-person="'+i+'" aria-label="'+names[i]+'" aria-pressed="'+(i===personId)+'">'+player(i)+'<span>'+tileName(names[i])+'</span></button>'):
       squads.slice(start,pot===4?undefined:start+9).map((s,i)=>{
@@ -176,11 +239,11 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
     if(tab){
       bindRoster(panel,tap)
       find('.openBio').onclick=()=>{tap();dossier(personId)}
-      find('[data-work]').onchange=e=>{
-        work=e.target.value
-        if(work&&work!==profiles[personId].world)personId=rosterIds.find(id=>profiles[id].world===work)
-        tap();render()
-      }
+      find('.workFilter').onclick=()=>showWorks(work,tap,key=>{
+        work=key
+        if(work&&work!==profiles[personId].world)personId=works.get(work).ids[0]
+        render()
+      })
     }
     function describe(){
       const stadium=venue(groundOf(personId))
@@ -251,38 +314,6 @@ function focusRanks(){
   const start=rows[Math.max(0,anchor.sectionRowIndex-before)]
   list.scrollTop=gameRect(start).top-gameRect(rows[0]).top
 }
-function fixtures(cup){
-  const list=cup.rounds.map((round,r)=>{
-    const m=round.find(m=>m.a===cup.team)
-    if(!m)return ''
-    const mine=r===cup.round&&cup.status==='active'
-    const pos=r===16?'决赛':m.home===cup.team?'主':'客'
-    const stage=r<8?'第 '+(r+1)+' 轮':titles[r].replace(' · ',' ')
-    return `<div class="fixture ${mine?'mine':''}"><small>${stage}</small>
-      <i>${pos}</i><div>${team(m.b)}</div><b>${scoreText(m.score)}${m.pens?'<sub>点 '+scoreText(m.pens)+'</sub>':''}</b></div>`
-  })
-  return '<div class="legend">比分按我方在前显示，主客场不影响操控方向。</div><div class="tabBody fixtures">'+list.join('')+'</div>'
-}
-function tree(cup,ko){
-  const labels=['附加赛','十六强','八强','四强','决赛']
-  const tabs='<nav class="pots">'+labels.map((n,i)=>'<button data-ko="'+i+'" aria-pressed="'+(i===ko)+'">'+n+'</button>').join('')+'</nav>'
-  const r=8+ko*2,end=r===16?r:r+1
-  const matches=cup.rounds[r]
-  if(!matches.length)return tabs+'<div class="tabBody blank"><b>对阵尚未确定</b><p>联赛阶段 8 轮后，前 8 名晋级十六强，<br>第 9 至 24 名争夺另外 8 个席位。</p><p>附加赛至半决赛踢主客场两回合，<br>决赛一场定胜负。</p></div>'
-  const summary=ko===4&&cup.champion!==null?
-    '<div class="podium">'+cupIcon+'<small>2026 / 27　欧冠冠军</small><b>'+team(cup.champion)+'</b></div>':''
-  return tabs+'<div class="tabBody bracket">'+summary+matches.map((m,i)=>{
-    const leg=cup.rounds[end][i]
-    const result=leg?.score?scoreText(aggregate(cup,end,i)):m.score?scoreText(m.score):'VS'
-    const victor=leg?.score?winner(cup,end,i):null
-    const lines=leg?.pens?'点球 '+scoreText(leg.pens):r===16?'决赛':leg?.score?'总比分':m.score?'首回合':'两回合'
-    return `<div class="pair ${m.a===cup.team?'mine':''}">
-      <div class="${victor===m.a?'won':''}">${team(m.a)}</div>
-      <b>${result}<small>${lines}</small></b>
-      <div class="${victor===m.b?'won':''}">${team(m.b)}</div>
-    </div>`
-  }).join('')+'</div>'
-}
 function matchup(cup,mid,sorted){
   const r=cup.round,active=cup.status==='active'
   const m=cup.rounds[r].find(m=>m.a===cup.team)
@@ -328,14 +359,9 @@ function scouting(cup){
     <p class="defend"><b>防守建议</b>${talents[rival].counter}</p>
   </div>`
 }
-export function showHub(cup,mid,{play,leave,reset,tap,stored,level,chooseDifficulty}){
+export function showHub(cup,mid,{play,leave,reset,tap,stored,level,chooseDifficulty,justPlayed}){
   const active=cup.status==='active'
-  // Count played fixtures, not bracket slots. A top-eight finish skips two
-  // slots, but the review after matchday eight still shows the final table.
-  const played=gamesPlayed(cup)
-  const leagueReview=!mid&&played>0&&played<=8
-  let tab=leagueReview?0:active?3:2
-  let ko=!active?4:Math.max(0,Math.floor((cup.round-8)/2))
+  let {tab,ko,round}=reviewState(cup,mid,justPlayed)
   const sorted=standings(cup)
   const heading=active?mid?'继续比赛':trainingDue(cup)?'选择训练':cup.round<8?'开始第 '+(cup.round+1)+' 轮':'开始比赛':'再战一届'
   mount(`<article class="book hub">
@@ -354,21 +380,50 @@ export function showHub(cup,mid,{play,leave,reset,tap,stored,level,chooseDifficu
   </article>`,leave)
   coverPark(cupVenue(cup))
   const pages=[
-    ()=>table(cup,sorted),()=>fixtures(cup),()=>tree(cup,ko),
+    ()=>table(cup,sorted),()=>fixtures(cup,round),()=>tree(cup,ko,cupIcon),
     ()=>matchReport(cupTeams(cup)),()=>scouting(cup)
   ]
   const draw=()=>{
-    const pageNames=['积分榜','<span>我的</span>赛程','淘汰赛','实力<span>对比</span>','<span>球员</span>对位']
+    const pageNames=['积分榜','赛程','淘汰赛','实力<span>对比</span>','<span>球员</span>对位']
     const order=active?[3,4,0,1,2]:[0,1,2]
     const navigation='<nav class="bookTabs">'+order.map(i=>'<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+pageNames[i]+'</button>').join('')+'</nav>'
     find('.hub').classList.toggle('reviewRanks',tab===0&&active&&cup.round>0&&!mid)
     find('.details').innerHTML=navigation+pages[tab]()
-    choose('[data-tab]',i=>{tap();tab=order[i];draw()})
-    choose('[data-ko]',i=>{tap();ko=i;draw()})
+    // Restore keyboard focus when replacing the active navigation row.
+    const activate=(btn,key)=>{
+      const value=btn.dataset[key], focus=btn.matches(':focus-visible')
+      tap()
+      if(key==='tab')tab=Number(value)
+      else if(key==='ko')ko=Number(value)
+      else round=value==='mine'?value:Number(value)
+      draw()
+      if(focus)find('[data-'+key+'="'+value+'"]').focus({preventScroll:true})
+    }
+    for(const key of ['tab','ko','round']){
+      panel.querySelectorAll('.details [data-'+key+']').forEach(btn=>{
+        btn.onclick=()=>activate(btn,key)
+      })
+    }
     if(tab===0)return focusRanks()
     const current=find('.tabBody .mine')
     const scroll=find('.tabBody')
-    if(current&&scroll&&!find('.podium'))scroll.scrollTop=gameRect(current).top-gameRect(scroll).top-scroll.clientHeight*.42
+    if(current&&scroll&&!find('.podium')&&!scroll.classList.contains('roundResults')){
+      // Start on a complete tie under the sticky heading, even on a rotated phone.
+      const head=scroll.querySelector('.sheetHead')?.offsetHeight??0
+      const space=scroll.clientHeight-head
+      let first=current
+      while(first.previousElementSibling&&!first.previousElementSibling.classList.contains('sheetHead')
+        && current.offsetTop-first.previousElementSibling.offsetTop<=(space-current.offsetHeight)/2){
+        first=first.previousElementSibling
+      }
+      // At the end, prefer showing another full pairing over empty padding.
+      const bottom=scroll.scrollHeight-scroll.clientHeight
+      while(first.previousElementSibling&&first.offsetTop-head>bottom
+        && current.offsetTop+current.offsetHeight-first.previousElementSibling.offsetTop<=space){
+        first=first.previousElementSibling
+      }
+      scroll.scrollTop=Math.max(0,first.offsetTop-head)
+    }
   }
   draw()
   find('#kickoff').onclick=active?play:reset

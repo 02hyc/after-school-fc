@@ -1,0 +1,135 @@
+/* Match-day programme. The round selector stays outside the scroll area.
+   Sticky headings keep the team order and the score columns together. */
+.hub .fixtureNav{
+  display:flex;flex:none;align-items:center;gap:.24em;
+  font-variant-numeric:tabular-nums;
+}
+.fixtureNav button{
+  min-width:0;flex:1;height:2.25em;min-height:28px;
+  font-size:.92em;color:#445d71;border-radius:6px;font-weight:600;
+}
+.fixtureNav [data-round=mine]{flex:1.75}
+.fixtureNav>span{
+  color:#5b6c7a;font-size:.8em;font-weight:500;padding-inline:.8em .25em;
+  border-left:1px solid #23384d33;margin-left:.38em
+}
+.fixtureNav [aria-pressed=true]{color:#fffdf3;background:#294965;font-weight:750}
+@media (hover:hover){
+  .fixtureNav button[aria-pressed=false]:hover{background:#e2e9ea;color:#173c58}
+}
+.hub :is(.fixtureNav,.bookTabs) button:focus-visible{
+  outline:2px solid #5185a2;outline-offset:1px;
+}
+.hub .fixtures,.hub .bracket{
+  container:scoreList / inline-size;
+  font-size:clamp(13px,.92em,17px);
+  font-variant-numeric:tabular-nums;scrollbar-width:thin;
+  --inkline:1px solid #2539501a;--active:#1c557b;
+}
+.hub .tabBody:focus-visible{outline:2px solid #5185a2;outline-offset:-2px}
+.hub .sheetHead{
+  position:sticky;top:0;z-index:1;min-height:2.1em;
+  background:#e9eeec;color:#536573;letter-spacing:.02em;
+  font-size:.88em;font-weight:550;
+}
+.hub :is(.fixture,.pair,.matchRow).mine{
+  background:#e0ecf2;box-shadow:inset 3px 0 var(--active);color:#143d5c
+}
+.hub .fixture,.matchRow{
+  display:grid;align-items:center;gap:.38em;min-height:2.8em;
+  padding:.37em .68em;line-height:1.18;border-bottom:var(--inkline);
+}
+.hub .fixture{grid-template-columns:30% 2em 1fr auto}
+.fixture :is(i,small){font-size:.94em;white-space:nowrap}
+.fixture i{text-align:center;color:#5a6974;font-style:normal;font-weight:500}
+.fixture b{text-align:right;white-space:nowrap}
+.fixture sub{display:block;font-size:.83em;color:#805039;margin-top:.15em}
+.fixture:not(.sheetHead) div,.matchRow .clubName,.tieClubs span,.tieHead span:first-child{
+  display:flex;align-items:center;gap:.55em;white-space:nowrap;min-width:0
+}
+.matchRow{grid-template-columns:minmax(0,1fr) 18% minmax(0,1fr)}
+.matchRow>:first-child{justify-content:flex-end;text-align:right}
+.matchRow .score,.matchHead .matchRow>:nth-child(2){text-align:center;white-space:nowrap}
+.matchRow .score{font-size:1.13em;font-weight:800;line-height:1.2}
+.matchRow .pending{font-size:.82em;font-weight:600;color:#6b7d87;letter-spacing:.08em}
+.matchHead .matchRow{min-height:2.25em}
+.matchHead .matchRow+.matchRow{display:none}
+.hub .roundResults{container-type:size}
+.bracket{--columns:1fr repeat(3,16%)}
+.bracket.withPens{--columns:1fr repeat(4,14%)}
+.bracket.finalTie{--columns:1fr 24%}
+.bracket.finalTie.withPens{--columns:1fr repeat(2,20%)}
+.pair,.tieHead{
+  display:grid;grid-template-columns:var(--columns);
+  align-items:center;padding-inline:2.2%;text-align:center
+}
+.pair{padding-block:.32em;border-bottom:var(--inkline);color:#3b5061}
+.pair>div{display:grid;grid-template-rows:repeat(2,2.13em);align-items:center}
+.pair>div:not(.tieClubs){font-weight:600}
+.pair>div>span{position:relative;line-height:1.2}
+.pair .totalScore,.pair .penScore{font-size:1em;color:#152f48}
+.pair .totalScore{background:#1d476409;border-radius:5px}
+.pair .won{font-weight:800;color:#146652}
+.pair .advanceMark{height:1.05em;width:1.05em;flex:none}
+.homeMark{width:.85em;height:.85em;color:#718697;flex:none}
+.pair .homeMark{position:absolute;left:.24em;top:50%;transform:translateY(-50%)}
+.tieHead span:first-child{gap:.32em}
+.tieHead .homeMark{width:1em;height:1em}
+.hub .blank{display:block;padding:2em .75em 1em;text-align:center}
+.hub .blank p{font-size:.92em;margin-top:.5em}
+@container scoreList (max-width:490px){
+  .pair .homeMark{width:.72em;height:.72em;left:.07em}
+  .pair .advanceMark{height:.94em;width:.94em}
+  .tieClubs span,.matchRow .clubName,.fixture:not(.sheetHead) div{gap:.34em}
+  .pair .crest,.matchRow .crest,.fixture .crest{width:1.48em;height:1.48em}
+  .hub .fixture{grid-template-columns:29% 1.65em 1fr auto}
+  .hub .fixture,.matchRow{padding-inline:.46em;gap:.22em}
+}
+@container scoreList (max-width:350px){
+  .hub .fixture,.pair,.matchRow{font-size:12px}
+  .hub .sheetHead{font-size:11px}
+  .pair,.tieHead{padding-inline:1.8%}
+  .pair .homeMark{left:0;width:.65em;height:.65em}
+  .pair .crest,.matchRow .crest,.fixture .crest{height:1.35em;width:1.35em}
+  .tieClubs span,.matchRow .clubName,.fixture:not(.sheetHead) div{gap:.24em}
+  .matchRow .score{font-size:1em;word-spacing:-.07em}
+  .matchRow .pending{font-size:.85em}
+  .matchRow{grid-template-columns:1fr 20% 1fr}
+  .hub .fixture{grid-template-columns:28% 1.45em 1fr auto}
+  .fixture small{font-size:11px}
+  .fixture b{word-spacing:-.08em}
+  .pair>div{grid-template-rows:repeat(2,1.9em)}
+}
+@container scoreList (max-width:290px){
+  .pair,.hub .fixture,.matchRow{font-size:11px}
+  .hub .sheetHead{font-size:10px}
+  .fixture small{font-size:10px;letter-spacing:-.035em}
+  .pair .advanceMark{width:.86em;height:.86em}
+  .pair .homeMark{width:.58em;height:.58em}
+}
+/* On full-size panels all 18 fixtures fit without scrolling. */
+@container scoreList (min-width:560px) and (min-height:385px){
+  .matchHead,.matchList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .matchHead .matchRow+.matchRow{display:grid}
+  .matchHead{height:34px}
+  .matchList{height:calc(100% - 34px);grid-template-rows:repeat(9,minmax(0,1fr))}
+  .matchList .matchRow{min-height:0;font-size:clamp(14px,2.4cqw,15px)}
+  .matchRow{gap:.25em;padding-inline:.3em;grid-template-columns:1fr 21% 1fr}
+  .matchRow:nth-child(even){border-left:var(--inkline)}
+  .matchRow .clubName{gap:.32em}
+  .matchRow .score{font-size:1em;word-spacing:-.06em}
+  .matchRow .pending{font-size:.8em}
+  .matchRow .crest{width:1.52em;height:1.52em}
+}
+#field[data-compact] .hub .fixtureNav{gap:2px}
+#field[data-compact] .hub .fixtureNav button{font-size:max(12px,1em);height:clamp(26px,10cqh,39px);min-height:0}
+@container (max-width:572px){
+  .hub .fixtureNav>span{display:none}
+  .hub .fixtureNav [data-round=mine]{flex:1.55}
+}
+@container (max-height:240px){
+  #field[data-compact] .hub .fixtureNav button{height:24px}
+  .hub .blank{padding:.6em .2em}
+  .hub .podium{margin:.2em 0}
+  .hub .podium .champCup{height:32px}
+}
