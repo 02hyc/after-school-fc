@@ -1,14 +1,9 @@
 .crest{display:inline-block;vertical-align:middle;width:1.7em;height:1.7em;flex:none}
 #enterCup svg{width:1.35em;height:1.35em;color:#ffe2a6}
 .wait #enterCup{visibility:hidden}
-#board b{width:6.7em}
-#board b .crest{width:1.68em;height:1.68em}
-#board b.long .crest{width:1.4em;height:1.4em}
-#board b.long{font-size:.52em;width:7.75em}
 #team0 b,#team1 b{gap:.23em}
 #team0.long b,#team1.long b{font-size:.81em}
 .choice small{margin-top:.05em}
-#bonuses span.stage{background:#1f3449df;color:#fffde9}
 #clubPanel{
  position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;background:#15294073;
  z-index:3;padding:calc(var(--top) + 2vh) calc(var(--right) + 2vw) calc(var(--bottom) + 2vh) calc(var(--left) + 2vw);
@@ -188,7 +183,6 @@
  .podium b{font-size:1.04em}
  .champCup{height:54px}
 }
-#board b.long{white-space:nowrap}
 @media(orientation:portrait) and (max-width:360px){
  .players button{font-size:12px}
  .collection button{font-size:12px}

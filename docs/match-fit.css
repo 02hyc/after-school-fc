@@ -1,0 +1,134 @@
+/* Score, two independent status rails and the pause target never compete for
+   the same horizontal slot. The game owns the safe (possibly rotated) rect. */
+#safe[inert] #match{visibility:hidden}
+#matchHud{
+  position:absolute;top:var(--hud-pad);left:var(--hud-left);right:var(--hud-right);
+  display:grid;align-items:start;gap:var(--hud-gap);
+  grid-template-columns:minmax(0,1fr) var(--hud-center) minmax(0,1fr);
+  font-variant-numeric:tabular-nums;pointer-events:none;
+  --label:clamp(11px,min(var(--hud-row)*.37,var(--hud-center)*.046),23px);
+  --hint:clamp(10px,min(var(--hud-detail)*.52,var(--hud-center)*.046),20px);
+}
+#match #pause{
+  --icon:var(--hud-pause);top:var(--hud-pad);
+  right:calc(var(--hud-right) - var(--hud-pause) - var(--hud-gap))
+}
+#match.dockPause #pause{
+  top:auto;bottom:clamp(7px,2vh,22px);right:50%;transform:translateX(50%);
+  --icon:min(40px,calc(var(--key-limit)*.84))
+}
+.matchCenter{
+  grid-area:1/2;display:flex;flex-direction:column;
+  align-items:center;min-width:0;gap:var(--hud-gap);
+}
+#board{
+  display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 11% 21% 11% minmax(0,1fr);
+  width:100%;height:var(--hud-row);padding:2px;background:#1d3046f5;
+  box-shadow:0 2px 5px #11223026;border-radius:calc(var(--hud-row)*.23);
+  font-weight:800;line-height:1;white-space:nowrap;
+  font-size:clamp(14px,min(var(--hud-row)*.56,var(--hud-center)*.074),38px)
+}
+#board>*{display:flex;align-items:center;justify-content:center;height:100%;min-width:0}
+#board span{border-radius:calc(var(--hud-row)*.16)}
+#board b{gap:.28em;font-size:var(--label);padding:0 0 .23em}
+#board b.long{font-size:min(var(--label),calc(var(--hud-center)*.037))}
+#board b .crest{width:1.42em;height:1.42em}
+#board b .flag{font-size:1.16em}
+#board b.activeForm{color:#fff1bd}
+#board b::after{left:9%;width:82%;bottom:4%;height:clamp(2px,var(--hud-row)*.069,5px)}
+#clock{font-size:.94em}
+#board :is(#clock,#s0,#s1){font-family:system-ui,sans-serif;line-height:1.16}
+#bonuses{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--hud-gap)}
+#bonuses span{
+  display:flex;align-items:center;justify-content:center;
+  font-size:var(--hint);height:var(--hud-detail);white-space:nowrap;
+  border-radius:calc(var(--hud-detail)*.34);line-height:1;
+  background:#1c3247eb;color:#fffefa;text-shadow:0 1px 1px #10233755;
+}
+#bonuses span:empty{visibility:hidden}
+#bonuses .timed{padding-bottom:3px}
+#bonuses:has(#b1:empty) #b0.stage{grid-column:1/-1;justify-self:center;min-width:48%;padding-inline:.65em}
+#bonuses:has(#b1:empty) #b0.stage+#b1{display:none}
+/* During countdown and kick-off, use the detail row for the call.
+   A normal goal has its own row. Compact heights share the same slot. */
+#matchHud.calling:not(.celebrating) #bonuses,.shortHud .calling #bonuses,
+#matchHud.isPractice #bonuses:has(#b0:empty):has(#b1:empty){display:none}
+#call{
+  white-space:nowrap;text-align:center;line-height:1.4;
+  font-weight:800;font-size:calc(var(--hud-detail)*.72);
+  letter-spacing:.016em;color:#fffef1;
+  text-shadow:0 .057em 0 #20344a,0 1px 7px #1324357f;
+}
+#call:empty{display:none}
+#call.big{font-family:system-ui,sans-serif;font-size:calc(var(--hud-detail)*.88);line-height:1.2}
+#matchHud.celebrating #call{
+  max-width:100%;font-size:min(calc(var(--hud-center)*.106),calc(var(--hud-row)*.82))
+}
+.shortHud #matchHud.celebrating #call{font-size:min(calc(var(--hud-center)*.10),calc(var(--hud-row)*.72))}
+#tech{display:contents}
+.statusRail{
+  display:flex;flex-direction:column;gap:var(--hud-gap);min-width:0;
+  grid-row:1;align-items:flex-end;white-space:nowrap;
+  font-size:clamp(10px,min(calc(var(--hud-row)*.36),calc(var(--hud-wing)*.11)),22px);
+}
+.statusRail:first-child{grid-column:1}
+.statusRail:last-child{grid-column:3;align-items:flex-start}
+.awakePanel{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  height:var(--hud-row);width:min(100%,12.2em);max-width:100%;
+  gap:.45em;border:1px solid var(--glow);border-radius:calc(var(--hud-row)*.2);
+  background:#172e42f7;isolation:isolate;color:white;padding-bottom:4px;
+  box-shadow:0 2px 5px #10203632;animation:formIn .22s ease-out;
+}
+@keyframes formIn{from{opacity:.5;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.awakePanel{animation:none}}
+.awakePanel::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;
+  background:linear-gradient(108deg,var(--accent),transparent 74%);opacity:.42;z-index:-1
+}
+.awakePanel canvas{display:none}
+.iconWing .awakePanel canvas{display:block;height:86%;width:2.2em;object-fit:contain}
+.awakePanel div{display:grid;justify-items:start;gap:1px}
+.awakePanel em,.awakePanel strong{font-weight:750;font-style:normal;line-height:1.25}
+.awakePanel em{font-size:.78em;color:#ffe19e;letter-spacing:.08em}
+.awakePanel strong{font-size:.97em;color:var(--glow)}
+.awakePanel time{font:750 1em/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:white}
+.awakePanel.finishing time{color:#ffcb91}
+.awakePanel i{position:absolute;left:7%;right:7%;bottom:1px;height:2px;overflow:hidden;background:#ffffff38;border-radius:4px}
+.awakePanel i::after{content:'';display:block;height:100%;background:var(--glow);transform-origin:left;transform:scaleX(var(--leftTime,1))}
+.awakePanel.side1 i::after{transform-origin:right}
+.statusRail>span{
+  background:#224461;color:white;line-height:1.15;font-size:var(--hint);
+  max-width:100%;height:var(--hud-detail);padding-inline:.55em;border-radius:calc(var(--hud-detail)*.33);
+  display:flex;align-items:center;justify-content:center;font-weight:700;
+}
+.statusRail>span:empty{display:none}
+.statusRail .awakePanel[hidden]+span{margin-top:calc(var(--hud-row) + var(--hud-gap))}
+.tightWing .statusRail>span{font-size:min(var(--hint),calc(var(--hud-wing)*.14));padding-inline:.28em}
+.tightWing .awakePanel{display:grid;grid-template-columns:auto auto;gap:0 .4em;align-content:center}
+.tightWing .awakePanel div{display:contents}
+.tightWing .awakePanel em,.tightWing .awakePanel time{font-size:10px;line-height:1.18;letter-spacing:0}
+.tightWing .awakePanel strong{font-size:clamp(10px,calc(var(--hud-row)*.34),13px);line-height:1.2;grid-area:2/1/3/3;text-align:center}
+.tightWing .awakePanel time{grid-area:1/2}
+.smallWing .awakePanel{column-gap:.24em}
+.smallWing .statusRail>span{padding:0 .15em;font-size:10px;letter-spacing:-.02em}
+.slimHud #board b{font-size:10px}
+.slimHud #board b.long .crest,.slimHud #board b .flag{display:none}
+.slimHud #board b .crest{width:1.12em;height:1.12em}
+.slimHud #bonuses span{font-size:10px}
+#kickInfo{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  background:#19354cec;width:100%;border-radius:7px;padding:.3em;line-height:1.3;
+  color:white;white-space:nowrap;text-align:center;font-size:var(--hint)
+}
+#kickSide{color:#ffe4a4}
+#kickGuide{font-weight:500;font-size:.94em}
+#tryBurst{
+  grid-area:1/2/3;pointer-events:auto;height:100%;min-height:2.45em;
+  padding:0 .6em;border-radius:5px;background:#deedf3;color:#204064
+}
+#tryBurst[aria-pressed=true]{background:#ffe19d;color:#543510}
+.slimHud #kickInfo{font-size:10px}
+.slimHud #tryBurst{padding-inline:.32em}
+.shortHud #kickInfo{padding:2px}
+#match #pad{--key:min(112px,var(--key-limit),max(min(62px,25vh),min(23.4vh,11.45vw)))}

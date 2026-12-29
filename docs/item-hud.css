@@ -8,7 +8,3 @@
   background:#fffff1;border-radius:3px;transform-origin:left;
   transform:scaleX(var(--remaining,1))
 }
-#tech span {font-variant-numeric:tabular-nums;line-height:1.2}
-@media(orientation:landscape) and (max-width:740px){
- #tech span{max-width:max-content;padding-inline:.52em;font-size:12px}
-}

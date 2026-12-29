@@ -8,16 +8,17 @@ import {awakening,awakeningText} from './rhythm.js?v=items'
 import { drawPlayer,ready } from './sprites.js?v=duet1101'
 import {coast,scenery,fetchScene} from './coast.js?v=clubs27'
 import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=clubs27'
-import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=cup1110'
+import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=layout1111'
+import {sizeMatch,pitchFit} from './match-layout.js?v=layout1111'
 import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=clubs27'
 import {makeLobby} from './friend-lobby.js?v=duet1101'
 import {friendVenue} from './friend-rules.js?v=clubs27'
 import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=clubs27'
 import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js?v=clubs27'
 import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js?v=clubs27'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=cup1110'
-import {showShootout,showFriendShootout} from './shootout.js?v=duet1101'
-import {combo,pickup,effect,aim,breakIce} from './effects.js?v=items'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=layout1111'
+import {showShootout,showFriendShootout} from './shootout.js?v=layout1111'
+import {combo,pickup,effect,aim,breakIce} from './effects.js?v=layout1111'
 import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=duet1101'
 import {itemProfile} from './items.js'
 import { ballArt, goal } from './art.js?v=motion'
@@ -112,6 +113,7 @@ let game=null,dialog='',remaining=0,announcement=0,fx=[],trail=[],lastFrame=0
 let trailOwner=null,tryAwake=false
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let W,H,S,ox,oy,base,pitch,area,menuHeight,menuY,menuMid,blobR,spread
+let screenBallY=y=>y
 function updateSoundUI(){
   $('audio').classList.toggle('muted',silent())
   $('audio').setAttribute('aria-label',silent()?'声音设置，已静音':'声音设置')
@@ -251,18 +253,15 @@ function resize(){
     blobR=min(W*.046,menuHeight*.121)
     pitch=coast(W,H,menuY,park)
   }else{
-    const board=gameRect($('board')),pauseButton=gameRect($('pause'))
-    const room=pauseButton.left-board.right-16
-    $('board').style.setProperty('--sideRoom',max(70,room)+'px')
-    $('board').classList.toggle('miniForm',room<124)
-    $('board').classList.toggle('stackForm',room<72)
+    const ceiling=area.top+sizeMatch($('match'),area)
     // Keep even the outer stroke of the posts and the players' shadows
     // above the mobile buttons, accounting for the actual safe-area insets.
     let ground=area.top+area.height*(tall && touchControls ? .67 : .817)
     if(touchControls)ground=min(ground,gameRect($('pad')).top-max(11,area.height*.04))
-    S=min((W-(area.left+W-area.right)*.5)/960,(ground-area.top)/445)
-    ox=(W-S*960)/2
-    base=ground;oy=ground-445*S
+    const frame=pitchFit(area,ground,ceiling)
+    if(S!==frame.scale||oy!==frame.top)trail=[]
+    S=frame.scale;ox=frame.left;oy=frame.top
+    base=ground;screenBallY=frame.ballY
     pitch=coast(W,H,base,park)
   }
 }
@@ -306,7 +305,7 @@ function matchFrame(t,dt){
   if(game.pickup)pickup(ctx,game.pickup,t,game.lastTouch==null?undefined:pickupRadius(game,game.lastTouch))
   if(practice&&game.restart&&!remaining){
     const {player}=game.restart
-    if(!player||duo())aim(ctx,game,game.restartKind(read(player)),t)
+    if(!player||duo())aim(ctx,game,game.restartKind(read(player)),t,screenBallY)
   }
   shadow(b.x,445,12+7*b.y/445)
   const landing=game.landingHint(online?.side??0)??(duo()?game.landingHint(1):null)
@@ -323,7 +322,8 @@ function matchFrame(t,dt){
     if(burst)breakIce(ctx,burst.x,burst.y,burst.age,burst.immune)
   }
   const chargedTrail=trailOwner!==null&&game.rhythm[trailOwner].seconds>0
-  if(chargedTrail)drawShotTrail(ctx,b,trail,talents[indexOf(trailOwner)].awake,reducedMotion.matches)
+  const ballY=screenBallY(b.y)
+  if(chargedTrail)drawShotTrail(ctx,{x:b.x,y:ballY},trail,talents[indexOf(trailOwner)].awake,reducedMotion.matches)
   for(let i=0;i<2;i++){
     if(game.rhythm[i].seconds>0)drawAura(ctx,game,i,t,talents[indexOf(i)].awake,reducedMotion.matches)
   }
@@ -361,7 +361,7 @@ function matchFrame(t,dt){
     ctx.arc(b.x,b.y,24,-PI/2,-PI/2+2*PI*game.restart.life/4)
     ctx.lineWidth=3.5;ctx.strokeStyle='#fff1ab';ctx.stroke()
   }
-  paintBall(b.x,b.y,19,b.angle)
+  paintBall(b.x,ballY,19,b.angle)
   for(let team=0;team<2;team++)goal(ctx,team,ox/S,true)
   for(let p of fx){
     ctx.fillStyle=p.color;ctx.fillRect(round(p.x),round(p.y),p.size,p.life>.3?11:p.size)
@@ -372,22 +372,24 @@ function matchFrame(t,dt){
 }
 function setCall(label='',big=false,duration=0){
   $('call').textContent=label;$('call').classList.toggle('big',big);announcement=duration
+  $('matchHud').classList.toggle('calling',!!label)
+  $('matchHud').classList.toggle('celebrating',!!label&&game?.phase==='goal')
 }
-const tech=[...$('tech').children],popTimers=[0,0]
+const tech=[...$('tech').querySelectorAll('span')],popTimers=[0,0]
 const iceBursts=[null,null]
 const awakenings=[0,1].map(i=>{
   const panel=document.createElement('aside')
   panel.className='awakePanel side'+i
   panel.hidden=true
   panel.innerHTML='<canvas width="130" height="146" aria-hidden="true"></canvas><div><em>觉醒</em><strong></strong></div><time></time><i></i>'
-  $('board').append(panel)
+  tech[i].before(panel)
   return {panel,canvas:panel.firstElementChild,name:panel.querySelector('strong'),time:panel.querySelector('time')}
 })
 function showAwakening(i,form){
   const {panel,canvas,name,time}=awakenings[i]
   const active=form.seconds>0&&game.phase!=='end'
   if(!active){
-    if(!panel.hidden){panel.hidden=true;tech[i].classList.remove('belowForm')}
+    if(!panel.hidden)panel.hidden=true
     return
   }
   if(panel.hidden||panel.dataset.player!==String(indexOf(i))){
@@ -401,7 +403,6 @@ function showAwakening(i,form){
     c.clearRect(0,0,130,146)
     drawPlayer(c,i,65,145,139,{index:id,time:.25,mood:'win'})
     panel.hidden=false
-    tech[i].classList.add('belowForm')
   }
   const label=(Math.ceil(form.seconds*10)/10).toFixed(1)+'s'
   if(time.textContent!==label){
@@ -433,7 +434,7 @@ function restartUI(){
   if(!show)return
   const i=r.player
   setText($('kickSide'),'定位球练习　·　'+combo[game.restartKind(read(i))])
-  setText($('kickGuide'),pressed(i+'kick')?'松开射门，再按一次':'向左挑射　向右低射　起跳凌空')
+  setText($('kickGuide'),pressed(i+'kick')?'松开射门，再按一次':'左挑射 · 右低射 · 跳起凌空')
 }
 function hud(){
   restartUI()
@@ -510,7 +511,7 @@ function event(e){
       burst(e.x,e.y,19)
       const label=abilities[e.kind][2]
       let message=label
-      if(e.percent<0)message=(e.kind==='freeze'?'冰封时长':'减速时长')+' −'+Math.abs(e.percent)+'%'
+      if(e.percent<0)message=label+' −'+Math.abs(e.percent)+'%'
       else if(e.percent>0)message=label+' +'+(e.seconds-e.base)+'秒'
       else if(e.extended&&e.source===e.player)message='远距'+label
       if(e.extended&&e.source!==e.player)pop(e.source,'远距拾取','#2b5976')
@@ -578,7 +579,7 @@ function trackBall(){
   if(trailOwner!==game.lastTouch){trailOwner=game.lastTouch;trail=[]}
   const glowing=trailOwner!==null&&game.rhythm[trailOwner].seconds>0
   if(abs(b.vx)>(glowing?180:590)&&game.phase==='play'){
-    trail.push({x:b.x,y:b.y});if(trail.length>(glowing?8:5))trail.shift()
+    trail.push({x:b.x,y:screenBallY(b.y)});if(trail.length>(glowing?8:5))trail.shift()
   }else trail.shift()
 }
 function loop(now){
@@ -722,7 +723,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(keys.delete(binding(e.code)))light()})
 document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('touchmove',e=>{
-  if(!e.target.closest?.('.tabBody,.workList,.reading,#box'))e.preventDefault()
+  if(!e.target.closest?.('.tabBody,.workList,.tourGrid,.reading,#box'))e.preventDefault()
 },{passive:false})
 
 function returnPicker(){
@@ -1073,7 +1074,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.11.0#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.11.1#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')
@@ -1262,7 +1263,7 @@ function displayMatch(){
   }
   preparePad()
   for(const {panel} of awakenings)panel.hidden=true
-  tech.forEach(el=>el.classList.remove('belowForm'))
+  $('matchHud').classList.toggle('isPractice',practice)
   remaining=1.74;fx=[];trail=[];trailOwner=null;hud();setCall(3,true);resize()
 }
 $('start').onclick=()=>quickSetup()

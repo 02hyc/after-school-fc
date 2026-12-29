@@ -48,6 +48,7 @@ function shootout({root,sound,park,state,teams,avatars,onSave,onFinish,onExit,si
   const marks=[...root.querySelectorAll('.pk-marks')]
   const buttons=[...root.querySelectorAll('.pk-options button')]
   const prompt=find('.pk-instruction'),ball=ballArt()
+  const controls=find('.pk-options')
   const clock=find('.pk-timer'),exit=find('.pk-exit'),back=find('.pk-back')
   let frame,closed=false,action=null,goalBox=null
   let turn=-1,locked=false,expires=0,lastSecond=-1
@@ -179,10 +180,14 @@ function shootout({root,sound,park,state,teams,avatars,onSave,onFinish,onExit,si
     if(canvas.width!==round(W*dpr)||canvas.height!==round(H*dpr)){
       canvas.width=round(W*dpr);canvas.height=round(H*dpr)
     }
-    const top=prompt.offsetTop+prompt.offsetHeight,low=find('.pk-options').offsetTop
-    const gap=max(24,low-top)
-    const w=min(W*.875,gap*(online?1.61:1.69)),h=w*.343,x=(W-w)/2
-    const y=top+(gap-h-w*.213)*.52,base=y+h
+    // Draw on the same safe-area centre as the direction controls, including
+    // asymmetric notches. Clear the crossbar stroke even on a short viewport.
+    const top=prompt.offsetTop+prompt.offsetHeight,low=controls.offsetTop
+    const cx=controls.offsetLeft+controls.offsetWidth/2
+    const gap=max(0,low-top)
+    if(gap<16){goalBox=null;return}
+    const w=min(controls.offsetWidth*.875,(gap-5)*(online?1.61:1.69)),h=w*.343,x=cx-w/2
+    const y=top+max(5+w*6.5/600,(gap-h-w*.213)*.52),base=y+h
     const r=.052*w,spot=low-max(r*1.5,gap*.106)
     goalBox={x,y,w,h}
     ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0)
@@ -224,7 +229,7 @@ function shootout({root,sound,park,state,teams,avatars,onSave,onFinish,onExit,si
     ctx.restore()
     // The goalkeeper commits a fraction after the strike and lands on the grass.
     const jump=cap((age-.055)/.445),reach=1-(1-jump)**2
-    const dx=W/2+dive*w*.305*reach
+    const dx=cx+dive*w*.305*reach
     const dy=base-h*(.35+(dive ? .27 : .17)*sin(PI*jump*.68)*(1-land)-land*.05)
     const keeper=1-(a?.shooter??shots.length%2)
     shadow(dx,base,w*.114)
@@ -232,7 +237,7 @@ function shootout({root,sound,park,state,teams,avatars,onSave,onFinish,onExit,si
     drawPlayer(ctx,keeper,0,h*.36,h*.72,{index:avatars[keeper],time:now/1000,air:jump>0&&land<.8,vy:-480+740*jump})
     ctx.restore()
     const p=1-(1-flight)**1.45
-    const bx=W/2+dir*w*.336*p*(1-(goal?0:.54)*land)
+    const bx=cx+dir*w*.336*p*(1-(goal?0:.54)*land)
     const target=base-h*.56
     const by=spot+(target-spot)*p-sin(PI*p)*h*.31+(goal?h*.40*land*land:-sin(PI*land)*h*.39+(spot-target)*land*.55)
     const size=r*(1-.49*p+(goal ? 0 : .33*land))

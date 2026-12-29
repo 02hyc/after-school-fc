@@ -22,7 +22,7 @@ function logicalStyles() {
   for (const sheet of document.styleSheets) {
     if (!sheet.href) continue
     const url=new URL(sheet.href)
-    if (url.origin!==location.origin || !/\/(style|league|moves|shootout|grounds|strength|scouting|progress|difficulty|awakening|item-demo|item-hud|clip|mobile|mobile-cup|work-picker|results|friend-lobby)\.css$/.test(url.pathname)) continue
+    if (url.origin!==location.origin || !/\/(style|league|moves|shootout|grounds|strength|scouting|progress|difficulty|awakening|item-demo|item-hud|clip|mobile|mobile-cup|work-picker|results|friend-lobby|panel-fit|book-fit|friends-fit|match-fit)\.css$/.test(url.pathname)) continue
     // A missing or redirected optional stylesheet can be opaque to CSSOM.
     let rules
     try { rules=sheet.cssRules } catch { continue }
@@ -103,18 +103,22 @@ export function setupViewport(onResize) {
     onResize()
   }
   function schedule(event) {
-    if(event?.type!=='scroll')layoutDirty=true
+    if(event?.type!=='scroll'){
+      layoutDirty=true
+      // Safari may coalesce resize events or suspend an animation frame while
+      // its toolbars are moving. Re-read the settled viewport independently.
+      clearTimeout(settled)
+      settled=setTimeout(()=>{
+        if(pending)cancelAnimationFrame(pending)
+        layoutDirty=true
+        measure()
+      },220)
+    }
     if (!pending) pending=requestAnimationFrame(measure)
   }
-  function turn() {
-    schedule()
-    // iOS can report its old viewport until the rotation finishes.
-    clearTimeout(settled)
-    settled=setTimeout(schedule,350)
-  }
   window.addEventListener('resize',schedule)
-  window.addEventListener('orientationchange',turn)
-  window.addEventListener('pageshow',turn)
+  window.addEventListener('orientationchange',schedule)
+  window.addEventListener('pageshow',schedule)
   viewport?.addEventListener('resize',schedule)
   viewport?.addEventListener('scroll',schedule)
   measure()

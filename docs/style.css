@@ -34,22 +34,9 @@ button.chunk:active,.chunk.held{transform:translateY(2px);filter:brightness(.84)
 #enterCup{position:relative;gap:.58em;height:clamp(40px,8vh,86px);width:100%;font-size:clamp(17px,3.3vh,38px);letter-spacing:.11em;background:#203349;color:#fffaf0;font-weight:700;border-radius:8px;box-shadow:0 4px 12px #14233130}
 .play{width:.59em;height:.68em;clip-path:polygon(0 0,100% 50%,0 100%);background:#ffdca3}
 .switch{display:flex;align-items:center;justify-content:center;height:clamp(35px,5.5vh,60px);width:85%;font-size:clamp(15px,2.3vh,27px);background:#f8f7ebef;border-radius:6px;color:var(--ink)}
-#board{
- --size:clamp(16px,min(4.6vh,5vw),44px);
- display:flex;align-items:center;justify-content:center;position:absolute;left:50%;transform:translateX(-50%);top:var(--margin);
- font-size:var(--size);background:#1d3046ef;border:var(--u) solid #1d3046;box-shadow:0 2px 6px #11223029;white-space:nowrap;
- text-shadow:0 2px var(--ink);line-height:1
-}
-#board>*{display:grid;place-items:center;height:1.55em}
-#board b{width:5.65em;display:flex;gap:.32em;font-weight:800;font-size:.6em}
-#board span{width:1.5em}
 #s0{background:#416b93}#s1{background:#b45b50}
-#clock{width:3em;color:#ffdea5}
+#clock{color:#ffdea5}
 #clock.urgent{color:#ff786a}
-#match .icon{--icon:clamp(36px,6.5vh,62px)}
-#call{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);text-align:center;color:#fffdf2;white-space:nowrap;letter-spacing:.03em;font-size:clamp(34px,min(11vh,10vw),120px);font-weight:900;text-shadow:0 .045em 0 #1c3246,0 1px 12px #24374980}
-#call.big{font-size:clamp(52px,16vh,162px)}
-#call:empty{display:none}
 #pad{
   --edge:clamp(12px,2.45vw,32px);--gap:clamp(9px,3.2vh,20px);
   --key:clamp(62px,min(23.4vh,11.45vw),112px);
@@ -95,8 +82,6 @@ button.chunk:active,.chunk.held{transform:translateY(2px);filter:brightness(.84)
  #pick{bottom:6.8%;width:min(66vw,38vh,400px);gap:2.8vh}
  #enterCup{font-size:min(6.2vw,3.8vh);height:min(15vw,8.6vh)}
  .switch{height:min(11vw,6.4vh);font-size:min(5vw,3.3vh)}
- #board{top:11%}
- #call{top:32%}
  #pad{padding:0 3.8vw 7vh;--key:min(20vw,12vh,105px);--gap:3vw}
  #actions button{min-width:5.3em}
 }
@@ -118,13 +103,6 @@ button.chunk:active,.chunk.held{transform:translateY(2px);filter:brightness(.84)
 .flag{font-family:"Apple Color Emoji","Noto Color Emoji",sans-serif;font-style:normal;font-size:1.02em;vertical-align:middle;font-weight:400}
 .choice:after{content:"";position:absolute;right:9%;width:.32em;height:.32em;border:solid #25394b99;border-width:0 .1em .1em 0;transform:rotate(-45deg)}
 #pick{z-index:1}
-#board{border-radius:.5em;font-variant-numeric:tabular-nums}
-#board span{border-radius:.25em}
-#board b .flag{font-size:1.3em}
-#bonuses{position:absolute;left:50%;transform:translateX(-50%);display:flex;justify-content:space-between;gap:2vw;white-space:nowrap;font-size:clamp(13px,2.2vh,26px);top:calc(var(--margin) + 9.8vh)}
-#bonuses span{border-radius:15px;padding:.3em .72em;min-width:8em;text-align:center;text-shadow:0 1px 2px #04153d}
-#bonuses span:empty{visibility:hidden}
-#bonuses span.stage{background:#0d2359d6;color:#ffea75}
 #load{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);padding:.6em 1em;background:var(--ink);border-radius:1.3em;white-space:nowrap}
 #field.wait #pick,#field.wait .choice{visibility:hidden}
 #copy{font-weight:600}
@@ -144,8 +122,6 @@ button.chunk:active,.chunk.held{transform:translateY(2px);filter:brightness(.84)
  .choice{width:38vw;font-size:clamp(15px,4.6vw,26px);height:clamp(45px,7.5vh,90px)}
  .choice small{font-size:.72em}
  #pick{bottom:5.7%;gap:2.3vh}
- #board{top:9%}
- #bonuses{top:calc(9% + 12vw)}
  .teams{grid-template-columns:repeat(3,1fr);gap:6px}
  .lineup{gap:6px;font-size:15px}
  #box.selecting{padding:16px 12px 22px;gap:16px;width:min(100%,518px)}
@@ -159,7 +135,6 @@ button.chunk:active,.chunk.held{transform:translateY(2px);filter:brightness(.84)
  .lineup canvas{height:2.4em;width:1.8em}
  .teams{gap:5px}
  .teams button{flex-direction:row;gap:.5em;min-height:2.45em}
- #bonuses{top:calc(var(--margin) + 11vh)}
 }
 @media(prefers-reduced-motion:reduce){#veil{animation:none}}
 .wait #screen{visibility:hidden}

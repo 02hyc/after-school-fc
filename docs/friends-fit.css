@@ -1,0 +1,106 @@
+/* One shared header row for cup and online shootouts. The field below it
+   is drawn between the instruction and the three choice buttons. */
+#field[data-compact] #shootout{
+  --pk-w:calc((var(--game-width) - var(--left) - var(--right)) / 100);
+  --pk-h:calc((var(--game-height) - var(--top) - var(--bottom)) / 100);
+  --pk-edge:clamp(5px,calc(2.6 * var(--pk-h)),16px);
+  --k-size:clamp(11px,min(calc(2.95 * var(--pk-w)),calc(4.3 * var(--pk-h))),21px);
+  --side-space:max(42px,calc(3.5 * var(--k-size)));
+  display:grid;
+  grid-template-columns:var(--side-space) minmax(0,1fr) var(--side-space);
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  place-items:center;
+  padding:calc(var(--top) + var(--pk-edge)) calc(var(--right) + var(--pk-edge))
+    calc(var(--bottom) + var(--pk-edge)) calc(var(--left) + var(--pk-edge));
+  container:penalty / size;
+}
+#field[data-compact] #shootout.pk-online{
+  /* On very narrow fields, reserve 236px for both crests and long names. */
+  --side-space:clamp(40px,calc(50 * var(--pk-w) - 118px),max(55px,calc(4.85 * var(--k-size))))
+}
+#field[data-compact] #shootout .pk-back{
+  grid-area:1/1;justify-self:start;align-self:start;position:static;
+  width:clamp(32px,calc(11 * var(--pk-h)),48px);height:auto;aspect-ratio:1
+}
+#field[data-compact] #shootout .pk-board{
+  grid-area:1/2;width:max-content;max-width:100%;min-width:0;
+  margin:0;gap:.65em;padding:.35em .82em;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  font-size:var(--k-size);border-radius:.72em
+}
+#field[data-compact] #shootout .pk-team{gap:.31em;min-width:0}
+#field[data-compact] #shootout .pk-team svg{width:1.54em;height:1.54em}
+#field[data-compact] #shootout .pk-tally{gap:0;line-height:1.28;white-space:nowrap}
+#field[data-compact] #shootout .pk-tally small{font-size:max(10px,.82em)}
+#field[data-compact] #shootout .pk-tally b{font-size:1.5em}
+#field[data-compact] #shootout .pk-timer{
+  grid-area:1/3;justify-self:end;align-self:start;position:static;
+  font-size:max(10px,calc(.8 * var(--k-size)));line-height:1.28;
+  padding:.23em .4em;gap:0;white-space:nowrap
+}
+#field[data-compact] #shootout .pk-instruction[role=status]{
+  grid-area:2/1/3/-1;margin-top:clamp(4px,calc(.55 * var(--pk-edge)),8px);
+  font-size:clamp(13px,calc(4.5 * var(--pk-h)),23px);line-height:1.28;
+  padding:.18em .86em;border-radius:2em;background:#fffdf4eb;color:#203349;
+  text-shadow:none;white-space:nowrap
+}
+#field[data-compact] #shootout .pk-instruction[data-goal=true]{color:#14634f;background:#e7fff4f2}
+#field[data-compact] #shootout .pk-instruction[data-goal=false]{color:#89372d;background:#fff0e6f2}
+#field[data-compact] #shootout .pk-options{
+  grid-area:4/1/5/-1;width:100%;margin:0;gap:calc(2 * var(--pk-w))
+}
+#field[data-compact] #shootout .pk-options button{
+  width:min(180px,calc(24 * var(--pk-w)));
+  height:clamp(34px,calc(13 * var(--pk-h)),68px);
+  font-size:clamp(15px,calc(5 * var(--pk-h)),26px)
+}
+@container penalty (max-width:445px){
+  #field[data-compact] #shootout .pk-board{padding-inline:.44em;gap:.45em}
+  #field[data-compact] #shootout .pk-team span{gap:.22em}
+  #field[data-compact] #shootout .pk-team svg{width:1.25em;height:1.25em}
+  #field[data-compact] #shootout .pk-team .flag{font-size:1.15em}
+}
+@container penalty (max-width:345px){
+  #field[data-compact] #shootout .pk-board{padding-inline:.25em;gap:.28em}
+  #field[data-compact] #shootout .pk-team svg{width:1.1em;height:1.1em}
+  #field[data-compact] #shootout .pk-tally small{letter-spacing:-.04em}
+  #field[data-compact] #shootout .pk-timer{padding:.16em .35em}
+  #field[data-compact] #shootout .pk-timer span{
+    white-space:normal;width:2.1em;text-align:center;line-height:1.15
+  }
+  #field[data-compact] #shootout .pk-timer b{font-size:1.2em;line-height:1.2}
+}
+
+/* A notice temporarily occupies the room code slot. It must not paint
+   over either the leave button or the latency reading. */
+.friendBook header #friendLeave{grid-area:1/1}
+.friendBook header #friendCopyCode{grid-area:1/2}
+.friendBook header .friendSignal{grid-area:1/3;white-space:nowrap}
+.friendBook header .friendMessage{
+  grid-area:1/2;position:static;min-width:0;line-height:1.28;
+  padding-inline:.36em;text-wrap:balance
+}
+.friendBook header:has(.friendMessage:not([hidden])) #friendCopyCode{visibility:hidden}
+@container (max-height:295px){
+  /* Keep the selected stadium's gold outline, without drawing a tick
+     through the label in top-aligned short cells. */
+  .ruleGrounds [aria-pressed=true]::after{display:none}
+}
+@container (max-width:375px){
+  .friendTeam{gap:.22em;padding-inline:.32em}
+  .friendTeam span{padding-left:.33em;margin-left:.12em}
+}
+@container (max-height:214px){
+  .ruleOptions{padding-block:1.6cqh;gap:1.2cqh}
+  #friendRoom .ruleToggles button{height:27px;justify-content:center}
+  .ruleToggles small{display:none}
+  .ruleToggles button:before,.ruleToggles button:after{top:50%}
+}
+@container (max-height:192px) and (max-width:365px){
+  .ruleOptions:not(.shootoutOptions){grid-template-rows:auto minmax(0,1fr) auto}
+  .ruleOptions:not(.shootoutOptions) .ruleLabel{display:none}
+}
+#box[data-view=friendPause] #copy small{
+  display:block;text-wrap:balance;line-height:1.45;margin-top:.28em
+}
+#box[data-view=end] .pk-result strong{line-height:1.28}

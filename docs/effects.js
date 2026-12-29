@@ -109,7 +109,7 @@ export function breakIce(c,x,y,elapsed,immune){
   }
   c.restore()
 }
-export function aim(c,match,kind,t){
+export function aim(c,match,kind,t,screenY=y=>y){
   const {x:sx,y:sy}=match.ball
   let {vx,vy}=match.previewShot(kind)
   let x=sx,y=sy
@@ -126,8 +126,8 @@ export function aim(c,match,kind,t){
     if(dist<32||j%6!==0)continue
     const r=3.4+.56*Math.cos(t*8-j*.16)
     c.globalAlpha=.96*Math.min(1,(364-dist)/100)
-    oval(c,x,y,r+1.6,r+1.6,'#173c58ad')
-    oval(c,x,y,r,r,bright)
+    oval(c,x,screenY(y),r+1.6,r+1.6,'#173c58ad')
+    oval(c,x,screenY(y),r,r,bright)
   }
   c.restore()
 }

@@ -7,10 +7,6 @@
 #board #red::after{background:linear-gradient(to right,#ffb9ae var(--charge,0%),#f1f6ff33 var(--charge,0%))}
 #board b.activeForm::after,#board #red.activeForm::after{background:linear-gradient(to right,#ffdd83 var(--charge),#ffdda239 var(--charge));box-shadow:0 0 4px #fbb82e99}
 #board b.spent::after{visibility:hidden}
-#tech{width:min(78%,130vh)}
-#tech span{max-width:25%;text-align:center;white-space:nowrap}
-#tech span:first-child{background:#265675}
-#tech span:last-child{background:#92594c}
 .quickLinks{display:flex;gap:.48em;align-items:stretch;margin-bottom:.24em}
 #box .quickLinks .quickPark{flex:1;margin:0;font-size:.85em;padding-inline:.48em}
 #duelOpen,#pauseDuel{background:#dae7e4;color:#23574e;padding:.48em .94em;gap:.4em;border-radius:8px;font-size:.85em;font-weight:700}
@@ -146,7 +142,6 @@
  #box .quickLinks .quickPark{padding-inline:.4em;font-size:12px}
  .lesson .benefit{font-size:.86em}
  .faceoff p{font-size:14px}
- #tech{top:22%;width:75%}
 }
 @media(orientation:portrait) and (max-width:600px){
  .foes,.lessons{grid-template-columns:1fr}

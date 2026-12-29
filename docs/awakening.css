@@ -1,67 +1,13 @@
-/* Team-coloured energy bars switch to a character's own burst palette.
-   Keep the clock independent of power-ups and skill messages. */
-#board b::after{height:clamp(3px,.45vh,5px);bottom:-.42em;left:6%;width:88%}
-#board b.activeForm{color:#fff2bf}
-#board .awakePanel{
-  --tone:#97d8ff;--accent:#2778ae;--glow:#eaffff;
-  position:absolute;top:calc(-1 * var(--u));width:min(var(--sideRoom,160px),10em);
-  height:2.85em;display:flex;align-items:center;justify-content:center;gap:.45em;
-  font-size:clamp(14px,2.6vh,24px);color:white;background:#14283cf7;
-  border:1px solid var(--glow);border-radius:.58em;box-shadow:0 2px 7px #10203650;
-  padding:0 .45em .17em;pointer-events:none;
-  animation:burst-in .42s cubic-bezier(.25,.85,.36,1.22) both
-}
-.awakePanel.side0{right:calc(100% + 8px);transform-origin:right center}
-#board .awakePanel.side1{--tone:#ffb1a7;left:calc(100% + 8px);transform-origin:left center}
-#board .awakePanel::before{
-  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(108deg,var(--accent),transparent 74%);opacity:.45;z-index:-1
-}
-#board .awakePanel canvas{width:2.36em;height:2.66em;object-fit:contain;filter:drop-shadow(0 1px 1px #0e1d36ab)}
-.awakePanel div{display:grid;gap:.25em;text-align:left}
-.awakePanel em,.awakePanel strong{font-weight:800;font-style:normal;line-height:1}
-.awakePanel em{font-size:.78em;color:#ffe6a2;letter-spacing:.08em}
-.awakePanel strong{font-size:1.02em;color:var(--glow)}
-.awakePanel time{font-weight:800;font-size:1.05em;color:white;letter-spacing:-.03em}
-.awakePanel.finishing time{color:#ffcb91}
-.awakePanel i{position:absolute;left:.47em;right:.47em;bottom:.19em;height:3px;overflow:hidden;background:#ffffff38;border-radius:5px}
-.awakePanel i::after{content:'';display:block;height:100%;background:var(--glow);transform-origin:left;transform:scaleX(var(--leftTime,1))}
-.awakePanel.side1 i::after{transform-origin:right}
-#board.miniForm .awakePanel{gap:.18em;flex-direction:column;height:3em;padding:0 .18em .22em;font-size:12px}
-#board.miniForm .awakePanel canvas{display:none}
-#board.miniForm .awakePanel div{display:flex;gap:.32em;align-items:baseline}
-#board.miniForm .awakePanel em{font-size:.88em;letter-spacing:0}
-#board.miniForm .awakePanel strong{font-size:.96em}
-#board.stackForm .awakePanel{top:calc(100% + .6em)}
-#board.stackForm .side0{right:100%}
-#board.stackForm .side1{left:100%}
-#tech span.belowForm{transform:translateY(3.4em)}
-#tech span{pointer-events:none}
-#kickInfo{pointer-events:none}
-#tryBurst{
-  margin:.5em auto 0;pointer-events:auto;font-size:clamp(13px,2vh,20px);
-  padding:.48em 1.2em;border-radius:.6em;background:#dbe9ef;color:#204064;min-height:32px
-}
-#tryBurst[aria-pressed=true]{background:#ffe19d;color:#583a1b}
 #lessonTip b,#lessonTip small{display:block;line-height:1.4}
 #lessonTip b{color:#254d73}
 #lessonTip small{font-size:.92em}
 #box[data-view=training] #lessonTip{min-height:2.77em}
-@keyframes burst-in{
-  0%{transform:scale(.84);opacity:.2}
-  58%{transform:scale(1.04);opacity:1}
-  100%{transform:scale(1);opacity:1}
-}
-@media (prefers-reduced-motion:reduce){
-  #board .awakePanel{animation:none}
-}
 @media (orientation:landscape) and (max-height:440px){
  #box[data-view=training]{padding:10px 14px;gap:7px}
  #box[data-view=training] .lessonPlayer{margin-bottom:.37em}
  #box[data-view=training] .lesson{gap:.25em;padding:.54em .21em}
  #box[data-view=training] #lessonTip{margin-top:.46em}
  #box[data-view=training] .lesson svg{height:32px}
- #tryBurst{margin-top:.32em;padding:.38em 1em}
 }
 @media(orientation:landscape) and (max-height:360px){
  #box[data-view=training] .lesson svg{display:none}
@@ -69,21 +15,4 @@
  #box[data-view=training] #copy{font-size:14px}
  #box[data-view=training]{padding:7px 12px;gap:6px}
  #box[data-view=training] #lessonTip{font-size:13px}
- #tryBurst{min-height:29px}
 }
-@media(orientation:landscape) and (max-width:650px){
- #tech span.belowForm{transform:none}
- #tech{top:calc(var(--margin) + 14vh);width:92%}
-}
-@media(orientation:portrait){
- #tech span.belowForm{transform:none}
- #board.stackForm .awakePanel{top:auto;bottom:calc(100% + .6em)}
- #board.stackForm .side0{right:auto;left:0}
- #board.stackForm .side1{left:auto;right:0}
-}
-@media (orientation:landscape) and (max-height:360px){
- #bonuses{top:calc(var(--margin) + 32px)}
- #tryBurst{margin-top:.24em;padding:.29em 1em}
- #kickInfo{top:25%;padding:.42em .96em}
-}
-#board.stackForm~#tech span.belowForm{transform:translateY(2.8em)}
