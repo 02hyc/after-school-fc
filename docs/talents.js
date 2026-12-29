@@ -1,3 +1,4 @@
+import {itemRadius} from './items.js'
 // IDs follow profiles.js. Descriptions are shown in the picker and in scouting.
 export const talents = [
   // 雪之下雪乃
@@ -25,7 +26,7 @@ export const talents = [
   ['yuki','空中截击', '空中变向 +55%，空中跑速 +15%', '信息重构', '跳起拦截来球，用头把球顶回前场', '先等她起跳，再贴地射门',
     {tag:'静界',detail:'空中头球无需迎球即可发动',symbol:'ring',color:'#8158ba',light:'#f0dbff'}],
   // 散华礼弥
-  ['rea','稳守反击', '冰冻与减速时长 −55%', '不死之身', '在己方半场迎球射门，大脚反击', '逼她离开后场再争球',
+  ['rea','稳守反击', '冰封和减速时长 −55%（约 0.68 / 1.8 秒）', '不死之身', '在己方半场迎球射门，大脚反击', '逼她离开后场再争球',
     {tag:'复苏',detail:'免疫冰冻和减速',symbol:'spark',color:'#bb589b',light:'#ffdbf3'}],
   // 橘晶
   ['akira','雨中快攻', '跑速 +9%，雨天改为 +22%，雨中制动 +45%', '雨后疾驰', '向前跑动后低射，打出弹射球', '退一步等球，避开贴身竞速',
@@ -124,7 +125,8 @@ export function kickReach(match,i,aim,air) {
 
 export function pickupRadius(match,i) {
   const hero=match.players[i].hero
-  return hero==='haruhi'?(match.rhythm[i].seconds>0?105:70):hero==='mitsuha'?53:41
+  if(hero==='haruhi')return match.rhythm[i].seconds>0?itemRadius.leader:itemRadius.haruhi
+  return hero==='mitsuha'?itemRadius.mitsuha:itemRadius.standard
 }
 
 // Resolve skill shots against the incoming ball, never the opponent's input.

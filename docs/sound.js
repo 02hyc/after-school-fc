@@ -193,6 +193,7 @@ export function setupSound(saved,update){
 // Keep short hits above the music on small phone speakers. Schedule them even
 // during the initial resume so a first tap is heard as soon as the context starts.
 const presets={
+  thaw:[1550,520,.115,.095,'triangle'],immune:[570,1470,.2,.105,'sine'],
   power:[480,1360,.18,.12,'triangle'],ui:[640,825,.062,.075,'triangle'],
   jump:[240,555,.126,.085,'triangle'],kick:[285,62,.153,.32,'sine'],
   hit:[304,128,.1,.21,'sine'],bounce:[215,81,.11,.19,'sine'],

@@ -39,7 +39,10 @@ export function tickRhythm(match,dt){
       row.used=true;row.energy=0;row.seconds=awakening.duration
       match.formState.players[i].cooldown=0
       match.players[i].ready=0
-      if(match.players[i].hero==='rea'&&match.players[i].power?.type==='slow')match.players[i].power=null
+      if(match.players[i].hero==='rea'&&match.players[i].power?.type==='slow'){
+        match.players[i].power=null
+        match.emit('immune',i,match.players[i],{kind:'slow',cleared:true})
+      }
       match.emit('awaken',i,match.players[i])
     }
   }

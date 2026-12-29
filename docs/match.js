@@ -1,6 +1,7 @@
-import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=impact'
+import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=items'
+import {hostileItem, itemProfile, itemRadius, itemStats} from './items.js'
 import {climates} from './grounds.js'
-import {awakening,rhythmState,charge,tickRhythm} from './rhythm.js?v=impact'
+import {awakening,rhythmState,charge,tickRhythm} from './rhythm.js?v=items'
 import {adjustJump, adjustTarget, observeShot, readPattern, shotHistory} from './reading.js'
 
 // Coordinates are in stadium units. The simulation runs independently of the display.
@@ -16,7 +17,7 @@ const random = (a, b) => a + Math.random() * (b - a)
 const side = i => i ? -1 : 1
 const TRAITS = ['speed', 'strike', 'jump']
 const POWERS = ['speed', 'slow', 'freeze', 'strike']
-const duration = {speed: 4, slow: 4, freeze: 1.5, strike: 4}
+const JUMP_BUFFER = .14, SHOT_BUFFER = .16
 const rating = v => bound(((Number.isFinite(v) ? v : 80) - 60) / 39, 0, 1)
 
 // Compute these once, after the fixture's home, conditions and form adjustments.
@@ -39,10 +40,10 @@ function attributes(team) {
 function factor(p, type) {
   const base = p.attributes ? p.attributes[type] : p.trait === type ? 1.07 : 1
   if (type === 'speed') {
-    if (p.power?.type === 'slow') return base * .40
-    if (p.power?.type === 'speed') return base * 1.70
+    if (p.power?.type === 'slow') return base * itemStats.slow
+    if (p.power?.type === 'speed') return base * itemStats.speed
   }
-  return type === 'strike' && p.power?.type === 'strike' ? base * 1.18 : base
+  return base
 }
 
 function shotVector(kind, i, p, b) {
@@ -76,7 +77,12 @@ function shotVector(kind, i, p, b) {
 // Keep a lob's intended landing spot rather than multiplying its range.
 function finishShot(match,i,kind,vector,preview=false) {
   const actual=specialShot(match,i,kind,vector,preview)
-  if(match.rhythm[i].seconds>0 && actual!=='lob')vector.vx*=awakening.shot
+  if(actual!=='lob'){
+    // A skill can replace the original vector. Apply Strong Shot exactly
+    // once, to the resulting shot, before the shared safety cap.
+    if(match.players[i].power?.type==='strike')vector.vx*=itemStats.strike
+    if(match.rhythm[i].seconds>0)vector.vx*=awakening.shot
+  }
   vector.vx=bound(vector.vx,-BALL_LIMIT,BALL_LIMIT)
   vector.vy=bound(vector.vy,-790,790)
   return actual
@@ -410,8 +416,15 @@ export class Match {
 
   // Use live match time across serves so frequent goals cannot starve the pitch.
   updatePowers() {
-    for (const p of this.players) {
-      if (p.power && (p.power.life -= STEP) <= 1e-9) p.power = null
+    for (let i=0;i<2;i++) {
+      const p=this.players[i]
+      if (!p.power) continue
+      p.power.life -= STEP
+      if (p.power.life > 1e-9) continue
+      const kind=p.power.type
+      p.power=null
+      if(kind==='freeze' && this.held[i].jump)p.jumpBuffer=JUMP_BUFFER
+      this.emit('expired',i,p,{kind})
     }
     this.nextPickup -= STEP
     if (this.nextPickup <= 0) {
@@ -428,22 +441,21 @@ export class Match {
     if ((item.life -= STEP) <= 1e-9) {
       this.pickup = null
     } else if (this.lastTouch !== null && Math.hypot(b.x - item.x, b.y - item.y) <= pickupRadius(this,this.lastTouch)) {
-      const hostile = item.type === 'freeze' || item.type === 'slow'
-      const target = hostile ? 1 - this.lastTouch : this.lastTouch
+      const target = hostileItem(item.type) ? 1 - this.lastTouch : this.lastTouch
       const p = this.players[target]
-      if(hostile&&p.hero==='rea'&&this.rhythm[target].seconds>0){
+      const profile=itemProfile(item.type,p.hero,p.attributes?.resistant,this.rhythm[target].seconds>0)
+      if(profile.immune){
         this.pickup=null
-        this.emit('immune',target,p)
+        this.emit('immune',target,p,{kind:item.type})
         return
       }
-      const scale = hostile && p.hero === 'rea' ? .45 : !hostile && p.hero === 'mitsuha' ? 1.5 : 1
-      const resistance = hostile && p.attributes?.resistant ? .6 : 1
-      p.power = {type: item.type, life: duration[item.type] * scale * resistance}
+      p.power = {type: item.type, life:profile.seconds}
       if (item.type === 'freeze') {
         p.vx = p.vy = p.dir = p.swing = p.kick = p.ready = 0
         p.jumpBuffer = p.shotBuffer = p.immunity = 0
       }
-      this.emit('power', target, item, {kind: item.type, source: this.lastTouch})
+      const extended=Math.hypot(b.x-item.x,b.y-item.y)>itemRadius.standard
+      this.emit('power', target, item, {...profile,source:this.lastTouch,extended})
       this.pickup = null
     }
   }
@@ -462,15 +474,18 @@ export class Match {
     inputs.forEach((keys, i) => {
       const p = this.players[i]
       const eligible = this.phase === 'play' && (!this.restart || this.restart.player === i)
-      if (eligible && p.power?.type !== 'freeze') {
+      // A tap made inside the normal input buffer just before thawing
+      // should still work. Earlier taps must not cause a delayed action.
+      const lock=p.power?.type==='freeze'?p.power.life:0
+      if (eligible && lock<=SHOT_BUFFER) {
         const dir = Number(!!keys.right) - Number(!!keys.left)
         if (dir) {
           p.aim = dir
           p.aimLife = AIM_MEMORY
         }
-        if (keys.jump && !this.held[i].jump) p.jumpBuffer = .14
+        if (keys.jump && !this.held[i].jump && lock<=JUMP_BUFFER) p.jumpBuffer=JUMP_BUFFER
         if (keys.kick && !this.held[i].kick) {
-          p.shotBuffer = .16
+          p.shotBuffer = SHOT_BUFFER
           p.strikeDir = dir || (p.aimLife > 0 ? p.aim : 0)
         }
       }
@@ -603,6 +618,12 @@ export class Match {
 
   decide() {
     const ai = this.ai, cpu = this.cpu, p = this.players[1], b = this.ball
+    if(p.power?.type==='freeze'){
+      ai.dir=0
+      ai.drive=ai.lob=ai.shoot=false
+      ai.think=0
+      return
+    }
     ai.jumpWait -= STEP
     ai.think -= STEP
     if (ai.think > 0) return
@@ -770,7 +791,9 @@ export class Match {
     p.aimLife = Math.max(0, p.aimLife - STEP)
     if (p.power?.type === 'freeze') {
       state.rush = state.dash = 0
-      p.jumpBuffer = p.shotBuffer = 0
+      // The ice falls with its player. No extra landing lock after thaw.
+      this.gravity(p)
+      if(p.y===FLOOR)p.recovery=0
       return
     }
     p.dir = dir

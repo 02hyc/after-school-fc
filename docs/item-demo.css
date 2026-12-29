@@ -1,0 +1,92 @@
+#box[data-view=items]{width:min(100%,724px);padding:clamp(14px,3vh,26px);gap:clamp(10px,2.3vh,22px)}
+#box[data-view=items] #copy{
+  flex-shrink:1;min-height:0;overflow:auto;overscroll-behavior:contain;
+  font-size:clamp(15px,2.15vh,18px);line-height:1.3;scrollbar-width:thin
+}
+.itemDemo{display:grid;gap:.75em}
+.itemTabs,.itemStates{
+  display:flex;justify-content:space-between;gap:3px;padding:3px;
+  background:#e4e9eb;border-radius:10px
+}
+.itemTabs button,.itemStates button{
+  flex:1;border-radius:8px;min-height:2.48em;gap:.35em;line-height:1.1;color:#3c546b
+}
+.itemTabs svg{width:1.55em;height:1.55em}
+.itemDemo [aria-pressed=true]{background:#263d53;color:#fff}
+.itemCaption{font-weight:700;color:#344f68}
+.itemCompare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65em}
+.itemSide{
+  --tone:#467496;--track:#c0d4e2;
+  display:grid;grid-template-columns:31% 1fr;gap:.32em;align-items:center;
+  border-radius:12px;background:#e4edf2;padding:.55em .92em .55em .32em
+}
+.itemSide+.itemSide{--tone:#28705e;--track:#b3d6c8;background:#e2ede6}
+.itemSide canvas{display:block;width:100%;height:auto}
+.itemLabels{
+  display:flex;justify-content:space-between;align-items:center;
+  color:#21364a;font-variant-numeric:tabular-nums
+}
+.itemLabels:last-child{font-size:1.06em}
+.itemLabels span,.itemLabels small{color:var(--tone);font-size:.93em;font-weight:750}
+.itemLabels small.cleared{font-size:.8em}
+.itemLabels small:empty{display:none}
+.itemMeter{background:#fff9;height:.55em;margin:.47em 0;border-radius:5px;overflow:hidden}
+.itemMeter i{display:block;height:100%;background:var(--track);border-radius:5px}
+.itemMeter i i{background:var(--tone);transform-origin:left}
+.itemControls{display:flex;align-items:stretch;gap:1em}
+.itemStates,.itemBonus{flex:1}
+.itemStates button{min-height:2.2em;font-size:.92em}
+.itemStates [aria-pressed=true]{background:#fffdf5;color:#225e4f;box-shadow:0 1px 3px #1c32471a}
+.itemBonus{align-self:center;text-align:left;font-size:.93em;color:#245e50}
+.itemPlay{background:#f4dfb7;color:#493a20;min-height:2.55em;width:30%;border-radius:9px;font-weight:750}
+.itemRules{font-size:.89em;line-height:1.65;color:#536878;font-weight:500}
+.itemRules div:first-child{font-weight:700;color:#364e63}
+@media (orientation:portrait) and (max-width:580px){
+ .itemCompare{grid-template-columns:1fr}
+ .itemSide{grid-template-columns:25% 1fr}
+ .itemControls{gap:.36em}
+ .itemStates button{font-size:12px}
+ .itemPlay{width:26%;font-size:13px}
+ .itemTabs button{font-size:13px;gap:.24em}
+ .itemTabs svg{width:1.22em;height:1.22em}
+ .itemRules{text-align:left}
+}
+@media (orientation:landscape) and (max-height:540px){
+ #box[data-view=items]{padding:2.5vh 17px;gap:2vh}
+ .itemDemo{gap:1.42vh}
+ .itemRules{font-size:13px;line-height:1.55}
+ .itemSide{grid-template-columns:min(19vh,30%) 1fr;padding:.3em .85em .3em .3em}
+ .itemTabs button{min-height:2.12em}
+ .itemStates button{min-height:2em}
+ .itemPlay{min-height:34px}
+ .itemMeter{margin:.37em 0}
+}
+@media (orientation:landscape) and (max-height:360px){
+ #box[data-view=items]{padding:6px 12px;gap:5px}
+ #box[data-view=items] #copy{font-size:14px}
+ #box[data-view=items] #heading{font-size:18px}
+ #box[data-view=items] #actions button{height:34px;min-height:32px;font-size:15px}
+ .itemDemo{gap:4px}
+ .itemSide{padding:.2em .65em .2em .16em}
+ .itemMeter{margin:.28em 0;height:.48em}
+ .itemRules{font-size:12px;line-height:1.4}
+ .itemStates button{min-height:1.95em}
+ .itemPlay{min-height:31px}
+}
+@media (orientation:landscape) and (max-height:305px){
+ #box[data-view=items]{position:relative;padding:4px 10px;gap:4px}
+ #box[data-view=items] #heading{position:absolute;left:11px;top:4px;font-size:16px;line-height:32px}
+ .itemTabs{margin-left:5.7em}
+ .itemDemo{gap:3px}
+ .itemTabs button{min-height:26px}
+ .itemTabs svg{width:1.42em;height:1.42em}
+ .itemSide{grid-template-columns:min(18vh,26%) 1fr}
+ .itemMeter{height:.42em;margin:.17em 0}
+}
+@media (max-width:540px) and (orientation:landscape){
+ .itemSide{gap:.12em;padding-right:.54em}
+ .itemSide canvas{width:100%}
+ .itemControls{gap:.4em}
+ .itemLabels:last-child{font-size:1em}
+ .itemStates button{font-size:12px}
+}

@@ -1,17 +1,17 @@
-import {playGround} from './sound.js?v=impact'
+import {playGround} from './sound.js?v=items'
 import {ratings,cupTeams} from './strength.js'
 import {clubCard,numberBadge,playerTrait,matchReport} from './report.js'
 import {venue,groundOf,cupVenue,venueText} from './grounds.js'
-import {gameRect} from './viewport.js?v=impact'
+import {gameRect} from './viewport.js?v=items'
 import {squads,names,badge,teamLabel as team,shortName} from './roster.js'
 import {titles,standings,aggregate,winner} from './cup.js'
 import {profiles} from './profiles.js'
 import {drawPlayer} from './sprites.js'
-import {talents} from './talents.js?v=impact'
-import {awakeningText} from './rhythm.js?v=impact'
+import {talents} from './talents.js?v=items'
+import {awakeningText} from './rhythm.js?v=items'
 import {levelOf,titleOf,progressOf} from './career.js'
 import {trainingDue} from './training.js?v=impact'
-import {pairing,statText,awakeText,sharedAwakening,trainingNotes} from './journal.js?v=impact'
+import {pairing,statText,awakeText,sharedAwakening,trainingNotes} from './journal.js?v=items'
 
 export const cupIcon=`<svg class="champCup" viewBox="0 0 130 110" aria-hidden="true">
   <g fill="none" stroke="#b67228" stroke-width="6" stroke-linecap="round">

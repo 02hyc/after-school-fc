@@ -1,6 +1,6 @@
 // Field coordinates, like the player sprites. All effects are derived from the
 // current frame, so pausing and resuming do not leave pending particles.
-import {awakening} from './rhythm.js?v=impact'
+import {awakening} from './rhythm.js?v=items'
 const {PI, sin, cos, abs, min, max, hypot} = Math
 const TAU = 2 * PI
 

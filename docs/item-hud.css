@@ -1,0 +1,14 @@
+/* The bar follows live play and pauses with the match. */
+#bonuses .timed {
+  position:relative;overflow:hidden;font-variant-numeric:tabular-nums;
+  padding-bottom:.43em
+}
+#bonuses .timed::after {
+  position:absolute;content:"";height:2px;left:10%;right:10%;bottom:2px;
+  background:#fffff1;border-radius:3px;transform-origin:left;
+  transform:scaleX(var(--remaining,1))
+}
+#tech span {font-variant-numeric:tabular-nums;line-height:1.2}
+@media(orientation:landscape) and (max-width:740px){
+ #tech span{max-width:max-content;padding-inline:.52em;font-size:12px}
+}

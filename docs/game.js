@@ -1,25 +1,27 @@
-import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=impact'
+import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=items'
 import {cupTeams,matchTeams} from './strength.js'
 import {quickReport} from './report.js'
-import { Match } from './match.js?v=impact'
-import {drawAura,drawShotTrail} from './aura.js?v=impact'
-import {talents} from './talents.js?v=impact'
-import {awakening,awakeningText} from './rhythm.js?v=impact'
+import { Match } from './match.js?v=items'
+import {drawAura,drawShotTrail} from './aura.js?v=items'
+import {talents,pickupRadius} from './talents.js?v=items'
+import {awakening,awakeningText} from './rhythm.js?v=items'
 import { drawPlayer,ready } from './sprites.js'
 import {coast,scenery,fetchScene} from './coast.js'
 import {localVenue,cupVenue,glyph,validSite,validWeather,venueText} from './grounds.js'
-import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=impact'
-import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=impact'
+import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=items'
+import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=items'
 import {squads,names,abilities,teamLabel,shortName} from './roster.js'
 import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=impact'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=items'
 import {showShootout} from './shootout.js'
-import {combo,pickup,effect,aim,iconSVG} from './effects.js'
+import {combo,pickup,effect,aim,breakIce} from './effects.js?v=items'
+import {itemDemoMarkup,mountItemDemo} from './item-demo.js'
+import {itemProfile} from './items.js'
 import { ballArt, goal } from './art.js'
 import {career,loadCareer,award,levelOf} from './career.js'
 import {readPattern} from './reading.js'
 import {lanes,offer,counts,train,trainingDue,restoreCourses,applyTraining,trainingGains} from './training.js?v=impact'
-import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=impact'
+import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=items'
 
 const $=id=>document.getElementById(id)
 const canvas=$('screen'), ctx=canvas.getContext('2d',{alpha:false})
@@ -37,7 +39,7 @@ function exhibitionTeams(){
   const host=challenge?null:site==='home'?teams[0]:site==='away'?teams[1]:null
   return matchTeams(teams,host,exhibition().climate,0,false)
 }
-let practice=false,resetAfter=0
+let practice=false,resetAfter=0,stopDemo=null
 const aiOptions=[
   [-1,'陪练','出脚慢，不主动挑射，不预判你的习惯'],
   [0,'新手','反应较慢，少抢球，适合刚上手'],
@@ -292,7 +294,7 @@ function matchFrame(t,dt){
   ctx.save();ctx.translate(ox,oy);ctx.scale(S,S)
   const {players,ball:b,phase,scorer}=game
   for(let team=0;team<=1;team++)goal(ctx,team,ox/S)
-  if(game.pickup)pickup(ctx,game.pickup,t)
+  if(game.pickup)pickup(ctx,game.pickup,t,game.lastTouch==null?undefined:pickupRadius(game,game.lastTouch))
   if(practice&&game.restart&&!remaining){
     const {player}=game.restart
     if(!player||duo())aim(ctx,game,game.restartKind(read(player)),t)
@@ -308,6 +310,9 @@ function matchFrame(t,dt){
     ctx.restore()
   }
   for(let p of players)shadow(p.x,445,23+10*p.y/445)
+  if(!reducedMotion.matches)for(const burst of iceBursts){
+    if(burst)breakIce(ctx,burst.x,burst.y,burst.age,burst.immune)
+  }
   const chargedTrail=trailOwner!==null&&game.rhythm[trailOwner].seconds>0
   if(chargedTrail)drawShotTrail(ctx,b,trail,talents[indexOf(trailOwner)].awake,reducedMotion.matches)
   for(let i=0;i<2;i++){
@@ -360,6 +365,7 @@ function setCall(label='',big=false,duration=0){
   $('call').textContent=label;$('call').classList.toggle('big',big);announcement=duration
 }
 const tech=[...$('tech').children],popTimers=[0,0]
+const iceBursts=[null,null]
 const awakenings=[0,1].map(i=>{
   const panel=document.createElement('aside')
   panel.className='awakePanel side'+i
@@ -398,10 +404,16 @@ function showAwakening(i,form){
 function pop(i,text,color,duration=720){
   const el=tech[i]
   el.textContent=text;el.style.background=color
-  clearTimeout(popTimers[i]);popTimers[i]=setTimeout(()=>{el.textContent=''},duration)
+  popTimers[i]=duration/1000
 }
 function clearPops(){
-  tech.forEach((e,i)=>{clearTimeout(popTimers[i]);e.textContent=''})
+  tech.forEach((e,i)=>{iceBursts[i]=null;popTimers[i]=0;e.textContent=''})
+}
+function tickFeedback(dt){
+  for(let i=0;i<2;i++){
+    if(popTimers[i]>0&&(popTimers[i]-=dt)<=0)tech[i].textContent=''
+    if(iceBursts[i]&&(iceBursts[i].age+=dt)>=.36)iceBursts[i]=null
+  }
 }
 function setText(el,txt){if(el.textContent!==txt)el.textContent=txt}
 function restartUI(){
@@ -434,7 +446,16 @@ function hud(){
         info='总比分 '+(prev[0]+score[0])+' – '+(prev[1]+score[1])
       }else if(liveRound<16)info=cup.rounds[liveRound].find(m=>m.a===cup.team).home===cup.team?'主场':'客场'
     }
-    const txt=perk?abilities[perk.type][2]+' '+(perk.type==='freeze'?perk.life.toFixed(1):Math.ceil(perk.life))+'s':info
+    // Never show zero while an effect is still active. Short freezes need
+    // the second decimal to distinguish resistance from a full freeze.
+    let txt=info
+    if(perk){
+      const freeze=perk.type==='freeze',scale=freeze?100:10
+      const left=(Math.max(1,Math.ceil(perk.life*scale-1e-8))/scale).toFixed(freeze?2:1)
+      txt=abilities[perk.type][2]+' '+left+'s'
+      const total=itemProfile(perk.type,game.players[i].hero,game.players[i].attributes?.resistant).seconds
+      badge.style.setProperty('--remaining',min(1,perk.life/total))
+    }
     const freeze=perk?.type==='freeze'
     if(i===0){
       for(const btn of padButtons){
@@ -444,6 +465,7 @@ function hud(){
       }
     }
     if(badge.textContent!==txt){
+      badge.classList.toggle('timed',!!perk)
       badge.style.backgroundColor=perk?abilities[perk.type][1]:''
       badge.classList.toggle('stage',!perk&&!!info)
       badge.textContent=txt
@@ -463,12 +485,27 @@ function event(e){
       burst(e.x,e.y-40,9)
       break
     case 'immune':
-      pop(e.player,'免疫','#67395e')
+      iceBursts[e.player]={x:e.x,y:e.y,age:0,immune:true}
+      pop(e.player,e.cleared?'解除减速':'免疫'+abilities[e.kind][2],'#743861',920)
       break
-    case 'power':
+    case 'expired':
+      if(e.kind==='freeze'){
+        iceBursts[e.player]={x:e.x,y:e.y,age:0}
+        pop(e.player,'已解冻','#236981',460)
+        sound('thaw')
+      }
+      break
+    case 'power':{
       burst(e.x,e.y,19)
-      pop(e.player,abilities[e.kind][2],abilities[e.kind][1])
+      const label=abilities[e.kind][2]
+      let message=label
+      if(e.percent<0)message=(e.kind==='freeze'?'冰封时长':'减速时长')+' −'+Math.abs(e.percent)+'%'
+      else if(e.percent>0)message=label+' +'+(e.seconds-e.base)+'秒'
+      else if(e.extended&&e.source===e.player)message='远距'+label
+      if(e.extended&&e.source!==e.player)pop(e.source,'远距拾取','#2b5976')
+      pop(e.player,message,abilities[e.kind][1],e.kind==='freeze'?e.seconds*1000:960)
       break
+    }
     case 'kick':
       burst(e.x,e.y,12)
       if(e.kind&&practice&&!game.events.some(a=>a.type==='skill'))pop(e.player,combo[e.kind],'#244665')
@@ -492,6 +529,7 @@ function event(e){
   }
 }
 function advance(dt){
+  tickFeedback(dt)
   if(announcement>0&&(announcement-=dt)<=0)setCall()
   if(remaining>0){
     const prev=Math.ceil(remaining/.58)
@@ -629,7 +667,7 @@ window.addEventListener('keydown',e=>{
       else if(dialog==='club')$('clubPanel').querySelector('.return')?.click()
       else if(dialog==='end')touring?hub():home()
       else if(dialog==='reset')hub()
-      else if(dialog==='help')returnGuide()
+      else if(dialog==='help'||dialog==='items')returnGuide()
       else if(dialog==='sound')returnSound()
       else if(dialog==='training')hub()
       else if(dialog==='quick'&&challenge)showAlbum()
@@ -709,6 +747,7 @@ const clickToPlay=play=>event=>{
   if(event.pointerType||event.detail>0)play()
 }
 function box(type,heading,html,buttons){
+  stopDemo?.();stopDemo=null
   release();dialog=type
   $('safe').inert=true
   $('box').classList.toggle('mixer',type==='sound')
@@ -746,6 +785,7 @@ function box(type,heading,html,buttons){
   if(type!=='end'&&type!=='training')$('actions').firstChild.focus({preventScroll:true})
 }
 function closeBox(){
+  stopDemo?.();stopDemo=null
   pauseMusic(false)
   if(park)playGround(park.key)
   if(dialog==='grounds')hidePicker()
@@ -832,8 +872,8 @@ function strengthGuide(){
   box('help','球队实力','<p><em>球队评分是四项能力的平均值，单项上限 99。球员被动、训练与觉醒另计，详见球员对位。</em></p><p>速度决定跑动和加速，射门影响球速与出脚间隔，弹跳影响起跳和头球，防守影响急停与落地恢复。</p><p>主队享受主场加成。碰到擅长的天气，客队也能加成。自选球场和欧冠决赛没有主场加成。</p><p>欧冠每场有状态起伏，基础实力落后至少 8 分的球队还可能爆发。状态在赛前确定，读档不会重抽。</p>',[['返回玩法',showInfo]])
 }
 function itemGuide(){
-  const items=[['freeze','冰封','对手无法移动、跳跃或射门，持续 1.5 秒。'],['speed','疾速','自己的跑速升到 170%，持续 4 秒。'],['slow','减速','对手的跑速降到 40%，持续 4 秒。'],['strike','强射','提升自己的射门速度，持续 4 秒。']]
-  box('help','场上道具','<p>用球打中道具，最后触球方发动效果。</p><div class="itemList">'+items.map(([key,title,text])=>'<div>'+iconSVG(key)+'<b>'+title+'</b><span>'+text+'</span></div>').join('')+'</div><p class="note">新效果会覆盖旧效果，进球后双方恢复正常。</p>',[['返回玩法',showInfo],['返回',returnGuide]])
+  box('items','场上道具',itemDemoMarkup(),[['返回玩法',showInfo],['返回',returnGuide]])
+  stopDemo=mountItemDemo($('copy'),clickTone)
 }
 function drill(){
   practice=true

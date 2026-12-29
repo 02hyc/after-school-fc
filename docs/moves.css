@@ -21,14 +21,9 @@
 #box.manual #actions button{height:clamp(38px,6.5vh,55px);min-height:36px;font-size:clamp(16px,2.35vh,22px)}
 #box.manual #actions button:only-child{grid-column:span 2}
 #box.manual .note{color:#445968;font-size:.92em}
-.moveList,.itemList{margin:.85em 0;background:#e9ede9;border-radius:10px;padding:.75em .9em;text-align:left}
+.moveList{margin:.85em 0;background:#e9ede9;border-radius:10px;padding:.75em .9em;text-align:left}
 .moveList{display:grid;grid-template-columns:max-content 1fr;gap:.35em 1em}
 .moveList b{color:#265675}
-.itemList>div{display:flex;align-items:center;gap:.6em}
-.itemList>div+div{margin-top:.45em}
-.itemList svg{width:2.12em;height:2.12em;flex:none}
-.itemList b{white-space:nowrap}
-.itemList span{font-size:.92em}
 @media(orientation:portrait){
   #kickInfo{top:31%}
   #tech{top:23%;width:min(78vw,380px)}
@@ -42,9 +37,6 @@
   #box.manual #actions{display:flex}
   #box.manual #copy{font-size:15px}
   .moveList{grid-template-columns:max-content 1fr max-content 1fr;padding:.6em .9em;column-gap:.8em;margin:.55em 0}
-  .itemList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .itemList>div+div{margin:0}
-  .itemList svg{width:2em;height:2em}
 }
 @media(orientation:landscape) and (max-width:655px){
   #tech{top:18%;width:82vw}

@@ -1,10 +1,10 @@
 import {names,teamLabel} from './roster.js'
 import {drawPlayer} from './sprites.js'
 import {titleOf,progressOf,career} from './career.js'
-import {talents} from './talents.js?v=impact'
+import {talents} from './talents.js?v=items'
 import {lanes,gamesPlayed,offer,taken,counts,trainingSummary,trainingGains} from './training.js?v=impact'
 import {readPattern} from './reading.js'
-import {awakening,awakeningText} from './rhythm.js?v=impact'
+import {awakening,awakeningText} from './rhythm.js?v=items'
 
 const portraitMarkup=(id,mood='intro')=>`<canvas width="180" height="204" data-star="${id}" data-pose="${mood}" aria-hidden="true"></canvas>`
 export function paintPortraits(el){

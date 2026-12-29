@@ -1,3 +1,4 @@
+import {itemRadius} from './items.js'
 // The same pickup illustrations appear in the field and in the touch guide.
 const icons={
   freeze:['#2486ba','#074871','<path d="M24 8v32M10 16l28 16M10 32l28-16M19 12l5 5 5-5M19 36l5-5 5 5M11 22l7-1-2-7m21 12-7 1 2 7m-21-8 7 1-2 7m21-12-7-1 2-7" stroke-width="2.9"/>'],
@@ -29,9 +30,16 @@ function path(c,pts,fill,stroke,width=1){
   if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}
 }
 export const combo={drive:'低平劲射',normal:'弧线射门',lob:'挑射',volley:'凌空抽射'}
-export function pickup(c,item,t){
+export function pickup(c,item,t,radius=itemRadius.standard){
   const image=imgs[item.type]
   c.save()
+  if(radius>itemRadius.standard){
+    c.save()
+    c.strokeStyle='#fcf7cebd';c.lineWidth=2.5
+    c.setLineDash([7,8])
+    c.beginPath();c.arc(item.x,item.y,radius,0,Math.PI*2);c.stroke()
+    c.restore()
+  }
   c.translate(item.x,item.y+Math.sin(t*4)*2)
   c.globalAlpha=item.life<1?.67+.32*Math.cos(t*18):1
   const r=24+Math.cos(t*4)
@@ -47,7 +55,7 @@ export function effect(c,p,i,t){
   const dir=i?-1:1
   if(state==='freeze'){
     const shimmer=4*Math.sin(t*5)
-    if(p.power.life<.4)c.globalAlpha=.65+.25*Math.cos(t*34)
+    if(p.power.life<.28)c.globalAlpha*=.48+1.85*p.power.life
     path(c,[-39,-91,-21,-100,31,-97,41,-80,44,-13,32,1,-33,0,-43,-16],'#51ceff66','#1263a6',4)
     path(c,[-39,-91,-21,-100,31,-97,41,-80,-26,-79],'#dffcff99','#ddf8ff',2)
     path(c,[-39,-91,-26,-79,-32,-1,-43,-16],'#ffffff6b','#ddf8ff',2)
@@ -55,6 +63,10 @@ export function effect(c,p,i,t){
     path(c,[-20+shimmer,-73,-7+shimmer,-73,-25+shimmer,-47],'#ffffffb0')
     path(c,[40,-70,26,-51,33,-45,18,-28],null,'#e6fcff',2.5)
     path(c,[26,-51,16,-52],null,'#f5ffff',2)
+    if(p.power.life<.32){
+      path(c,[-42,-27,-18,-38,-24,-28,-6,-35],null,'#f6ffff',3)
+      path(c,[36,-19,14,-31,18,-20,1,-9],null,'#e6fcff',3)
+    }
   }else if(state==='slow'){
     oval(c,0,-2,38,8,'#54347273')
     for(let j=0;j<4;j++){
@@ -73,6 +85,27 @@ export function effect(c,p,i,t){
       const f=(t*2+j*.25)%1
       oval(c,dir*(12+9*Math.cos(j*4)),-5-25*f,4*(1-f),5*(1-f),j%2?'#fc7636':'#ffd35b')
     }
+  }
+  c.restore()
+}
+// A short burst at the original contact point, independent of the match RNG.
+export function breakIce(c,x,y,elapsed,immune){
+  const t=Math.min(1,elapsed/.36)
+  c.save()
+  c.translate(x,y-43)
+  c.globalAlpha=1-t*t
+  c.strokeStyle=immune?'#ffd9f3':'#b9edff'
+  c.lineWidth=3*(1-t)
+  c.beginPath();c.arc(0,0,34+t*46,0,Math.PI*2);c.stroke()
+  for(let i=0;i<10;i++){
+    const a=(i+.25)*Math.PI/5
+    const d=37+t*(38+9*(i%3))
+    c.save()
+    c.translate(d*Math.cos(a),d*.8*Math.sin(a)-24*t+53*t*t)
+    c.rotate(a+t*(i%2?-3:3))
+    c.scale(1-t*.6,1-t*.6)
+    path(c,[-7,-5,5,-3,7,8,-5,2],immune?'#ffe4fc':'#d7f6ff',immune?'#b35499':'#328fb6',1.7)
+    c.restore()
   }
   c.restore()
 }
