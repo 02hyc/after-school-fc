@@ -1,0 +1,91 @@
+/* The level is visible before kick-off, but occupies no space on the pitch. */
+#difficulty{
+  width:auto;padding-inline:.84em;border-radius:99px;gap:.4em;
+  font-size:clamp(14px,2.3vh,22px);background:#fffaf0b8
+}
+#difficulty svg{width:1.15em;height:1.15em}
+#box[data-view=difficulty]{width:min(100%,530px);gap:clamp(12px,2.5vh,22px)}
+#box[data-view=difficulty] #copy{font-size:clamp(15px,2.2vh,19px)}
+.levelList{display:grid;gap:.52em}
+.levelList button{
+  display:grid;grid-template-columns:1.65em 2.6em 1fr 1.16em;gap:.5em;
+  background:#e9eeed;text-align:left;padding:.86em 1em;
+  color:#243951;white-space:normal;border:2px solid transparent;border-radius:10px;line-height:1.3
+}
+.levelList button[aria-pressed=true]{background:#dfecf4;border-color:#346389}
+.levelList button[aria-pressed=true]::after{content:'✓';color:#29577c;font-weight:800}
+.levelList button span:last-child{font-size:.9em;color:#435971;font-weight:500}
+.levelList button b{font-size:1.04em}
+.levelBars{height:1.12em;display:flex;align-items:flex-end;gap:.13em}
+.levelBars i{width:.23em;border-radius:1px;background:#c3cdd2;height:100%}
+.levelBars i:first-child{height:34%}
+.levelBars i:nth-child(2){height:56%}
+.levelBars i:nth-child(3){height:78%}
+.levelBars .lit{background:#447697}
+.levelList button:first-child .lit{background:#3e8067}
+.levelList button:last-child .lit{background:#ac5943}
+.levelNote{margin-top:.85em;color:#526679;font-size:.87em;font-weight:500}
+#cupDifficulty,#pauseDifficulty{
+  background:#dae6ef;color:#234e73;border-radius:8px;
+  padding:.48em .9em;font-size:.89em;font-weight:700;min-height:2.3em
+}
+.pauseLinks{display:flex;align-items:stretch;justify-content:center;margin-top:.65em;gap:.55em}
+.pauseLinks #pauseDuel{margin:0}
+#easeNext{margin:.55em auto 0;padding:.42em 1em;min-height:34px;border-radius:9px;font-size:.9em;color:#244f73;background:#dce8f1}
+#easeNext:disabled{background:none;color:#235c4a;cursor:default}
+#box.quick .levels{min-width:0}
+#box.quick .levels button{min-width:0}
+@media (orientation:landscape) and (max-height:540px){
+  #box[data-view=difficulty]{gap:1.9vh;padding:2.7vh 16px}
+  #box[data-view=difficulty] #copy{font-size:15px}
+  .levelList{gap:1.35vh}
+  .levelList button{height:clamp(37px,11.6vh,54px);padding:.38em .85em}
+  .levelNote{margin-top:1.55vh}
+  .pauseLinks{margin-top:.44em}
+  #box[data-view=pause] .pauseLinks button{min-height:32px}
+  .hubFooter #cupDifficulty{font-size:13px;min-height:2em;padding:.24em .55em}
+}
+@media (orientation:landscape) and (max-height:340px){
+  #box.quick[data-view]{padding-block:6px;gap:4px}
+  #box.quick[data-view] #heading{font-size:18px}
+  #box.quick[data-view] .quickSide{padding-block:3px}
+  #box.quick[data-view] #copy>small{font-size:12px}
+  #box.quick[data-view] .levels{margin:.25em 0}
+  #box.quick[data-view] #actions button{height:33px;min-height:32px}
+  #box[data-view=difficulty]{padding:6px 14px;gap:5px}
+  #box[data-view=difficulty] #heading{font-size:19px}
+  .levelList{gap:3px}
+  .levelList button{min-height:31px;height:11.6vh;padding:2px .5em}
+  .levelNote{margin-top:4px;font-size:12px}
+  #box[data-view=difficulty] #actions button{height:33px;min-height:32px}
+}
+@media (max-width:620px){
+  #tools{gap:5px}
+  #difficulty{font-size:13px;padding:0 .65em}
+  #difficulty svg{display:none}
+  #help{font-size:14px}
+  #help svg{display:none}
+  #box.quick .levels button{font-size:13px}
+  .levelList button{grid-template-columns:1.45em 2.25em 1fr 1em;padding-inline:.5em;gap:.35em}
+  #clubPanel .hubFooter #cupDifficulty{padding-inline:.46em}
+  #clubPanel .hubFooter small{font-size:12px}
+}
+@media (max-width:395px){
+  #tools{gap:4px}
+  #difficulty,#help{padding:0 .55em}
+  #groundButton{padding:0 .53em}
+  #groundButton svg{display:none}
+  #box[data-view=difficulty]{padding:14px 10px}
+  .levelList button span:last-child{font-size:13px}
+  .levelList button{padding:.64em .38em}
+}
+@media (max-width:320px){
+  #groundButton::after{display:none}
+  #difficulty{font-size:12px}
+  #tools #help{font-size:12px}
+}
+@media (orientation:landscape) and (max-height:310px){
+  #box[data-view=difficulty]{padding-block:4px}
+  #box.quick[data-view] .quickSide canvas{height:40px}
+  #box.quick[data-view] #copy>small{display:none}
+}

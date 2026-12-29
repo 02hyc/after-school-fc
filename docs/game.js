@@ -35,10 +35,17 @@ function exhibitionTeams(){
   return matchTeams(teams,host,exhibition().climate,0,false)
 }
 let practice=false,resetAfter=0
-const modes=['人机 · 新手','人机 · 普通','人机 · 高手']
-if(!touchControls)modes.push('同屏双人')
-const validMode=value=>Number.isInteger(value)&&value>=0&&value<modes.length?value:1
-let mode=1,savedMix=null, stats={wins:0,games:0,goals:0,streak:0,best:0,cups:0}
+const aiOptions=[
+  [-1,'陪练','出脚慢，不主动挑射，不预判你的习惯'],
+  [0,'新手','反应较慢，少抢球，适合刚上手'],
+  [1,'普通','攻守均衡，会根据你的射门调整站位'],
+  [2,'高手','快速逼抢，擅长预判和精确吊射']
+]
+const levelName=id=>aiOptions.find(([key])=>key===id)[1]
+const aiLevels=aiOptions.map(([id])=>id)
+const modes=touchControls?aiLevels:[...aiLevels,3]
+// Keep the last CPU level independently of local two-player mode (ID 3).
+let aiLevel=0,mode=0,savedMix=null, stats={wins:0,games:0,goals:0,streak:0,best:0,cups:0}
 const lineup=()=>touring?liveTeams:teams
 const indexOf=side=>touring?cup.avatars[liveTeams[side]]:(challenge?.ids??people)[side]
 const duo=()=>!practice&&!touring&&mode===3
@@ -48,7 +55,9 @@ function readState(){
   try{
     const data=JSON.parse(localStorage.getItem('afc.v1'))
     if(!data)return
-    mode=validMode(data.mode)
+    const previous=data.aiLevel??data.mode
+    if(aiLevels.includes(previous))aiLevel=previous
+    mode=data.mode===3&&!touchControls?3:aiLevel
     if(data.schema===2&&duoIds(data.teams,squads.length))teams=data.teams
     else if(duoIds(data.teams,16))teams=data.teams.map(i=>i+36)
     if(duoIds(data.people,names.length))people=data.people
@@ -78,7 +87,7 @@ function readState(){
 readState()
 function save(){
   try{
-    localStorage.setItem('afc.v1',JSON.stringify({schema:2,stats,career,album,mix:settings(),mode,teams,people,cup,mid,site,climate}))
+    localStorage.setItem('afc.v1',JSON.stringify({schema:2,stats,career,album,mix:settings(),mode,aiLevel,teams,people,cup,mid,site,climate}))
     storeOK=true
   }catch{storeOK=false}
 }
@@ -138,6 +147,42 @@ function soundSettings(){
   updateSoundUI()
 }
 $('audio').onclick=soundSettings
+function levelLabel(){
+  $('difficulty').querySelector('span').textContent='难度 · '+levelName(aiLevel)
+  $('difficulty').setAttribute('aria-label','全局难度，当前'+levelName(aiLevel))
+}
+function applyLevel(value){
+  if(!aiLevels.includes(value))return
+  aiLevel=value
+  if(mode!==3||!game)mode=value
+  if(game&&!duo()&&!practice&&game.phase!=='end'){
+    game.setDifficulty(value)
+    opponentRead=readPattern(game.history,game.plan?.reading)?.kind
+  }
+  levelLabel()
+  if(touring&&game?.phase!=='end')checkpoint()
+  else save()
+}
+function difficultyPanel(){
+  const from=dialog
+  clickTone()
+  let selected=aiLevel
+  if(from==='club')$('clubPanel').hidden=true
+  returnPanel=from==='club'?hub:from==='pause'?returnGuide:closeBox
+  const rows=aiOptions.map(([id,label,desc],index)=>{
+    const bars=[0,1,2,3].map(n=>'<i class="'+(n<=index?'lit':'')+'"></i>').join('')
+    return '<button data-difficulty="'+id+'" aria-pressed="'+(selected===id)+'"><span class="levelBars" aria-hidden="true">'+bars+'</span><b>'+label+'</b><span>'+desc+'</span></button>'
+  }).join('')
+  box('difficulty','全局难度','<div class="levelList">'+rows+'</div><p class="levelNote">快速对战、特别对决和欧冠共用，暂停时也可调整。</p>',
+    [['保存难度',()=>{applyLevel(selected);returnPanel()}],['取消',returnPanel]])
+  const list=$('copy').querySelectorAll('[data-difficulty]')
+  for(const btn of list)btn.onclick=()=>{
+    clickTone();selected=Number(btn.dataset.difficulty)
+    for(const item of list)item.setAttribute('aria-pressed',String(item===btn))
+  }
+}
+$('difficulty').onclick=difficultyPanel
+levelLabel()
 function badges(){
   const label=cup?.status==='active'?(!mid&&trainingDue(cup)?'欧冠训练':'继续欧冠'):'欧冠之路'
   $('enterCup').querySelector('span').textContent=label
@@ -536,7 +581,7 @@ window.addEventListener('keydown',e=>{
       else if(dialog==='sound')returnSound()
       else if(dialog==='training')hub()
       else if(dialog==='quick'&&challenge)showAlbum()
-      else if(dialog==='duel'||dialog==='development')returnPanel()
+      else if(dialog==='duel'||dialog==='development'||dialog==='difficulty')returnPanel()
       else if(dialog==='log'||dialog==='album')records()
       else closeBox()}
     return
@@ -585,24 +630,24 @@ function quickSetup(level=mode){
   const profiles=exhibitionTeams()
   const ids=challenge?.ids??people
   const row=teams.map((team,i)=>'<div class="quickSide"><canvas width="168" height="180" aria-label="'+names[ids[i]]+'"></canvas><b>'+teamLabel(team)+'</b>'+quickReport(profiles[i])+'</div>').join('')
-  const choices=modes.map((name,i)=>'<button data-level="'+i+'">'+name.replace('人机 · ','')+'</button>').join('')
+  const choices=modes.map(id=>'<button data-level="'+id+'">'+(id===3?'同屏双人':levelName(id))+'</button>').join('')
   let chosen=level
   const pair=pairing(ids)
   const pitchInfo=challenge?'<div class="quickPark fixedVenue">'+venueText(exhibition())+'</div>':
     '<button class="quickPark" aria-label="更换球场与天气">'+venueText(exhibition())+'</button>'
   box('quick',challenge?pair[1]:'快速对战','<div class="quickRow">'+row+'</div><div class="levels">'+choices+'</div><div class="quickLinks">'+pitchInfo+'<button id="duelOpen">'+(pair&&!challenge?pair[1]:'球员对位')+' ›</button></div><small>'+(challenge?names[ids[0]]+'　×　'+names[ids[1]]:'单场比赛，不计入欧冠积分。')+'</small>',
-    [['开始对战',()=>{mode=chosen;save();start()}],['返回',challenge?showAlbum:closeBox]])
+    [['开始对战',()=>{mode=chosen;if(chosen!==3)applyLevel(chosen);else save();start()}],['返回',challenge?showAlbum:closeBox]])
   $('copy').querySelectorAll('.quickSide canvas').forEach((el,i)=>{
     drawPlayer(el.getContext('2d'),i,84,174,166,{index:ids[i],time:.4,mood:'intro'})
   })
   const buttons=$('copy').querySelectorAll('[data-level]')
   const chooseLevel=i=>{
     chosen=i
-    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(i===Number(b.dataset.level))))
     if(!touchControls)$('copy').querySelector(':scope > small').innerHTML=keyGuide(i===3)
   }
-  buttons.forEach((b,i)=>b.onclick=()=>{chooseLevel(i);clickTone()})
-  chooseLevel(validMode(level))
+  buttons.forEach(b=>b.onclick=()=>{chooseLevel(Number(b.dataset.level));clickTone()})
+  chooseLevel(modes.includes(level)?level:aiLevel)
   if(!challenge)$('copy').querySelector('.quickPark').onclick=()=>grounds(chosen)
   $('duelOpen').onclick=()=>openDuel(()=>quickSetup(chosen))
 }
@@ -620,6 +665,20 @@ function box(type,heading,html,buttons){
   $('box').classList.toggle('cupPause',type==='pause'&&touring)
   $('box').dataset.view=type
   $('heading').textContent=heading;$('copy').innerHTML=html;$('actions').innerHTML=''
+  if(type==='end'&&!duo()&&aiLevel>-1&&game.score[1]-game.score[0]>=4){
+    // A lopsided result offers a shortcut, never a forced handicap.
+    const easier=game.score[1]-game.score[0]>=8||aiLevel===0?-1:0
+    const button=document.createElement('button')
+    button.id='easeNext'
+    button.textContent='下场改用「'+levelName(easier)+'」'
+    button.onclick=clickToPlay(()=>{
+      applyLevel(easier)
+      clickTone()
+      button.textContent='全局难度已调至「'+levelName(easier)+'」'
+      button.disabled=true
+    })
+    $('copy').append(button)
+  }
   buttons.forEach(([label,fn,pointerOnly],i)=>{
     const button=document.createElement('button')
     button.className=i?'chunk':'chunk gold'
@@ -681,6 +740,7 @@ function hub(){
   fetchScene(cupVenue(cup))
   const play=()=>!mid&&trainingDue(cup)?trainingRoom():kickoff(true)
   showHub(cup,mid,{tap:clickTone,stored:storeOK,leave:home,reset:signUp,
+    level:levelName(aiLevel),chooseDifficulty:difficultyPanel,
     play:cup.round>0&&!mid?clickToPlay(play):play})
 }
 $('enterCup').onclick=()=>{if(loaded){clickTone();hub()}}
@@ -794,13 +854,6 @@ function home(){
   badges();resize()
 }
 function start(){if(loaded)kickoff(false)}
-function difficulty(){
-  if(!touring)return mode
-  // No rookie rounds in Europe. Elite knockout opponents and the last
-  // two stages receive the fastest tactical reads.
-  if(liveRound<8)return 1
-  return (liveRound>=14||cupTeams(cup,liveRound)[1].overall>=90)?2:1
-}
 function prepareMatch(match){
   const ground=touring?cupVenue(cup,liveRound):exhibition()
   match.setRoster([indexOf(0),indexOf(1)],ground.climate)
@@ -808,7 +861,7 @@ function prepareMatch(match){
 }
 function newGame(){
   const levels=touring?cupTeams(cup,liveRound):exhibitionTeams()
-  return prepareMatch(new Match(difficulty(),lineup().map(i=>squads[i][2]),touring,levels))
+  return prepareMatch(new Match(aiLevel,lineup().map(i=>squads[i][2]),touring,levels))
 }
 function kickoff(champions=false){
   if(champions&&!mid&&trainingDue(cup))return trainingRoom()
@@ -819,7 +872,7 @@ function kickoff(champions=false){
     liveTeams=[cup.team,nextOpponent(cup)]
   }
   period=touring&&mid?mid.period:0
-  game=touring&&mid?prepareMatch(Match.restore(mid.match).setTeams(cupTeams(cup,liveRound),difficulty())):newGame()
+  game=touring&&mid?prepareMatch(Match.restore(mid.match).setTeams(cupTeams(cup,liveRound)).setDifficulty(aiLevel)):newGame()
   opponentRead=readPattern(game.history,game.plan?.reading)?.kind
   $('match').hidden=false;$('menu').hidden=true;$('tools').hidden=true
   for(let i=0;i<2;i++){
@@ -851,15 +904,17 @@ function pause(){
     box('pause','定位球练习','<p>练习不限时，不计入战绩。</p>',[['继续练习',closeBox],['声音设置',soundSettings],['返回主菜单',home]])
     return
   }
-  const title=touring?titles[liveRound]:modes[mode]
+  const title=touring?titles[liveRound]:duo()?'同屏双人':'快速对战'
   const saveExit=()=>{checkpoint();hub()}
   const soundButton=['声音设置',soundSettings]
   const buttons=touring?[['继续比赛',closeBox],['积分榜',pauseStandings],['玩法',showInfo],soundButton,[storeOK?'保存并退出':'返回赛程',saveExit]]:
     [['继续比赛',closeBox],['玩法',showInfo],['重新开始',start],soundButton,['返回主菜单',home]]
   const read=readPattern(game.history,game.plan?.reading)
   const tactic=read?'对手正在'+read.label+' · 查看对位':'球员对位与球技'
-  box('pause','比赛暂停','<div class="pausePark">'+venueText(park)+'</div><p><em>'+title+'</em>　 '+game.score.join(' : ')+'</p><button id="pauseDuel">'+tactic+' ›</button>',buttons)
+  const level=duo()?'':'<button id="pauseDifficulty">难度 · '+levelName(aiLevel)+'</button>'
+  box('pause','比赛暂停','<div class="pausePark">'+venueText(park)+'</div><p><em>'+title+'</em>　 '+game.score.join(' : ')+'</p><div class="pauseLinks"><button id="pauseDuel">'+tactic+' ›</button>'+level+'</div>',buttons)
   $('pauseDuel').onclick=()=>openDuel(returnGuide)
+  if(!duo())$('pauseDifficulty').onclick=difficultyPanel
 }
 $('pause').onclick=()=>{sound('ui');pause()}
 function record(winner){

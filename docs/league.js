@@ -278,7 +278,7 @@ function scouting(cup){
     ${trainingNotes(cup)}
   </div>`
 }
-export function showHub(cup,mid,{play,leave,reset,tap,stored}){
+export function showHub(cup,mid,{play,leave,reset,tap,stored,level,chooseDifficulty}){
   const active=cup.status==='active'
   let tab=active?3:2
   let ko=!active?4:Math.max(0,Math.floor((cup.round-8)/2))
@@ -293,6 +293,7 @@ export function showHub(cup,mid,{play,leave,reset,tap,stored}){
     <div class="paper">
       <div class="details"></div>
       <footer class="hubFooter"><small>${stored?'已保存至本机':'无法存档，请勿关闭页面'}</small>
+        ${active&&chooseDifficulty?'<button id="cupDifficulty">难度 · '+level+'</button>':''}
         ${active?'<button id="resetCup">重新选队</button>':''}
       </footer>
     </div>
@@ -312,6 +313,7 @@ export function showHub(cup,mid,{play,leave,reset,tap,stored}){
   }
   draw()
   find('#kickoff').onclick=active?play:reset
+  if(active&&chooseDifficulty)find('#cupDifficulty').onclick=chooseDifficulty
   if(active)find('#resetCup').onclick=reset
 }
 

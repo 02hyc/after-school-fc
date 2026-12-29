@@ -70,12 +70,15 @@ function shotVector(kind, i, p, b) {
   return {vx, vy}
 }
 
-// CPU perception, movement speed, positional error, chances to jump and shoot.
+// Levels 0..2 keep their save IDs. Only the CPU uses these input and
+// finishing limits. A second keyboard player always has full control.
 const SKILL = [
-  {delay: .27, speed: .62, error: 63, jump: .28, shot: .48},
-  {delay: .196, speed: .75, error: 37, jump: .55, shot: .74},
-  {anticipate: true, delay: .091, speed: .97, error: 10, jump: .91, shot: .97}
+  {level:-1, delay:.53, speed:.44, error:96, jump:.10, shot:.23, power:.62, loft:0,   finish:0},
+  {level: 0, delay:.43, speed:.54, error:82, jump:.19, shot:.32, power:.68, loft:.06, finish:0},
+  {level: 1, delay:.265,speed:.70, error:55, jump:.42, shot:.54, power:.82, loft:.45, finish:.17},
+  {level: 2, delay:.091,speed:.97, error:10, jump:.91, shot:.97, power:1,   loft:1,   finish:1, anticipate:true}
 ]
+const cpuSkill = level => SKILL.find(s => s.level === level)
 
 // Defensive line when the other team controls the ball, preferred shooting
 // distances for low drives and lobs, and willingness to contest high balls.
@@ -88,10 +91,23 @@ const STYLES = {
   aerial:  {line: 623, space: 144, drive: .12, lob: .65, jump: .21}
 }
 
-function tactics(team, level) {
+function tactics(team, skill) {
+  const {level}=skill
   const style = STYLES[team.style] || STYLES.control
   const quality = rating(team.overall) * .6 + rating(team.defense) * .4
-  const reading = bound(.42 * quality + [.02, .37, .61][level], 0, 1)
+  // Keep club personalities, but a high rating must not override an easy
+  // preset. The top preset retains the full competitive behaviour.
+  if(level<2){
+    const edge=quality-.5
+    return {
+      style, reading:level<0 ? 0 : level===0 ? .12+.28*quality : .19+.42*quality,
+      speed:skill.speed+.12*edge, delay:skill.delay-.085*edge,
+      error:skill.error-24*edge,
+      shoot:skill.shot+.14*(rating(team.shot)-.5),
+      jump:bound(skill.jump+.12*(rating(team.air)-.5)+style.jump*.4,.06,.70)
+    }
+  }
+  const reading = bound(.42 * quality + .61, 0, 1)
   return {
     style, reading,
     speed: .70 + .30 * reading,
@@ -215,7 +231,7 @@ function matchState(s) {
 
 export class Match {
   constructor(difficulty = 1, traits = ['speed', 'jump'], allowDraw = false, teams = null) {
-    this.cpu = SKILL[difficulty] || SKILL[1]
+    this.cpu = cpuSkill(difficulty) || cpuSkill(1)
     this.traits = traits
     this.allowDraw = allowDraw
     this.scorer = null
@@ -236,10 +252,27 @@ export class Match {
   // Fixture profiles belong to the tournament/quick-game state. Reattach them
   // after restore without re-serving, changing the clock or resetting a swing.
   setTeams(teams = null, difficulty) {
-    if (difficulty !== undefined) this.cpu = SKILL[choice(difficulty, [0, 1, 2])]
+    if (difficulty !== undefined) this.cpu = cpuSkill(choice(difficulty, [-1,0,1,2]))
     this.attributes = teams ? teams.map(attributes) : null
-    this.plan = teams ? tactics(teams[1], SKILL.indexOf(this.cpu)) : null
+    this.opponent = teams?.[1]
+    this.plan = this.opponent ? tactics(this.opponent, this.cpu) : null
     this.players.forEach((p, i) => { p.attributes = this.attributes?.[i] })
+    return this
+  }
+
+  // Paused matches keep their ball, score, bonuses, training and clocks.
+  setDifficulty(level) {
+    const next=cpuSkill(choice(level,[-1,0,1,2]))
+    if(next===this.cpu)return this
+    this.cpu=next
+    this.plan=this.opponent?tactics(this.opponent,next):null
+    if(level<0)this.history=[]
+    if(!this.restart){
+      this.ai.shoot=this.ai.drive=this.ai.lob=false
+      this.ai.dir=0
+      this.ai.think=this.plan?.delay??next.delay
+      this.players[1].jumpBuffer=0
+    }
     return this
   }
 
@@ -261,7 +294,7 @@ export class Match {
   }
 
   snapshot() {
-    return {version: 2, difficulty: SKILL.indexOf(this.cpu), ...matchState(this)}
+    return {version: 2, difficulty: this.cpu.level, ...matchState(this)}
   }
 
   static restore(snapshot) {
@@ -282,7 +315,7 @@ export class Match {
         }))
       }
     }
-    const cpu = SKILL[choice(snapshot.difficulty, [0, 1, 2])]
+    const cpu = cpuSkill(choice(snapshot.difficulty, [-1,0,1,2]))
     const state = matchState(snapshot)
     // A resume is not a new serve. Do not replay the last frame's events or
     // trigger queued taps after the user has lifted their fingers.
@@ -482,18 +515,16 @@ export class Match {
       const draw = Math.random()
       if (this.plan) {
         const {style, reading} = this.plan
-        const lob = .22 + style.lob * .52 + .12 * reading
+        const lob = (.22 + style.lob * .52 + .12 * reading) * this.cpu.loft
         dir = draw < lob ? 1 : draw < lob + style.drive * .62 ? -1 : 0
-      } else dir = draw < .37 ? 1 : draw < .68 ? -1 : 0
+      } else dir = draw < .37*this.cpu.loft ? 1 : draw < .37*this.cpu.loft+.31 ? -1 : 0
       this.ai.think = .12
     }
     this.restart = null
     this.ai.think = this.plan ? this.plan.delay * random(.91, 1.31)
       : i ? .17 : this.cpu.anticipate ? .26 : random(.40, .73)
     this.move(i, dir, true)
-    // Only a human restart against the CPU contributes to its read. The CPU
-    // has already selected its set piece above, so preserve its chosen aim.
-    this.shot(i, i === 0 && inputs.length === 1)
+    this.shot(i, inputs.length === 1, true)
   }
 
   whistle() {
@@ -575,7 +606,7 @@ export class Match {
     const hopping = defender.y < FLOOR - 12 || defender.recovery > .12
     ai.drive = hopping ? Math.random() < cpu.shot : Math.random() < .16
     ai.lob = !ai.drive && b.x - defender.x > 156 && b.x > 270 &&
-      defender.y > FLOOR - 25 && Math.random() < (.27 + cpu.shot * .24)
+      defender.y > FLOOR - 25 && Math.random() < cpu.loft * (.27 + cpu.shot * .24)
     const intercept = cpu.anticipate
       ? gap < 174 && gap > -20 && b.y > 115 && b.y < 309 && b.vx > 5 && b.vy < 405
       : Math.abs(futureX - p.x) < 110 && high && futureY > 95
@@ -645,7 +676,7 @@ export class Match {
     const above = rival.y < FLOOR - 25
     const inBox = rival.x < 192 && b.x > 212 && b.x < 490
     const open = space > (inBox ? 68 : 136) && b.x > 210 && b.x < 711
-    ai.lob = open && !above && Math.random() < (inBox ? .72 + .24 * reading : style.lob + .22 * reading)
+    ai.lob = open && !above && Math.random() < this.cpu.loft * (inBox ? .72 + .24 * reading : style.lob + .22 * reading)
     ai.drive = !ai.lob && Math.random() < (above ? plan.shoot : style.drive)
 
     if (p.y !== FLOOR || p.recovery || ai.jumpWait > 0) return
@@ -770,7 +801,7 @@ export class Match {
     if (a.vx > b.vx) a.vx = b.vx = (a.vx + b.vx) * .5 + shove
   }
 
-  shot(i, single = false) {
+  shot(i, single = false, restart = false) {
     const p = this.players[i], b = this.ball, dir = side(i)
     if (p.struck || p.swing < .022 || p.power?.type === 'freeze') return false
     const ahead = (b.x - p.x) * dir, up = p.y - b.y
@@ -781,12 +812,14 @@ export class Match {
     const air = p.y < FLOOR - 6 || p.vy < -80
     // Against a keeper planted behind the line, aim in the gap below the bar.
     const keeper = this.players[1 - i]
-    const chip = i === 1 && single && keeper.x < MOUTH + 8 && keeper.y === FLOOR &&
-      b.x > 222 && b.x < 650 && Math.random() < Math.max(.70, this.cpu.shot)
-    const dip = single && i === 1 && this.plan && keeper.x < 194 && keeper.x > MOUTH &&
-      b.x > 362 && b.x < 780 && Math.random() < (this.ai.jumpRead > 0 ? .56 + .30 * this.plan.reading : .16)
+    const cpu = single && i === 1
+    const aimCorner = cpu && !restart && this.cpu.finish
+    const chip = aimCorner && keeper.x < MOUTH + 8 && keeper.y === FLOOR &&
+      b.x > 222 && b.x < 650 && Math.random() < this.cpu.finish * Math.max(.70, this.cpu.shot)
+    const dip = aimCorner && this.plan && keeper.x < 194 && keeper.x > MOUTH &&
+      b.x > 362 && b.x < 780 && Math.random() < this.cpu.finish * (this.ai.jumpRead > 0 ? .56 + .30 * this.plan.reading : .16)
     const kind = air ? 'volley' : chip || dip ? 'normal' : i === 1 && this.ai.drive ? 'drive' :
-      i === 1 && this.ai.lob ? 'lob' : i === 1 && single && this.plan ? 'normal'
+      i === 1 && this.ai.lob ? 'lob' : cpu && !restart && this.plan ? 'normal'
       : aim > 0 ? 'drive' : aim < 0 ? 'lob' : 'normal'
     const v = shotVector(kind, i, p, b)
     if (dip && !air) {
@@ -800,6 +833,10 @@ export class Match {
       v.vy = (325 - b.y) / t - G * (t + STEP) / 2
     }
     const actual = specialShot(this, i, kind, v)
+    if(cpu && this.cpu.power<1){
+      v.vx*=this.cpu.power
+      if(v.vy<0)v.vy*=Math.sqrt(this.cpu.power)
+    }
     this.deflected(1-i)
     this.formState.bounce = 0
     b.vx = v.vx
@@ -808,7 +845,7 @@ export class Match {
     p.struck = true
     p.immunity = .10
     this.lastTouch = i
-    if (i === 0 && single && this.plan) this.history = observeShot(this.history, actual)
+    if (i === 0 && single && this.plan && this.cpu.level>=0) this.history = observeShot(this.history, actual)
     this.emit('kick', i, b, {kind:actual})
     return true
   }
