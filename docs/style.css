@@ -110,18 +110,6 @@ button.chunk:active,.chunk.held{transform:translateY(2px);filter:brightness(.84)
  #copy p+p{margin-top:.3em}
  #actions button{min-height:38px}
 }
-#brand{
-  position:absolute;top:5%;left:50%;transform:translateX(-50%);pointer-events:none;
-  width:min(48%,62vh);aspect-ratio:1472/480;overflow:hidden;
-  color:var(--ink);filter:drop-shadow(0 2px 2px #152e491e)
-}
-/* Show just the lettering and petals in the right-hand portion of the logo.
-   Follow the first brushstroke where it comes close to the portrait. */
-#brand span{
-  position:absolute;right:0;top:-30%;width:calc(100% * 2172 / 1472);
-  clip-path:polygon(32.5% 0,100% 0,100% 100%,34% 100%,34% 73%,32.5% 72%)
-}
-#brand img{display:block;width:100%;height:auto}
 .choice{--tone:#456994;z-index:1;position:absolute;transform:translateX(-50%);background:#fbf9eeed;color:var(--ink);border-radius:6px;box-shadow:0 2px 8px #1423311c;display:flex;flex-direction:column;height:clamp(46px,9.5vh,91px);width:min(18vw,27vh,248px);font-size:clamp(15px,min(2.8vh,2.2vw),29px)}
 .choice:before{content:"";height:58%;width:.18em;position:absolute;left:0;background:var(--tone)}
 .away{--tone:#bd6055}
