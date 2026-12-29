@@ -5,13 +5,13 @@ import {venue,groundOf,cupVenue,venueText} from './grounds.js'
 import {gameRect} from './viewport.js?v=landscape'
 import {clipMarkup,mountClip} from './clip.js'
 import {squads,names,badge,teamLabel as team,shortName} from './roster.js'
-import {titles,standings,aggregate,winner} from './cup.js'
+import {titles,standings,aggregate,winner,nextOpponent} from './cup.js'
 import {profiles} from './profiles.js'
 import {drawPlayer} from './sprites.js'
 import {talents} from './talents.js?v=items'
 import {awakeningText} from './rhythm.js?v=items'
 import {levelOf,titleOf,progressOf} from './career.js'
-import {trainingDue} from './training.js?v=impact'
+import {trainingDue,gamesPlayed} from './training.js?v=impact'
 import {pairing,statText,awakeText,sharedAwakening,trainingNotes} from './journal.js?v=items'
 
 export const cupIcon=`<svg class="champCup" viewBox="0 0 130 110" aria-hidden="true">
@@ -200,9 +200,10 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
 export function firstLeg(cup,r=cup.round){
   return r>=9&&r<=15&&r%2?cup.rounds[r-1].find(m=>m.a===cup.team).score:[0,0]
 }
-function table(cup){
-  const rows=standings(cup).map((s,i)=>`
-    <tr class="${s.team===cup.team?'mine':''} ${i<8?'through':i<24?'playoff':''}">
+function table(cup,sorted){
+  const opponent=nextOpponent(cup)
+  const rows=sorted.map((s,i)=>`
+    <tr class="${s.team===cup.team?'mine':s.team===opponent?'opponent':''} ${i<8?'through':i<24?'playoff':''}">
       <td><i>${i+1}</i>${team(s.team)}</td><td>${s.won}</td><td>${s.drawn}</td>
       <td>${s.lost}</td><td>${s.gd>0?'+':''}${s.gd}</td><td>${s.points}</td>
     </tr>`).join('')
@@ -210,6 +211,22 @@ function table(cup){
     <div class="tabBody ranks"><table>
     <thead><tr><th>球队</th><th>胜</th><th>平</th><th>负</th><th>净胜</th><th>积分</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`
+}
+// Start on a whole row beneath the sticky header. Show both teams when they
+// fit together, otherwise keep the player's row centred.
+function focusRanks(){
+  const list=find('.ranks'),rows=list.querySelector('tbody').rows
+  const mine=list.querySelector('.mine'),rival=list.querySelector('.opponent')||mine
+  const space=list.clientHeight-gameRect(list.querySelector('thead')).height
+  const first=rows[Math.min(mine.sectionRowIndex,rival.sectionRowIndex)]
+  const last=rows[Math.max(mine.sectionRowIndex,rival.sectionRowIndex)]
+  const span=gameRect(last).bottom-gameRect(first).top
+  const height=gameRect(mine).height
+  if(height<=0)return
+  const anchor=span<=space?first:mine
+  const before=Math.max(0,Math.floor((space-(span<=space?span:height))/(2*height)))
+  const start=rows[Math.max(0,anchor.sectionRowIndex-before)]
+  list.scrollTop=gameRect(start).top-gameRect(rows[0]).top
 }
 function fixtures(cup){
   const list=cup.rounds.map((round,r)=>{
@@ -243,14 +260,21 @@ function tree(cup,ko){
     </div>`
   }).join('')+'</div>'
 }
-function matchup(cup,mid,rank){
+function matchup(cup,mid,sorted){
   const r=cup.round,active=cup.status==='active'
   const m=cup.rounds[r].find(m=>m.a===cup.team)
-  const portrait=(id,side)=>`<div class="${side}">${player(cup.avatars[id])}<b class="${shortName(id).length>4?'long':''}">${team(id)}</b><small>${names[cup.avatars[id]]}</small></div>`
+  const rank=id=>sorted.findIndex(s=>s.team===id)+1
+  const portrait=(id,side)=>{
+    const position=rank(id)
+    const record=active&&r>0&&!mid?`<span class="rankLine">第 ${position} 名 · ${sorted[position-1].points} 分</span>`:''
+    return `<div class="${side}">${player(cup.avatars[id])}<b class="${shortName(id).length>4?'long':''}">${team(id)}</b><small>${names[cup.avatars[id]]}</small>${record}</div>`
+  }
   const score=mid?.match?.score||m.score
   const prev=firstLeg(cup)
   const home=r===16?'中立场':m.home===cup.team?'主场':'客场'
-  const msg=mid?.shootout?'点球大战':mid?.match?(mid.period?'加时 · ':'')+'剩余 '+Math.ceil(mid.match.time)+' 秒':r<8?r===0?'联赛首战':'联赛排名 第 '+rank+' 名':r%2===1?'首回合　'+scoreText(prev):r===16?'一场定胜负':'主客场两回合'
+  const position=rank(cup.team)
+  const leagueNote=r===0?'联赛首战':'暂列'+(position<=8?'直通区':position<=24?'附加赛区':'淘汰区')
+  const msg=mid?.shootout?'点球大战':mid?.match?(mid.period?'加时 · ':'')+'剩余 '+Math.ceil(mid.match.time)+' 秒':r<8?leagueNote:r%2===1?'首回合　'+scoreText(prev):r===16?'一场定胜负':'主客场两回合'
   const stage=active?(r<8?'欧冠联赛 · 第 '+(r+1)+'/8 轮':titles[r]):cup.status==='champion'?'欧冠冠军！':r<8?'联赛阶段出局':titles[r].split(' · ')[0]+'出局'
   return `<div class="matchup">
     <h2>${stage}</h2>
@@ -283,14 +307,18 @@ function scouting(cup){
 }
 export function showHub(cup,mid,{play,leave,reset,tap,stored,level,chooseDifficulty}){
   const active=cup.status==='active'
-  let tab=active?3:2
+  // Count played fixtures, not bracket slots. A top-eight finish skips two
+  // slots, but the review after matchday eight still shows the final table.
+  const played=gamesPlayed(cup)
+  const leagueReview=!mid&&played>0&&played<=8
+  let tab=leagueReview?0:active?3:2
   let ko=!active?4:Math.max(0,Math.floor((cup.round-8)/2))
-  const rank=standings(cup).findIndex(s=>s.team===cup.team)+1
+  const sorted=standings(cup)
   const heading=active?mid?'继续比赛':trainingDue(cup)?'选择训练':cup.round<8?'开始第 '+(cup.round+1)+' 轮':'开始比赛':'再战一届'
   mount(`<article class="book hub">
     <div class="cover">
       <header>${back}<span>欧冠之路<small> 26/27</small></span></header>
-      ${matchup(cup,mid,rank)}
+      ${matchup(cup,mid,sorted)}
       <button class="commit" id="kickoff">${heading}</button>
     </div>
     <div class="paper">
@@ -302,14 +330,19 @@ export function showHub(cup,mid,{play,leave,reset,tap,stored,level,chooseDifficu
     </div>
   </article>`,leave)
   coverPark(cupVenue(cup))
+  const pages=[
+    ()=>table(cup,sorted),()=>fixtures(cup),()=>tree(cup,ko),
+    ()=>matchReport(cupTeams(cup)),()=>scouting(cup)
+  ]
   const draw=()=>{
     const pageNames=['积分榜','<span>我的</span>赛程','淘汰赛','实力<span>对比</span>','<span>球员</span>对位']
     const order=active?[3,4,0,1,2]:[0,1,2]
     const navigation='<nav class="bookTabs">'+order.map(i=>'<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+pageNames[i]+'</button>').join('')+'</nav>'
-    const report=tab===3?matchReport(cupTeams(cup)):tab===4?scouting(cup):[table,fixtures,tree][tab](cup,ko)
-    find('.details').innerHTML=navigation+report
+    find('.hub').classList.toggle('reviewRanks',tab===0&&active&&cup.round>0&&!mid)
+    find('.details').innerHTML=navigation+pages[tab]()
     choose('[data-tab]',i=>{tap();tab=order[i];draw()})
     choose('[data-ko]',i=>{tap();ko=i;draw()})
+    if(tab===0)return focusRanks()
     const current=find('.tabBody .mine')
     const scroll=find('.tabBody')
     if(current&&scroll&&!find('.podium'))scroll.scrollTop=gameRect(current).top-gameRect(scroll).top-scroll.clientHeight*.42
@@ -324,7 +357,7 @@ export function showHub(cup,mid,{play,leave,reset,tap,stored,level,chooseDifficu
 // never simulates other games, changes saved points, or advances the bracket.
 export function showStandings(cup,mid,{resume,backToPause,tap}){
   const live=cup.round<8
-  const opponent=cup.rounds[cup.round].find(m=>m.a===cup.team).b
+  const preMatch=standings(cup)
   let provisional=live
   const preview={...cup,rounds:cup.rounds.map((round,r)=>r!==cup.round?round:round.map(m=>
     m.a===cup.team?{...m,score:[...mid.match.score]}:m))}
@@ -332,7 +365,7 @@ export function showStandings(cup,mid,{resume,backToPause,tap}){
   mount(`<article class="book hub pausedBook">
     <div class="cover">
       <header>${back}<span>比赛暂停</span></header>
-      ${matchup(cup,mid,0)}
+      ${matchup(cup,mid,preMatch)}
       <button class="commit" id="resumeMatch">继续比赛</button>
     </div>
     <div class="paper">
@@ -344,13 +377,11 @@ export function showStandings(cup,mid,{resume,backToPause,tap}){
   coverPark(cupVenue(cup))
   const show=()=>{
     const rows=provisional?preview:cup
-    const sorted=standings(rows),rank=sorted.findIndex(s=>s.team===cup.team)
-    find('.details').innerHTML=table(rows)
-    find('.ranks tbody').children[sorted.findIndex(s=>s.team===opponent)].classList.add('opponent')
+    const sorted=provisional?standings(rows):preMatch,rank=sorted.findIndex(s=>s.team===cup.team)
+    find('.details').innerHTML=table(rows,sorted)
     find('.matchup p').textContent=(provisional?'暂列第 ':live?'赛前第 ':'联赛第 ')+(rank+1)+' 名　·　'+sorted[rank].points+' 分'
     find('.projectionNote').textContent=provisional?'仅暂计本场比分，其余比赛按已结束场次计算。':live?'仅统计已完赛的轮次。':'淘汰赛不改变联赛积分。'
-    const scroll=find('.tabBody')
-    scroll.scrollTop=gameRect(find('.mine')).top-gameRect(scroll).top-scroll.clientHeight*.42
+    focusRanks()
     panel.querySelectorAll('[data-tab]').forEach((b,i)=>b.setAttribute('aria-pressed',String(provisional?i===0:i===1)))
   }
   choose('[data-tab]',i=>{provisional=i===0;tap();show()})

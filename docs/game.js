@@ -12,7 +12,7 @@ import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=la
 import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=items'
 import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js'
 import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=landscape'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=standings'
 import {showShootout} from './shootout.js'
 import {combo,pickup,effect,aim,breakIce} from './effects.js?v=items'
 import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=neutral'
