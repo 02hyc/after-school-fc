@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="./clip.css">
   <link rel="stylesheet" href="./mobile.css">
   <link rel="stylesheet" href="./mobile-cup.css">
+  <link rel="stylesheet" href="./friend-lobby.css">
   <link rel="stylesheet" href="./viewport.css">
   <link rel="apple-touch-icon" sizes="180x180" href="./touch.png?v=yukino">
   <link rel="icon" type="image/png" sizes="48x48" href="./favicon.png?v=yukino">
@@ -41,6 +42,7 @@
       <div class="homeOptions">
         <button id="records" class="icon" aria-label="查看战绩、球员生涯与纪念册"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16v-6m6 6V4m6 12v-4"/></svg></button>
         <button class="icon" id="groundButton" aria-label="选择球场与天气"></button>
+        <button class="icon" id="friends" aria-label="好友对战"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1m0-16q6 3 0 6m2 4q4 1 4 6"/></svg><span>好友对战</span></button>
       </div>
       <div class="homeDock">
         <button class="choice home" id="team0"></button><button class="choice away" id="team1"></button>
@@ -77,6 +79,7 @@
   <div id="load">球员入场中…</div>
   <section id="shootout" hidden aria-label="点球大战"></section>
   <section id="clubPanel" role="dialog" aria-modal="true" aria-label="欧冠之路" hidden></section>
+  <section id="friendRoom" role="dialog" aria-modal="true" aria-label="好友对战" hidden></section>
   <section id="grounds" role="dialog" aria-modal="true" aria-label="选择球场与天气" hidden></section>
   <div id="veil" hidden>
     <section id="box" class="chunk" role="dialog" aria-modal="true" aria-labelledby="heading">
@@ -86,6 +89,6 @@
     </section>
   </div>
 </main>
-<script type="module" src="./game.js?v=standings"></script>
+<script type="module" src="./game.js?v=friends"></script>
 </body>
 </html>

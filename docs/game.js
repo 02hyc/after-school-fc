@@ -7,12 +7,14 @@ import {talents,pickupRadius} from './talents.js?v=items'
 import {awakening,awakeningText} from './rhythm.js?v=items'
 import { drawPlayer,ready } from './sprites.js'
 import {coast,scenery,fetchScene} from './coast.js'
-import {localVenue,cupVenue,glyph,validSite,validWeather,venueText} from './grounds.js'
-import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=landscape'
+import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue,groundOf} from './grounds.js'
+import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=friends'
+import {makeLink,makePlayback,inviteCode} from './friend-link.js'
+import {makeLobby} from './friend-lobby.js'
 import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=items'
 import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js'
 import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=standings'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=friends'
 import {showShootout} from './shootout.js'
 import {combo,pickup,effect,aim,breakIce} from './effects.js?v=items'
 import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=neutral'
@@ -31,8 +33,8 @@ let teams=[2,7],people=[0,1],loaded=false
 let cup=null,mid=null,touring=false,period=0,liveTeams=[],liveRound=0,storeOK=true,lastSaved=0
 let site='home',climate='auto',park,fromQuick=null
 let album=readAlbum(),returnPanel=null,opponentRead=null
-let challenge=null
-const exhibition=()=>challenge?.venue??localVenue(people,site,climate)
+let challenge=null,online=null
+const exhibition=()=>online?.park??challenge?.venue??localVenue(people,site,climate)
 function exhibitionTeams(){
   // A manually selected ground is neutral. Exhibition and practice share the
   // same conditions without rolling form when either player opens the picker.
@@ -52,9 +54,9 @@ const aiLevels=aiOptions.map(([id])=>id)
 const modes=touchControls?aiLevels:[...aiLevels,3]
 // Keep the last CPU level independently of local two-player mode (ID 3).
 let aiLevel=0,mode=0,savedMix=null, stats={wins:0,games:0,goals:0,streak:0,best:0,cups:0}
-const lineup=()=>touring?liveTeams:teams
-const indexOf=side=>touring?cup.avatars[liveTeams[side]]:(challenge?.ids??people)[side]
-const duo=()=>!practice&&!touring&&mode===3
+const lineup=()=>online?.teams??(touring?liveTeams:teams)
+const indexOf=side=>online?.ids[side]??(touring?cup.avatars[liveTeams[side]]:(challenge?.ids??people)[side])
+const duo=()=>!online&&!practice&&!touring&&mode===3
 const clickTone=()=>sound('ui')
 const duoIds=(arr,max)=>Array.isArray(arr)&&arr.length===2&&arr[0]!==arr[1]&&arr.every(i=>Number.isInteger(i)&&i>=0&&i<max)
 function readState(){
@@ -305,7 +307,7 @@ function matchFrame(t,dt){
     if(!player||duo())aim(ctx,game,game.restartKind(read(player)),t)
   }
   shadow(b.x,445,12+7*b.y/445)
-  const landing=game.landingHint()??(duo()?game.landingHint(1):null)
+  const landing=game.landingHint(online?.side??0)??(duo()?game.landingHint(1):null)
   if(landing!=null){
     ctx.save();ctx.translate(landing,444)
     ctx.strokeStyle='#203d59';ctx.lineWidth=6
@@ -344,7 +346,7 @@ function matchFrame(t,dt){
       ctx.beginPath();ctx.arc(p.x,p.y-26,40,i?.87*PI:.02*PI,i?1.24*PI:.39*PI)
       ctx.strokeStyle='rgba(255,245,208,'+p.kick*.9+')';ctx.lineWidth=4;ctx.stroke()
     }
-    if(phase==='play'&&(!i||duo()))playerMark(p.x,p.y-119+2*sin(t*4),i)
+    if(phase==='play'&&(i===(online?.side??0)||duo()))playerMark(p.x,p.y-119+2*sin(t*4),i)
   }
   for(let i=0;!chargedTrail&&i<trail.length;i++){
     let part=trail[i]
@@ -444,6 +446,7 @@ function hud(){
     meter.classList.toggle('activeForm',form.seconds>0)
     meter.classList.toggle('spent',!form.seconds&&(form.used||practice))
     let info=i===0&&!touring&&!practice?'快速对战':''
+    if(online)info=i===online.side?(i?'我方 · 右':'我方 · 左'):(ping==null?'好友对战':ping+' ms')
     if(touring){
       if(i===0)info=period?'加时'+(period===1?'上':'下')+'半场':liveRound<8?'欧冠 · 第 '+(liveRound+1)+'/8 轮':titles[liveRound]
       else if(liveRound>=9&&liveRound<16&&liveRound%2){
@@ -462,7 +465,7 @@ function hud(){
       badge.style.setProperty('--remaining',min(1,perk.life/total))
     }
     const freeze=perk?.type==='freeze'
-    if(i===0){
+    if(i===(online?.side??0)){
       for(const btn of padButtons){
         const resting=btn.dataset.bind.endsWith('jump')&&game.players[i].recovery>0
         btn.classList.toggle('frozen',freeze)
@@ -514,7 +517,7 @@ function event(e){
     case 'kick':
       burst(e.x,e.y,12)
       if(e.kind&&practice&&!game.events.some(a=>a.type==='skill'))pop(e.player,combo[e.kind],'#244665')
-      if(!e.player&&!duo()&&!practice){
+      if(!online&&!e.player&&!duo()&&!practice){
         const read=readPattern(game.history,game.plan?.reading)
         if(read&&opponentRead!==read.kind)pop(1,read.label,'#894b43',1300)
         opponentRead=read?.kind
@@ -536,6 +539,15 @@ function event(e){
 function advance(dt){
   tickFeedback(dt)
   if(announcement>0&&(announcement-=dt)<=0)setCall()
+  if(online){
+    if(!remaining&&game.phase!=='end'){
+      online.playback.input(read(0))
+      online.playback.draw(performance.now())
+      trackBall()
+    }
+    taps.clear()
+    return
+  }
   if(remaining>0){
     const prev=Math.ceil(remaining/.58)
     remaining=max(0,remaining-dt)
@@ -555,13 +567,16 @@ function advance(dt){
   for(const e of events)event(e)
   if(game.phase==='end'||dialog)return
   if(touring&&(performance.now()-lastSaved>1000||events.some(e=>e.type==='goal'||e.type==='serve')))checkpoint()
+  trackBall()
+  hud()
+}
+function trackBall(){
   const b=game.ball
   if(trailOwner!==game.lastTouch){trailOwner=game.lastTouch;trail=[]}
   const glowing=trailOwner!==null&&game.rhythm[trailOwner].seconds>0
   if(abs(b.vx)>(glowing?180:590)&&game.phase==='play'){
     trail.push({x:b.x,y:b.y});if(trail.length>(glowing?8:5))trail.shift()
   }else trail.shift()
-  hud()
 }
 function loop(now){
   const dt=min(.05,max(0,(now-lastFrame)/1000))
@@ -615,6 +630,7 @@ function read(side){
 }
 function light(){
   for(const btn of padButtons)btn.classList.toggle('held',pressed(btn.dataset.bind))
+  if(online&&game&&!dialog&&!remaining&&game.phase!=='end')online.playback.input(read(0))
 }
 const thumbs=new Map()
 function release(){held.clear();keys.clear();taps.clear();thumbs.clear();light()}
@@ -669,6 +685,9 @@ window.addEventListener('keydown',e=>{
   unlock()
   if(dialog){
     if(e.code==='Escape'&&!e.repeat){e.preventDefault();if(dialog==='grounds')returnPicker()
+      else if(dialog==='friends')leaveFriend()
+      else if(dialog==='friendPause')link.send({t:'resume'})
+      else if(dialog==='end'&&online)returnToRoom()
       else if(dialog==='club')$('clubPanel').querySelector('.return')?.click()
       else if(dialog==='end')touring?hub():home()
       else if(dialog==='reset')hub()
@@ -761,7 +780,7 @@ function box(type,heading,html,buttons){
   $('box').classList.toggle('cupPause',type==='pause'&&touring)
   $('box').dataset.view=type
   $('heading').textContent=heading;$('copy').innerHTML=html;$('actions').innerHTML=''
-  if(type==='end'&&!duo()&&aiLevel>-1&&game.score[1]-game.score[0]>=4){
+  if(type==='end'&&!online&&!duo()&&aiLevel>-1&&game.score[1]-game.score[0]>=4){
     // A lopsided result offers a shortcut, never a forced handicap.
     const easier=aiLevel<=1&&game.score[1]-game.score[0]>=8?-1:aiLevels[aiLevels.indexOf(aiLevel)-1]
     const button=document.createElement('button')
@@ -787,7 +806,7 @@ function box(type,heading,html,buttons){
   $('box').scrollTop=0
   $('copy').scrollTop=0
   paintPortraits($('copy'))
-  if(type!=='end'&&type!=='training')$('actions').firstChild.focus({preventScroll:true})
+  if(type!=='end'&&type!=='training'&&type!=='friendPause')$('actions').firstChild.focus({preventScroll:true})
 }
 function closeBox(){
   stopDemo?.();stopDemo=null
@@ -990,6 +1009,139 @@ function trainingRoom(){
     confirm.disabled=false
   })
 }
+// Online friendlies have a separate lineup and lifecycle. They never overwrite
+// a saved cup, record single-player wins or grant career rewards.
+let room=null,ping=null,editing=false
+const link=makeLink(friendPacket,friendLost)
+const lobby=makeLobby({
+  create:()=>connectFriend('create'),
+  join:code=>connectFriend('join',code),
+  leave:leaveFriend,
+  ready:ready=>{clickTone();link.send({t:'ready',ready})},
+  edit:editFriend,
+  copyCode:()=>shareRoom(false),
+  copyLink:()=>shareRoom(true)
+})
+function lobbyMode(){
+  online=null;editing=false
+  home();panelMode();dialog='friends'
+}
+function openFriends(){
+  if(!loaded)return
+  lobbyMode()
+  lobby.open(inviteCode())
+}
+function connectFriend(t,code){
+  unlock();clickTone()
+  const seat=t==='create'?0:1
+  lobby.busy(code?'正在加入房间…':'正在创建房间…')
+  ping=null
+  link.connect({t,code,team:teams[seat],person:people[seat]})
+}
+function clearInvite(){
+  if(inviteCode())history.replaceState(history.state,'',location.pathname+location.search)
+}
+function leaveFriend(){
+  link.close();room=null;online=null;editing=false
+  lobby.hide();clearInvite();home()
+}
+function friendLost(message){
+  link.close();room=null
+  clearInvite()
+  if(online&&dialog==='end'){
+    // The other player may leave before we have read the final score.
+    $('actions').firstElementChild.remove()
+    $('actions').lastElementChild.classList.add('gold')
+    $('actions').lastElementChild.textContent='返回主菜单'
+    $('copy').querySelector('p').textContent+=' · 房间已关闭'
+    return
+  }
+  lobbyMode();lobby.error(message)
+}
+function showFriendRoom(message){
+  if(!room||editing)return
+  lobby.waiting({...room,ping,message})
+}
+async function shareRoom(asLink){
+  if(!room)return
+  const code=room.code
+  const text=asLink?location.origin+location.pathname+'#room='+code:code
+  try{
+    await navigator.clipboard.writeText(text)
+    if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')
+  }catch{
+    if(room?.code===code&&dialog==='friends'&&!online)window.prompt(asLink?'复制邀请链接':'复制房间码',text)
+  }
+}
+function editFriend(){
+  const {side,players}=room
+  if(players[side].ready)return
+  editing=true
+  lobby.hide();panelMode()
+  function back(){
+    editing=false
+    closeBox();dialog='friends';$('safe').inert=true;playGround(park.key)
+    showFriendRoom()
+  }
+  showPicker({side,teamId:players[side].team,personId:players[side].person,isCup:false,
+    tap:clickTone,cancel:back,accept:(team,person)=>{link.send({t:'edit',team,person});back()}})
+}
+function returnToRoom(){
+  if(!online)return
+  if(!room)return leaveFriend()
+  lobbyMode();lobby.busy('正在返回房间…');link.send({t:'lobby'})
+}
+function friendPacket(msg){
+  switch(msg.t){
+    case 'pong':
+      ping=Math.round(performance.now()-msg.n)
+      lobby.latency(ping)
+      break
+    case 'room':
+      room=msg
+      clearInvite()
+      fetchScene(venue(groundOf(room.players[0].person)))
+      showFriendRoom()
+      break
+    case 'start':
+      lobby.hide();closeBox()
+      online={side:room.side,teams:msg.players.map(p=>p.team),ids:msg.players.map(p=>p.person),
+        park:venue(msg.key,msg.climate),playback:makePlayback(msg,room.side,link.send),count:0}
+      sound('ready')
+      break
+    case 'frame':
+      if(!online)return
+      const first=!game
+      game=online.playback.sync(msg,ping)
+      if(first)displayMatch()
+      remaining=msg.wait/1000
+      const count=Math.ceil(remaining)
+      if(online.count!==count){
+        online.count=count
+        if(count)setCall(count,true)
+        else{setCall('开球！',false,.43);sound('start')}
+      }
+      if(msg.paused){
+        if(dialog!=='friendPause'){
+          pauseMusic(true)
+          box('friendPause','双方已暂停','<p>好友对战　'+game.score.join(' : ')+'</p>',
+            [['继续比赛',()=>link.send({t:'resume'}),true],['退出房间',leaveFriend,true]])
+        }
+        return
+      }
+      if(dialog==='friendPause')closeBox()
+      for(const e of msg.events)event(e)
+      if(game.phase==='end'&&dialog!=='end')finish(game.score[0]>game.score[1]?0:1)
+      hud()
+      break
+  }
+}
+$('friends').onclick=()=>{clickTone();openFriends()}
+window.addEventListener('hashchange',()=>{
+  if(loaded&&!room&&!game&&!dialog&&inviteCode())openFriends()
+})
+window.addEventListener('pagehide',()=>{if(room||online||dialog==='friends')leaveFriend()})
+
 function home(){
   challenge=null
   closeBox();game=null;touring=false;practice=false;period=0;liveTeams=[]
@@ -1017,6 +1169,15 @@ function kickoff(champions=false){
   period=touring&&mid?mid.period:0
   game=touring&&mid?prepareMatch(Match.restore(mid.match).setTeams(cupTeams(cup,liveRound)).setDifficulty(aiLevel)):newGame()
   opponentRead=readPattern(game.history,game.plan?.reading)?.kind
+  displayMatch()
+  if(touring&&mid?.shootout){
+    setCall();pitch(ctx,0);matchFrame(0,0)
+    return penalties()
+  }
+  sound('ready')
+  checkpoint()
+}
+function displayMatch(){
   $('match').hidden=false;$('menu').hidden=true;$('tools').hidden=true
   for(let i=0;i<2;i++){
     const el=$(i?'red':'blue')
@@ -1027,12 +1188,6 @@ function kickoff(champions=false){
   for(const {panel} of awakenings)panel.hidden=true
   tech.forEach(el=>el.classList.remove('belowForm'))
   remaining=1.74;fx=[];trail=[];trailOwner=null;hud();setCall(3,true);resize()
-  if(touring&&mid?.shootout){
-    setCall();pitch(ctx,0);matchFrame(0,0)
-    return penalties()
-  }
-  sound('ready')
-  checkpoint()
 }
 $('start').onclick=()=>quickSetup()
 function pauseStandings(){
@@ -1043,6 +1198,7 @@ function pauseStandings(){
 }
 function pause(){
   if(!game||dialog||game.phase==='end')return
+  if(online){link.send({t:'pause'});return}
   checkpoint()
   pauseMusic(true)
   if(practice){
@@ -1068,6 +1224,14 @@ function record(winner){
   else stats.streak=0
 }
 function finish(winner){
+  if(online){
+    setCall();hud()
+    const result=winner===online.side?'你赢了！':'惜败'
+    const note=online.side?'你是右方':'你是左方'
+    box('end',result,'<strong>'+game.score.join(' : ')+'</strong><p>好友对战 · '+note+'</p>',
+      [['返回房间',returnToRoom,true],['退出房间',leaveFriend,true]])
+    return
+  }
   if(touring){
     const total=totals()
     const decisive=liveRound===16||(liveRound>=9&&liveRound%2)
@@ -1171,6 +1335,7 @@ setupViewport(()=>{
 Promise.all([ready,scenery,fetchScene(exhibition())]).then(()=>{
   loaded=true;$('field').classList.remove('wait');$('load').hidden=true
   resize();requestAnimationFrame(loop)
+  if(inviteCode())openFriends()
 }).catch(()=>{
   $('load').textContent='素材加载失败，点此重试'
   $('load').onclick=()=>location.reload()

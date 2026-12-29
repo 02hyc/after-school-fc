@@ -1,0 +1,11 @@
+{
+  "name": "after-school-fc-friends",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node --test test.mjs"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "8.23.1" }
+}
