@@ -2,7 +2,7 @@ import {playGround} from './sound.js?v=items'
 import {ratings,cupTeams} from './strength.js'
 import {clubCard,numberBadge,playerTrait,matchReport} from './report.js'
 import {venue,groundOf,cupVenue,venueText} from './grounds.js'
-import {gameRect} from './viewport.js?v=film1'
+import {gameRect} from './viewport.js?v=landscape'
 import {clipMarkup,mountClip} from './clip.js'
 import {squads,names,badge,teamLabel as team,shortName} from './roster.js'
 import {titles,standings,aggregate,winner} from './cup.js'
@@ -29,6 +29,8 @@ const panel=document.getElementById('clubPanel')
 const find=query=>panel.querySelector(query)
 const scoreText=score=>score?score.join(' – '):'VS'
 const player=id=>'<canvas class="portrait" width="260" height="280" data-avatar="'+id+'" aria-label="'+names[id]+'"></canvas>'
+// Tiny tiles show the given name. The preview and accessible label keep the full name.
+const tileName=name=>name.replace(/^(雪之下|冬马|小木曾|牧濑|冈部|椎名|凉宫|长门|散华|御剑|鉴|四季|宫水|比企谷)/,'<span class="surname">$1</span>')
 const back='<button class="return" type="button"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>返回</button>'
 const tabs=(labels,active)=>'<nav class="bookTabs">'+labels.map((t,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===active)+'">'+t+'</button>').join('')+'</nav>'
 const renderPlayers=()=>{
@@ -130,7 +132,7 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
     const step=tab?'选择球员':isCup?'选择俱乐部':'选择球队'
     const start=pot*9
     const grid=tab?
-      names.map((n,i)=>'<button data-person="'+i+'" aria-pressed="'+(i===personId)+'">'+player(i)+'<span>'+n+'</span></button>').join(''):
+      names.map((n,i)=>'<button data-person="'+i+'" aria-label="'+n+'" aria-pressed="'+(i===personId)+'">'+player(i)+'<span>'+tileName(n)+'</span></button>').join(''):
       squads.slice(start,pot===4?undefined:start+9).map((s,i)=>{
         const id=start+i
         return '<button data-country="'+id+'" aria-label="'+s[1]+'，综合 '+ratings[id].overall+'" aria-pressed="'+(id===teamId)+'">'+numberBadge(id)+badge(id)+'<b>'+shortName(id)+'</b></button>'
@@ -244,16 +246,17 @@ function tree(cup,ko){
 function matchup(cup,mid,rank){
   const r=cup.round,active=cup.status==='active'
   const m=cup.rounds[r].find(m=>m.a===cup.team)
-  const portrait=(id,side)=>`<div class="${side}">${player(cup.avatars[id])}<b>${team(id)}</b><small>${names[cup.avatars[id]]}</small></div>`
+  const portrait=(id,side)=>`<div class="${side}">${player(cup.avatars[id])}<b class="${shortName(id).length>4?'long':''}">${team(id)}</b><small>${names[cup.avatars[id]]}</small></div>`
+  const score=mid?.match?.score||m.score
   const prev=firstLeg(cup)
   const home=r===16?'中立场':m.home===cup.team?'主场':'客场'
-  const msg=mid?.shootout?'点球大战':mid?.match?(mid.period?'加时 · ':'')+'剩余 '+Math.ceil(mid.match.time)+' 秒':r<8?r===0?'联赛首战':'联赛排名　第 '+rank+' 名':r%2===1?'首回合　'+scoreText(prev):r===16?'一场定胜负':'主客场两回合'
+  const msg=mid?.shootout?'点球大战':mid?.match?(mid.period?'加时 · ':'')+'剩余 '+Math.ceil(mid.match.time)+' 秒':r<8?r===0?'联赛首战':'联赛排名 第 '+rank+' 名':r%2===1?'首回合　'+scoreText(prev):r===16?'一场定胜负':'主客场两回合'
   const stage=active?(r<8?'欧冠联赛 · 第 '+(r+1)+'/8 轮':titles[r]):cup.status==='champion'?'欧冠冠军！':r<8?'联赛阶段出局':titles[r].split(' · ')[0]+'出局'
   return `<div class="matchup">
     <h2>${stage}</h2>
-    <div class="duel">${portrait(cup.team,'self')}<div class="vs">${scoreText(mid?.match?.score||m.score)}</div>${portrait(m.b,'rival')}</div>
+    <div class="duel${score?' scored':''}">${portrait(cup.team,'self')}<div class="vs">${scoreText(score)}</div>${portrait(m.b,'rival')}</div>
     <div class="parkMeta">${venueText(cupVenue(cup))}</div>
-    <p>${active?home+'　·　'+msg:'本届冠军　'+team(cup.champion)}</p>
+    <p>${active?home+' · '+msg:'本届冠军　'+team(cup.champion)}</p>
     </div>`
 }
 function scouting(cup){
@@ -286,7 +289,7 @@ export function showHub(cup,mid,{play,leave,reset,tap,stored,level,chooseDifficu
   const heading=active?mid?'继续比赛':trainingDue(cup)?'选择训练':cup.round<8?'开始第 '+(cup.round+1)+' 轮':'开始比赛':'再战一届'
   mount(`<article class="book hub">
     <div class="cover">
-      <header>${back}<span>欧冠之路 26/27</span></header>
+      <header>${back}<span>欧冠之路<small> 26/27</small></span></header>
       ${matchup(cup,mid,rank)}
       <button class="commit" id="kickoff">${heading}</button>
     </div>
@@ -300,7 +303,7 @@ export function showHub(cup,mid,{play,leave,reset,tap,stored,level,chooseDifficu
   </article>`,leave)
   coverPark(cupVenue(cup))
   const draw=()=>{
-    const pageNames=['积分榜','我的赛程','淘汰赛','实力对比','球员对位']
+    const pageNames=['积分榜','<span>我的</span>赛程','淘汰赛','实力<span>对比</span>','<span>球员</span>对位']
     const order=active?[3,4,0,1,2]:[0,1,2]
     const navigation='<nav class="bookTabs">'+order.map(i=>'<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+pageNames[i]+'</button>').join('')+'</nav>'
     const report=tab===3?matchReport(cupTeams(cup)):tab===4?scouting(cup):[table,fixtures,tree][tab](cup,ko)

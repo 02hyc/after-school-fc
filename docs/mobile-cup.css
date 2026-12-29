@@ -1,0 +1,202 @@
+/* A match sheet sized to the playable area, including Safari's zoom and insets.
+   The fixture and the report each own their header, content and footer rows. */
+#field[data-compact] #clubPanel:has(.hub){
+  padding:var(--top) var(--right) var(--bottom) var(--left);
+}
+#field[data-compact] #clubPanel .hub{
+  container-type:size;
+  grid-template-columns:36% minmax(0,1fr);
+  border-radius:0;
+  --rule:1px solid #273f561c;
+  /* WebKit can apply page zoom twice to container-unit font sizes. */
+  --sheet-w:calc(min(1060px, var(--game-width) - var(--left) - var(--right)) / 100);
+  --sheet-h:calc((var(--game-height) - var(--top) - var(--bottom)) / 100);
+}
+#field[data-compact] .hub .cover{
+  padding:1.6cqh 1.65cqw 3cqh;
+  gap:2cqh;
+  background-image:linear-gradient(#faf7efed,#fbf8ef9c 23%,transparent 47%,#122839c9 72%,#10283dec),var(--park);
+}
+#field[data-compact] .hub header{
+  font-size:clamp(11px,calc(2.3 * var(--sheet-w)),14px);
+  color:#41556c;
+}
+#field[data-compact] .hub .return{
+  color:var(--ink);
+  height:clamp(26px,10cqh,42px);
+  padding:0 .55em 0 .22em;
+  border-radius:7px;
+  gap:.03em;
+  font-size:1.06em;
+}
+#field[data-compact] .hub .return svg{width:1.2em;height:1.2em}
+#field[data-compact] .hub .matchup{
+  gap:1.4cqh;
+  font-size:clamp(10px,min(calc(2.4 * var(--sheet-w)),calc(4.2 * var(--sheet-h))),14px);
+  line-height:1.25;
+}
+#field[data-compact] .hub .matchup h2{
+  font-family:inherit;font-weight:750;
+  font-size:clamp(13px,min(calc(3.1 * var(--sheet-w)),calc(5.5 * var(--sheet-h))),22px);
+  white-space:nowrap;
+}
+#field[data-compact] .hub .duel{
+  flex:1;min-height:0;
+  gap:1.35cqw;
+  margin:.5cqh 0;
+}
+#field[data-compact] .hub .duel>div:not(.vs){
+  flex:1;min-width:0;
+  gap:1cqh;
+}
+#field[data-compact] .hub .duel canvas{max-width:90%}
+#field[data-compact] .hub .duel .vs{
+  top:calc(50% - 1em);
+  font-size:clamp(13px,calc(3 * var(--sheet-w)),23px);
+}
+/* A resumed fixture may show a double-digit score between the players. */
+#field[data-compact] .hub .duel.scored .vs{
+  font:700 min(calc(2.76 * var(--sheet-w)),20px)/1.4 sans-serif;
+  word-spacing:-.13em;
+}
+#field[data-compact] .hub .scored .self canvas{align-self:flex-start;max-width:79%}
+#field[data-compact] .hub .scored .rival canvas{align-self:flex-end;max-width:79%}
+#field[data-compact] .hub .duel b{
+  width:100%;padding:.25em 0;
+  display:flex;align-items:center;justify-content:center;gap:.19em;
+  font-size:clamp(10px,calc(2.4 * var(--sheet-w)),15px);
+}
+#field[data-compact] .hub .duel b.long{font-size:min(calc(2.21 * var(--sheet-w)),15px)}
+#field[data-compact] .hub .duel .crest{width:1.42em;height:1.42em}
+#field[data-compact] .hub .duel small{display:none}
+#field[data-compact] .hub .matchup :is(.parkMeta,p){
+  font-size:inherit;margin:0;
+}
+#field[data-compact] .hub .matchup p{font-weight:500}
+#field[data-compact] .hub .commit{
+  height:clamp(29px,11.7cqh,52px);min-height:0;
+  font-size:clamp(13px,calc(4.4 * var(--sheet-h)),19px);
+  border-radius:8px;
+}
+#field[data-compact] .hub .paper{
+  gap:0;
+  padding:0 2.1cqw;
+  font-size:clamp(11px,calc(2.24 * var(--sheet-w)),15px);
+}
+#field[data-compact] .hub .details{gap:1.9cqh}
+#field[data-compact] .hub .bookTabs{
+  padding:0;gap:0;
+  border-bottom:var(--rule);
+  background:none;border-radius:0;
+}
+#field[data-compact] .hub .bookTabs button{
+  position:relative;
+  height:clamp(29px,12.8cqh,52px);
+  font-size:clamp(12px,calc(2.25 * var(--sheet-w)),16px);
+  padding:0;
+  font-weight:550;
+}
+#field[data-compact] .hub .bookTabs [aria-pressed=true]{
+  background:none;box-shadow:none;color:#1f5277;font-weight:750;
+}
+#field[data-compact] .hub .bookTabs [aria-pressed=true]::after{
+  content:"";position:absolute;bottom:-1px;
+  width:65%;height:2px;background:#305e80;
+}
+#field[data-compact] .hub .hubFooter{
+  height:clamp(30px,12cqh,48px);
+  border-top:var(--rule);
+  margin-top:1.9cqh;
+}
+#field[data-compact] #clubPanel .hubFooter small{
+  color:#63717c;font-size:.93em;line-height:1.18;
+}
+#field[data-compact] #clubPanel .hubFooter button{
+  height:100%;min-height:0;
+  font-size:1em;
+  padding:0 .45em;
+  background:none;
+}
+#field[data-compact] .hubFooter #cupDifficulty{margin-left:auto}
+#field[data-compact] .hubFooter #cupDifficulty::after{
+  content:"";width:.32em;height:.32em;margin:0 .26em .24em .6em;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);
+}
+#field[data-compact] .hub .report{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(min-content,1fr) auto;
+  align-items:center;
+  gap:1.45cqh;
+  padding:1.4cqh 0;
+}
+#field[data-compact] .hub .reportTop{gap:9.5cqw}
+#field[data-compact] .hub .reportTop>span{top:50%}
+#field[data-compact] .hub .clubPreview{
+  display:grid;
+  grid-template-columns:auto auto;
+  align-items:center;
+  justify-content:space-around;
+  row-gap:.45cqh;
+  column-gap:1.35cqw;
+}
+#field[data-compact] .hub .clubPreview strong{
+  grid-area:1/2/3/3;
+  font-size:clamp(21px,min(calc(5.6 * var(--sheet-w)),calc(10.4 * var(--sheet-h))),40px);
+  line-height:1.32;
+}
+#field[data-compact] .hub .clubPreview:last-child strong{grid-column:1}
+#field[data-compact] .hub .clubPreview b{
+  font-size:clamp(11px,min(calc(2.5 * var(--sheet-w)),calc(4.8 * var(--sheet-h))),17px);
+  gap:.24em;
+}
+#field[data-compact] .hub .clubPreview div{
+  font-size:.94em;font-weight:550;
+  color:#526374;
+}
+#field[data-compact] .hub .clubPreview small{display:none}
+#field[data-compact] .hub .meterStack{
+  height:100%;justify-content:space-evenly;gap:.45cqh;
+}
+#field[data-compact] .hub .meter{
+  line-height:1.22;font-size:clamp(11px,min(calc(2.3 * var(--sheet-w)),calc(4.75 * var(--sheet-h))),16px);
+}
+#field[data-compact] .hub .meter b{font-weight:700}
+#field[data-compact] .hub .meter i{height:.39em}
+#field[data-compact] .hub .meter span{color:#4d6071;font-weight:550}
+#field[data-compact] .hub .modifierGrid{gap:2.3cqw}
+#field[data-compact] .hub .factors{
+  background:#eaf0f2;border-radius:6px;
+  font-size:clamp(10px,min(calc(2.34 * var(--sheet-w)),calc(4.45 * var(--sheet-h))),14px);
+  font-weight:550;
+  padding:1.45cqh .4em;gap:.94cqh .12em;
+}
+#field[data-compact] .hub .factors:last-child{background:#f5ece6}
+#field[data-compact] .hub .factors span{white-space:nowrap}
+#field[data-compact] .pausedBook .paper{gap:2cqh;padding-block:1.8cqh}
+@container (max-width: 572px){
+  .hub .bookTabs button span{
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;
+  }
+  .hub header small,.hub .reportTop>span{display:none}
+  #field[data-compact] .hub .reportTop{gap:3cqw}
+  #field[data-compact] .hub .clubPreview{justify-content:space-evenly}
+}
+@container (min-height: 366px) and (min-width: 615px){
+  #field[data-compact] .hub .reportTop>span{top:31%}
+  #field[data-compact] .hub .clubPreview small{
+    display:block;
+    grid-column:1/3;
+    line-height:1.48;
+    padding-top:.22em;
+    font-size:.86em;
+  }
+}
+@container (max-height: 236px){
+  #field[data-compact] .hub .report{padding:0}
+  #field[data-compact] .hub .factors{padding:.7cqh .1em;gap:.45cqh}
+  #field[data-compact] .hub .cover{gap:1cqh}
+  #field[data-compact] .hub .matchup{gap:.8cqh}
+  #field[data-compact] .hub .details{gap:1cqh}
+  #field[data-compact] .hub .hubFooter{margin-top:1cqh}
+}

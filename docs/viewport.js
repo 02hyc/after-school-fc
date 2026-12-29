@@ -22,7 +22,7 @@ function logicalStyles() {
   for (const sheet of document.styleSheets) {
     if (!sheet.href) continue
     const url=new URL(sheet.href)
-    if (url.origin!==location.origin || !/\/(style|league|moves|shootout|grounds|strength|scouting|progress|difficulty|awakening|item-demo|item-hud|clip)\.css$/.test(url.pathname)) continue
+    if (url.origin!==location.origin || !/\/(style|league|moves|shootout|grounds|strength|scouting|progress|difficulty|awakening|item-demo|item-hud|clip|mobile|mobile-cup)\.css$/.test(url.pathname)) continue
     // A missing or redirected optional stylesheet can be opaque to CSSOM.
     let rules
     try { rules=sheet.cssRules } catch { continue }
@@ -86,6 +86,7 @@ export function setupViewport(onResize) {
     const rotate=mobile && height>width
     const w=rotate ? height : width, h=rotate ? width : height
     root.dataset.layout=rotate ? 'rotated' : 'native'
+    root.toggleAttribute('data-compact',w>h && h<=560)
     root.style.setProperty('--view-x',(viewport?.offsetLeft||0)+'px')
     root.style.setProperty('--view-y',(viewport?.offsetTop||0)+'px')
     root.style.setProperty('--game-width',w+'px')

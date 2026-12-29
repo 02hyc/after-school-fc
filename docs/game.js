@@ -8,11 +8,11 @@ import {awakening,awakeningText} from './rhythm.js?v=items'
 import { drawPlayer,ready } from './sprites.js'
 import {coast,scenery,fetchScene} from './coast.js'
 import {localVenue,cupVenue,glyph,validSite,validWeather,venueText} from './grounds.js'
-import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=film1'
+import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=landscape'
 import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=items'
-import {squads,names,abilities,teamLabel,shortName} from './roster.js'
+import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js'
 import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=film1'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=landscape'
 import {showShootout} from './shootout.js'
 import {combo,pickup,effect,aim,breakIce} from './effects.js?v=items'
 import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=neutral'
@@ -107,7 +107,7 @@ function checkpoint(){
 let game=null,dialog='',remaining=0,announcement=0,fx=[],trail=[],lastFrame=0
 let trailOwner=null,tryAwake=false
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
-let W,H,S,ox,oy,base,pitch,area,menuHeight,menuY,blobR,spread
+let W,H,S,ox,oy,base,pitch,area,menuHeight,menuY,menuMid,blobR,spread
 function updateSoundUI(){
   $('audio').classList.toggle('muted',silent())
   $('audio').setAttribute('aria-label',silent()?'声音设置，已静音':'声音设置')
@@ -197,7 +197,7 @@ function badges(){
   $('enterCup').setAttribute('aria-label',label)
   teams.forEach((id,i)=>{
     const btn=$('team'+i)
-    btn.innerHTML='<b>'+teamLabel(id)+'</b><small>'+names[people[i]]+'</small>'
+    btn.innerHTML='<b>'+badge(id)+'<span>'+shortName(id)+'</span></b><small>'+names[people[i]]+'</small>'
     btn.classList.toggle('long',shortName(id).length>4)
     btn.setAttribute('aria-label','更换'+(i?'客':'主')+'队，当前为'+squads[id][1]+'，'+names[people[i]])
     btn.onclick=()=>select(i)
@@ -224,20 +224,25 @@ function resize(){
   }
   area=gameRect($('safe'))
   const tall=H>=W
-  const pickTop=gameRect($('pick')).top
   if(!game){
-    const tag=$('team0').offsetHeight
-    const safeHeight=area.height
-    const compact=H>=W
-    const margin=min(16,safeHeight*.021)
-    menuY=compact?pickTop-tag-2.3*margin:min(area.top+safeHeight*.739,pickTop-safeHeight*.018)
-    const free=menuY-area.top
-    menuHeight=min(free*(compact?.53:.54),W*.443)
-    spread=compact?W*.246:min(W*.287,max(W*.24,menuHeight*.99))
-    const y=menuY-area.top+margin
-    for(let i=0;i<2;i++){
-      $('team'+i).style.top=y+'px'
-      $('team'+i).style.left=(W*.5-area.left+(i?spread:-spread))+'px'
+    const pickTop=gameRect($('pick')).top, margin=min(16,area.height*.021)
+    if($('field').hasAttribute('data-compact')){
+      // Align the canvas and its tap targets to the real columns, even when
+      // a notch leaves the safe area off-centre or Safari zooms the page.
+      const a=gameRect($('team0')), b=gameRect($('team1'))
+      menuMid=(a.left+a.width/2+b.left+b.width/2)/2
+      spread=menuMid-a.left-a.width/2
+      menuY=min(area.top+area.height*.73,pickTop-margin)
+      menuHeight=min(area.height*.37,spread*.92,(menuY-gameRect($('tools')).bottom)*.87)
+    }else{
+      menuMid=W/2
+      menuY=tall?pickTop-$('team0').offsetHeight-2.3*margin:min(area.top+area.height*.739,pickTop-area.height*.018)
+      menuHeight=min((menuY-area.top)*(tall?.53:.54),W*.443)
+      spread=tall?W*.246:min(W*.287,max(W*.24,menuHeight*.99))
+      for(let i=0;i<2;i++){
+        $('team'+i).style.top=menuY-area.top+margin+'px'
+        $('team'+i).style.left=(menuMid-area.left+(i?spread:-spread))+'px'
+      }
     }
     blobR=min(W*.046,menuHeight*.121)
     pitch=coast(W,H,menuY,park)
@@ -269,7 +274,7 @@ function shadow(x,y,r){
   ctx.restore()
 }
 function menuFrame(t){
-  const mid=W/2
+  const mid=menuMid
   for(let team=0;team<2;team++){
     const x=mid+(team?spread:-spread)
     shadow(x,menuY,menuHeight*.385)
@@ -667,7 +672,7 @@ window.addEventListener('keydown',e=>{
       else if(dialog==='club')$('clubPanel').querySelector('.return')?.click()
       else if(dialog==='end')touring?hub():home()
       else if(dialog==='reset')hub()
-      else if(dialog==='help'||dialog==='items')returnGuide()
+      else if(dialog==='guide'||dialog==='help'||dialog==='items')returnGuide()
       else if(dialog==='sound')returnSound()
       else if(dialog==='training')hub()
       else if(dialog==='quick'&&challenge)showAlbum()
@@ -751,7 +756,7 @@ function box(type,heading,html,buttons){
   release();dialog=type
   $('safe').inert=true
   $('box').classList.toggle('mixer',type==='sound')
-  $('box').classList.toggle('manual',type==='help')
+  $('box').classList.toggle('manual',type==='help'||type==='guide')
   $('box').classList.toggle('quick',type==='quick')
   $('box').classList.toggle('cupPause',type==='pause'&&touring)
   $('box').dataset.view=type
@@ -842,7 +847,7 @@ function pickSide(e){
   if(!loaded||dialog||game||e.target.closest('button'))return
   const {x,y}=gamePoint(e.clientX,e.clientY)
   if(y<menuY-menuHeight||y>menuY)return
-  if(abs(abs(x-W/2)-spread)<menuHeight*.43)select(x>W/2?1:0)
+  if(abs(abs(x-menuMid)-spread)<menuHeight*.43)select(x>menuMid?1:0)
 }
 function returnGuide(){closeBox();if(game)pause()}
 function openDuel(back){
@@ -862,11 +867,40 @@ function development(back){
 function keyGuide(two){
   return two?'左方 A D 移动，W 跳跃，F 射门<br>右方 ← → 移动，↑ 跳跃，↓ 射门':'← → 移动，↑ 跳跃，空格射门'
 }
+// The same buttons and keyboard actions serve wide screens and small fields.
+const guideIcons=[
+  'M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M9 10a3.5 3.5 0 1 1 0-7 3.5 3.5 0 1 1 0 7M16 4q5 3 0 6m2 4q4 1 3 6',
+  'M13 2 4 14h7l-1 8 10-13h-8z',
+  'm4 7 8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4m-8 4v10M8 5l8 4',
+  'M6 4h12v4q0 7-6 7T6 8Zm6 11v5m-4 1h8M6 6H2q0 6 5 6m11-6h4q0 6-5 6',
+  'M3 20h18M6 16v-6m6 6V4m6 12v-4',
+  'M20 12H4m7-7-7 7 7 7'
+]
 function showInfo(){
   sound('ui')
-  const first=duo()?'同屏双人各守一侧，朝对方球门的方向是前进。':'你守左门，往右进攻。点球员可换人。'
-  const note=touchControls?'左手按方向，右手点射门。长按可以连续出脚。':keyGuide(duo())
-  box('help','玩法','<p><em>'+first+'</em></p><p>'+note+'</p><div class="moveList"><b>前进＋射门</b><span>低平劲射，穿过脚下</span><b>后退＋射门</b><span>挑过头顶，落向门前</span><b>跳跃＋射门</b><span>空中接球，凌空抽射</span><b>单按射门</b><span>中等高度的弧线球</span></div><p class="note">丢球方发定位球，4 秒后自动开球。定位球练习中可切换常态与觉醒，比较球路。</p>',[...(game?[]:[['定位球练习',drill]]),['球员对位',()=>openDuel(showInfo)],['成长与觉醒',()=>development(showInfo)],['场上道具',itemGuide],['欧冠赛制',rules],['球队实力',strengthGuide],['返回',returnGuide]])
+  const first=duo()?'朝对方球门移动就是前进。':'守左门，向右进攻。'
+  const note=touchControls?'长按射门可连续出脚。':keyGuide(duo())
+  const shots=[
+    ['前进','低平劲射，穿过脚下','M4 17 Q20 13 44 16'],
+    ['后退','挑过头顶，落向门前','M4 17 Q22 -12 44 17'],
+    ['跳跃','空中接球，凌空抽射','M4 6 L44 16'],
+    ['单按','中等高度的弧线球','M4 17 Q20 1 44 10']
+  ].map(([move,description,path])=>
+    '<b>'+(move==='单按'?'<i>单按</i>　':'<kbd>'+move+'</kbd>＋')+'<kbd>射门</kbd></b>'+
+    '<svg aria-hidden="true" viewBox="0 0 48 22"><path d="M1 20H47" opacity=".22"/><path stroke-dasharray="2 3" d="'+path+'"/><circle cx="4" cy="'+(move==='跳跃'?6:17)+'" r="2.3"/></svg>'+
+    '<span>'+description+'</span>'
+  ).join('')
+  box('guide','射门技巧',
+    '<p class="instructions"><em>'+first+'</em> '+note+'</p><div class="moveList">'+shots+'</div>'+
+    '<p class="note">丢球方发定位球，4 秒后自动开球。<span>练习时可切换常态和觉醒。</span></p>',
+    [...(game?[]:[['定位球练习',drill]]),['球员对位',()=>openDuel(showInfo)],['成长与觉醒',()=>development(showInfo)],['场上道具',itemGuide],['欧冠赛制',rules],['球队实力',strengthGuide],['返回',returnGuide]])
+  const links=$('actions').querySelectorAll('button')
+  links.forEach((link,i)=>{
+    const index=i+guideIcons.length-links.length
+    link.classList.add(index<0?'practiceLink':index===guideIcons.length-1?'guideBack':'guideTopic')
+    const path=index<0?'M7 4 20 12 7 20Z':guideIcons[index]
+    link.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>')
+  })
 }
 function strengthGuide(){
   box('help','球队实力','<p><em>球队评分是四项能力的平均值，单项上限 99。球员被动、训练与觉醒另计，详见球员对位。</em></p><p>速度决定跑动和加速，射门影响球速与出脚间隔，弹跳影响起跳和头球，防守影响急停与落地恢复。</p><p>主队享受主场加成。碰到擅长的天气，客队也能加成。自选球场和欧冠决赛没有主场加成。</p><p>欧冠每场有状态起伏，基础实力落后至少 8 分的球队还可能爆发。状态在赛前确定，读档不会重抽。</p>',[['返回玩法',showInfo]])

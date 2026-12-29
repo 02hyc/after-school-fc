@@ -26,6 +26,8 @@
   <link rel="stylesheet" href="./item-demo.css?v=neutral">
   <link rel="stylesheet" href="./item-hud.css">
   <link rel="stylesheet" href="./clip.css">
+  <link rel="stylesheet" href="./mobile.css">
+  <link rel="stylesheet" href="./mobile-cup.css">
   <link rel="stylesheet" href="./viewport.css">
   <link rel="apple-touch-icon" sizes="180x180" href="./touch.png?v=yukino">
   <link rel="icon" type="image/png" sizes="48x48" href="./favicon.png?v=yukino">
@@ -36,13 +38,17 @@
   <canvas id="screen" aria-hidden="true"></canvas>
   <div id="safe">
     <section id="menu" aria-label="开始菜单">
-      <button id="records" class="icon" aria-label="查看战绩、球员生涯与纪念册"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16v-6m6 6V4m6 12v-4"/></svg></button>
-      <button class="icon" id="groundButton" aria-label="选择球场与天气"></button>
-      <button class="choice home" id="team0"></button><button class="choice away" id="team1"></button>
-      <div id="pick">
-      <button id="enterCup" class="icon chunk" aria-label="欧冠之路">
-        <svg viewBox="0 0 24 24"><path d="M6 4h12v4q0 7-6 7T6 8Zm6 11v5m-4 1h8M6 6H2q0 6 5 6m11-6h4q0 6-5 6"/></svg><span>欧冠之路</span></button>
-        <button class="switch" id="start">快速对战</button>
+      <div class="homeOptions">
+        <button id="records" class="icon" aria-label="查看战绩、球员生涯与纪念册"><svg viewBox="0 0 24 24"><path d="M4 20h16M6 16v-6m6 6V4m6 12v-4"/></svg></button>
+        <button class="icon" id="groundButton" aria-label="选择球场与天气"></button>
+      </div>
+      <div class="homeDock">
+        <button class="choice home" id="team0"></button><button class="choice away" id="team1"></button>
+        <div id="pick">
+          <button id="enterCup" class="icon chunk" aria-label="欧冠之路">
+            <svg viewBox="0 0 24 24"><path d="M6 4h12v4q0 7-6 7T6 8Zm6 11v5m-4 1h8M6 6H2q0 6 5 6m11-6h4q0 6-5 6"/></svg><span>欧冠之路</span></button>
+          <button class="switch" id="start">快速对战</button>
+        </div>
       </div>
     </section>
     <div id="tools">
@@ -80,6 +86,6 @@
     </section>
   </div>
 </main>
-<script type="module" src="./game.js?v=film1"></script>
+<script type="module" src="./game.js?v=landscape"></script>
 </body>
 </html>
