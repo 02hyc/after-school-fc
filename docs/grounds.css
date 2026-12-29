@@ -3,9 +3,8 @@
 #groundButton:after,.quickPark:after{content:"";width:.37em;height:.37em;border:solid currentColor;border-width:0 .125em .125em 0;transform:rotate(45deg);margin-left:.25em;margin-bottom:.23em}
 #field.wait #groundButton{visibility:hidden}
 #field.night #brand{color:#fffbeb;filter:drop-shadow(0 3px 5px #0a122c66)}
-/* The right-hand lettering uses the same alpha mask on dark pitches.
-   Leave the portrait and the two petals in their original colors. */
-#field.night #brand::after{
+/* Lighten the lettering on dark pitches, preserving the pink petals. */
+#field.night #brand span::after{
  content:"";position:absolute;inset:0;background:#fff9ec;
  -webkit-mask:url(./wordmark.webp) center/contain no-repeat;
  mask:url(./wordmark.webp) center/contain no-repeat;

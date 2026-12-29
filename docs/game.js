@@ -177,15 +177,15 @@ function resize(){
       $('team'+i).style.top=y+'px'
       $('team'+i).style.left=(W*.5-area.left+(i?spread:-spread))+'px'
     }
-    // Center the 3:1 title in the sky. On narrow screens it fits better
+    // Center the lettering in the sky. On narrow screens it fits better
     // below the two toolbar groups than in the gap between them.
     const logo=$('brand'),sky=free-menuHeight
     const left=gameRect($('groundButton')),right=gameRect($('tools'))
     const gap=max(8,margin)
     const middle=area.width-2*(max(left.right-area.left,area.right-right.left)+gap)
     const below=max(left.bottom,right.bottom)-area.top+gap
-    const across=min(middle,area.width*.56,sky*2.4)
-    const stacked=min(area.width*.8,(sky-below)*2.4)
+    const across=min(middle,area.width*.48,sky*1.9)
+    const stacked=min(area.width*.74,(sky-below)*2.1)
     const top=stacked>across&&(tall||middle<area.width*.42)?below:0
     logo.style.width=max(1,top?stacked:across)+'px'
     logo.style.top=(top+max(0,(sky-top-logo.offsetHeight)*.5))+'px'
