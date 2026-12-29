@@ -15,7 +15,8 @@
 .tourCaption{text-shadow:0 1px 5px #132036b3}
 .tourCaption h2{font:900 2.04em/1.3 "Songti SC",STSong,serif}
 .tourCaption p{font-size:.94em}
-.tourCaption b{display:flex;gap:.38em;align-items:center;margin-top:.7em;font-size:.9em;color:#ffebc6}
+.tourCaption b{display:flex;flex-wrap:wrap;gap:.38em;align-items:center;margin-top:.7em;font-size:.9em;color:#ffebc6}
+.tourCaption b span{white-space:nowrap}
 .tourCaption svg,.quickPark svg,.parkMeta svg,.pausePark svg{width:1.24em;height:1.24em;flex:none}
 .tourCaption small{font-size:.83em;letter-spacing:.09em}
 .tourPaper{padding:clamp(16px,3vh,30px);display:flex;flex-direction:column;gap:clamp(12px,2vh,22px);min-height:0}
@@ -24,7 +25,10 @@
 .hosts button{flex:1;min-height:2.4em;background:#e8eceb;border-radius:7px;font-size:.89em}
 .hosts [aria-pressed=true]{background:#dfebf5;color:#1d4767;box-shadow:inset 0 0 0 1.5px #42678a}
 .tourGrid{flex:1;min-height:0;display:grid;gap:clamp(6px,1.12vh,12px)}
-.parkList{grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr))}
+.parkList{grid-template:repeat(5,minmax(0,1fr))/repeat(3,minmax(0,1fr))}
+.parkList [data-park=academy]{grid-column:1/-1}
+.parkList [data-park=academy] img{object-position:50% 59%}
+.parkList [data-park=academy] span::after{content:"　咒术回战";font-weight:500;font-size:.92em;color:#ffe0a7}
 .tourGrid button{position:relative;border-radius:8px;overflow:hidden;isolation:isolate;min-width:0}
 .parkList button{background:#52667a;color:#fff;align-items:flex-end;justify-content:flex-start;padding:0 .6em .42em;text-shadow:0 1px 4px #101829;font-size:.84em}
 .parkList img,.parkList button:before{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:50% 52%;z-index:-2;pointer-events:none}
@@ -54,7 +58,7 @@
  .tourCover{padding:3.5vh 2vw}
  .tourCaption h2{font-size:1.65em}
  .tourPaper{padding:2.5vh 1.9vw;gap:1.75vh}
- .parkList{grid-template:repeat(3,minmax(0,1fr))/repeat(4,minmax(0,1fr))}
+ .parkList{grid-template:repeat(4,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:clamp(3px,1.25vh,8px)}
  .parkList button{font-size:clamp(12px,1.72vw,15px);padding:0 .38em .35em}
  .hosts button{min-height:max(27px,7.6vh);font-size:13px}
  .tourPaper footer small{font-size:12px;line-height:1.18}
@@ -112,6 +116,7 @@
  .tourPaper{gap:5px}
 }
 @media(max-height:310px) and (orientation:landscape){
+ .parkList button{padding-bottom:.12em;font-size:11px}
  .quickSide canvas{height:44px}
  .quickSide b{font-size:13px}
  .hub .matchup p{margin:0}
@@ -119,4 +124,14 @@
  #box.quick #copy>small{font-size:12px}
  #box.quick .quickSide small{font-size:12px}
  .hub .commit{min-height:29px}
+}
+@media (orientation:landscape) and (max-width:510px){
+ .tourCaption h2{font-size:clamp(17px,4.7vw,21px)}
+ .tourCaption b{font-size:11px;line-height:1.3;gap:.2em}
+ .parkList [data-park=rain]{font-size:10px;letter-spacing:-.03em;padding-inline:.18em}
+ .parkList [data-park=rain][aria-pressed=true]::after{font-size:9px}
+}
+@media (orientation:landscape) and (max-width:415px){
+ .parkList button{font-size:10px;padding-inline:.16em;letter-spacing:-.04em}
+ .parkList [data-park=rain]{font-size:9px}
 }

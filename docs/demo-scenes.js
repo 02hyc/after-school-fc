@@ -1,7 +1,7 @@
 // Short isolated practice situations. Both lanes start with identical club
 // ratings, score, ball and controls. No live match or saved career is touched.
-import {Match} from './match.js?v=film1'
-import {talents,kickReach,pickupRadius} from './talents.js?v=items'
+import {Match} from './match.js?v=squad22'
+import {talents,kickReach,pickupRadius} from './talents.js?v=squad22'
 import {awakening} from './rhythm.js?v=items'
 
 const neutral={pace:80,shot:80,air:80,defense:80,overall:80,style:'control'}
@@ -30,7 +30,11 @@ const tips=[
   '起跳上升时头球，直接向下砸。',
   '趁对手跳起时射门，从脚下穿过。',
   '向前跑足 0.35 秒再低射，踢完继续加速。',
-  '第一脚被挡后继续按射门，抢到反弹球。'
+  '第一脚被挡后继续按射门，抢到反弹球。',
+  '在己方半场迎球起脚，用「赫」将来球高速弹回。',
+  '前进时贴近球再射门，在出脚最初 0.06 秒命中。',
+  '对方触球后，前进低射截断球路，继续向前冲刺。',
+  '在己方半场单按射门，远射瞄准横梁下方。'
 ]
 
 function scene(id,awake,option){
@@ -58,12 +62,16 @@ function scene(id,awake,option){
     case 'hachiman':set({defender:415,jumping:!awake,seconds:.53});break
     case 'asuna':set({dir:1,wind:awake ? .20 : .46,seconds:.63,chase:true});break
     case 'kirito':set(awake?{mode:'reload',seconds:.45}:{dir:1,defender:139,mode:'second',seconds:.32});break
+    case 'gojo':set({vx:-275,offset:awake?92:54,metric:awake?'reach':null,seconds:.56});break
+    case 'yuji':set({dir:1,offset:awake?110:54,vx:awake?-330:0,seconds:.47,timing:true});break
+    case 'megumi':set({dir:1,chase:true,intercept:!awake,vx:awake?0:-190,metric:'advance',seconds:.64});break
+    case 'nobara':set({x:awake?540:190,defender:awake?360:580,seconds:awake ? .55 : .88,goal:true,metric:awake?'finish':null});break
   }
   return setup
 }
 
 function record(id,s,awake,bottom){
-  const m=new Match(1,['speed','strike'],true,[neutral,neutral]).setRoster([id,(id+1)%18],'clear')
+  const m=new Match(1,['speed','strike'],true,[neutral,neutral]).setRoster([id,(id+1)%talents.length],'clear')
   const [p,r]=m.players,b=m.ball
   // The ordinary reference uses the same avatar, without their unique skill.
   // When showing awakening, keep the normal talent in the reference lane.
@@ -71,12 +79,13 @@ function record(id,s,awake,bottom){
   const hot=bottom&&awake
   const frames=[],kicks=[]
   const focus=Math.round(s.wind*hz)
-  let special=-1, peak=0, reach=0, outcome='',cooldown=0
+  let special=-1, peak=0, reach=0, outcome='',cooldown=0,goalAt=0
   const steps=focus+Math.round(s.seconds*hz)
   p.x=s.x;r.x=s.defender?s.x+s.defender:910
   r.hero=undefined
   if(hot)Object.assign(m.rhythm[0],{used:true,seconds:awakening.duration})
   if(s.behind)m.score[1]=1
+  if(s.intercept)m.lastTouch=1
   if(s.running)p.vx=288
   if(s.head)Object.assign(p,{y:401,vy:s.descending?126:-228})
   if(s.aerial)Object.assign(p,{y:401,vy:-236})
@@ -130,6 +139,8 @@ function record(id,s,awake,bottom){
         if(kicks.length===1)cooldown=p.ready
       }
       if(e.type==='power')outcome=e.kind
+      if(s.goal&&e.type==='goal'){outcome='进球';goalAt=k+1}
+      if(s.goal&&e.type==='hit'&&e.player===1)outcome='被挡'
     }
     if(m.phase!=='play'){frames.push(still());break}
   }
@@ -139,7 +150,7 @@ function record(id,s,awake,bottom){
     frames[k].bx=frames[focus].bx
     frames[k].by=frames[focus].by
   }
-  return {frames,focus,kicks,special,peak:Math.round(peak),reach,outcome,radius,cooldown}
+  return {frames,focus,kicks,special,peak:Math.round(peak),reach,outcome,radius,cooldown,goalAt}
 }
 
 export function makeComparison(id,awake=false,option=0){

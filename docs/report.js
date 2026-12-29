@@ -1,7 +1,7 @@
 // The preview and simulation share the exact same numbers, including the cap.
-import {metrics,ratings,styles} from './strength.js'
-import {climates,glyph} from './grounds.js'
-import {teamLabel,squads,badge} from './roster.js'
+import {metrics,ratings,styles} from './strength.js?v=squad22'
+import {climates,glyph} from './grounds.js?v=squad22'
+import {teamLabel,squads,badge} from './roster.js?v=squad22'
 
 const labels=['速度','射门','弹跳','防守']
 const signed=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0'

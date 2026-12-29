@@ -26,6 +26,23 @@ function mote(c, symbol, x, y, scale, angle, color, light) {
     }
     stroke(c, color, 4)
     stroke(c, light, 1.8)
+  } else if (symbol === 'infinity') {
+    c.moveTo(0,0)
+    c.bezierCurveTo(-12,-16,-12,16,0,0)
+    c.bezierCurveTo(12,-16,12,16,0,0)
+    stroke(c,color,5)
+    stroke(c,light,2.4)
+  } else if (symbol === 'paw') {
+    c.moveTo(0,-1)
+    c.bezierCurveTo(-3,-1,-10,8,-4,7)
+    c.quadraticCurveTo(0,5,4,7)
+    c.bezierCurveTo(10,8,3,-1,0,-1)
+    for (const x of [-7,-2.5,2.5,7]) {
+      const y=abs(x)>4?-3:-7
+      c.moveTo(x+1.8,y); c.ellipse(x,y,1.8,2.4,0,0,TAU)
+    }
+    stroke(c,color,2.4)
+    c.fillStyle=light;c.fill()
   } else if (symbol === 'ring') {
     c.arc(0, 0, 5.5, 0, TAU)
     stroke(c, color, 4)
@@ -39,6 +56,12 @@ function mote(c, symbol, x, y, scale, angle, color, light) {
       c.quadraticCurveTo(-5, 2, 0, 3)
     } else if (symbol === 'blade') {
       c.moveTo(4, -10); c.lineTo(2, 2); c.lineTo(-5, 10); c.lineTo(-2, -2)
+    } else if (symbol === 'bolt') {
+      c.moveTo(0,-10);c.lineTo(6,-10);c.lineTo(1,-2)
+      c.lineTo(7,-2);c.lineTo(-5,11);c.lineTo(-2,2);c.lineTo(-7,2)
+    } else if (symbol === 'nail') {
+      c.moveTo(-6,-9);c.lineTo(6,-9);c.lineTo(6,-5);c.lineTo(2,-5)
+      c.lineTo(1.5,6);c.lineTo(0,11);c.lineTo(-1.5,6);c.lineTo(-2,-5);c.lineTo(-6,-5)
     } else {
       c.moveTo(0, -10); c.quadraticCurveTo(1, -1, 7, 0)
       c.quadraticCurveTo(1, 1, 0, 10); c.quadraticCurveTo(-1, 1, -7, 0)

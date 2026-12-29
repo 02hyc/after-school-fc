@@ -1,18 +1,18 @@
-import {playGround} from './sound.js?v=items'
-import {ratings,cupTeams} from './strength.js'
-import {clubCard,numberBadge,playerTrait,matchReport} from './report.js'
-import {venue,groundOf,cupVenue,venueText} from './grounds.js'
+import {playGround} from './sound.js?v=squad22'
+import {ratings,cupTeams} from './strength.js?v=squad22'
+import {clubCard,numberBadge,playerTrait,matchReport} from './report.js?v=squad22'
+import {venue,groundOf,cupVenue,venueText} from './grounds.js?v=squad22'
 import {gameRect} from './viewport.js?v=friends'
-import {clipMarkup,mountClip} from './clip.js'
-import {squads,names,badge,teamLabel as team,shortName} from './roster.js'
-import {titles,standings,aggregate,winner,nextOpponent} from './cup.js'
-import {profiles} from './profiles.js'
-import {drawPlayer} from './sprites.js'
-import {talents} from './talents.js?v=items'
+import {clipMarkup,mountClip} from './clip.js?v=squad22'
+import {squads,names,badge,teamLabel as team,shortName} from './roster.js?v=squad22'
+import {titles,standings,aggregate,winner,nextOpponent} from './cup.js?v=squad22'
+import {profiles} from './profiles.js?v=squad22'
+import {drawPlayer} from './sprites.js?v=squad22'
+import {talents} from './talents.js?v=squad22'
 import {awakeningText} from './rhythm.js?v=items'
-import {levelOf,titleOf,progressOf} from './career.js'
+import {levelOf,titleOf,progressOf} from './career.js?v=squad22'
 import {trainingDue,gamesPlayed} from './training.js?v=impact'
-import {pairing,statText,awakeText,sharedAwakening,trainingNotes} from './journal.js?v=items'
+import {pairing,statText,awakeText,sharedAwakening,trainingNotes,rosterIds,rosterPages,rosterTurn,bindRoster} from './journal.js?v=squad22'
 
 export const cupIcon=`<svg class="champCup" viewBox="0 0 130 110" aria-hidden="true">
   <g fill="none" stroke="#b67228" stroke-width="6" stroke-linecap="round">
@@ -30,7 +30,16 @@ const find=query=>panel.querySelector(query)
 const scoreText=score=>score?score.join(' – '):'VS'
 const player=id=>'<canvas class="portrait" width="260" height="280" data-avatar="'+id+'" aria-label="'+names[id]+'"></canvas>'
 // Tiny tiles show the given name. The preview and accessible label keep the full name.
-const tileName=name=>name.replace(/^(雪之下|冬马|小木曾|牧濑|冈部|椎名|凉宫|长门|散华|御剑|鉴|四季|宫水|比企谷)/,'<span class="surname">$1</span>')
+const tileName=name=>name.replace(/^(雪之下|冬马|小木曾|牧濑|冈部|椎名|凉宫|长门|散华|御剑|鉴|四季|宫水|比企谷|虎杖|钉崎)/,'<span class="surname">$1</span>')
+const workLabels=new Map(rosterIds.map(id=>[profiles[id].world,profiles[id].work]))
+function workFilter(work){
+  const options=[['','全部作品'],...workLabels].map(([key,label])=>
+    '<option value="'+key+'"'+(work===key?' selected':'')+'>'+label+'</option>').join('')
+  const label=workLabels.get(work)||'全部作品'
+  return `<label class="workFilter"><span>${label}</span>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>
+    <select aria-label="按作品筛选球员" data-work>${options}</select></label>`
+}
 const back='<button class="return" type="button"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>返回</button>'
 const tabs=(labels,active)=>'<nav class="bookTabs">'+labels.map((t,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===active)+'">'+t+'</button>').join('')+'</nav>'
 const renderPlayers=()=>{
@@ -85,7 +94,7 @@ function talentNotes(id){
   </div>`
 }
 export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
-  let tab=0, pot=Math.floor(teamId/9)
+  let tab=0, pot=Math.floor(teamId/9), work=''
   if(teamId>=36)pot=4
   const title=isCup?'欧冠之路':side?'客队阵容':'主队阵容'
   const pots=['一档','二档','三档','四档']
@@ -126,13 +135,18 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
     choose('[data-tab]',i=>{tap();dossier(id,i)})
     find('.previous').onclick=()=>flip(-1)
     find('.following').onclick=()=>flip(1)
-    find('.commit').onclick=()=>{personId=id;tap();render()}
+    find('.commit').onclick=()=>{
+      personId=id
+      if(work!==profiles[id].world)work=''
+      tap();render()
+    }
   }
   const render=()=>{
-    const step=tab?'选择球员':isCup?'选择俱乐部':'选择球队'
+    const heading=tab?workFilter(work):'<h2>'+(isCup?'选择俱乐部':'选择球队')+'</h2>'
     const start=pot*9
+    const ids=work?rosterIds.filter(id=>profiles[id].world===work):rosterIds
     const grid=tab?
-      names.map((n,i)=>'<button data-person="'+i+'" aria-label="'+n+'" aria-pressed="'+(i===personId)+'">'+player(i)+'<span>'+tileName(n)+'</span></button>').join(''):
+      rosterPages(ids,i=>'<button data-person="'+i+'" aria-label="'+names[i]+'" aria-pressed="'+(i===personId)+'">'+player(i)+'<span>'+tileName(names[i])+'</span></button>'):
       squads.slice(start,pot===4?undefined:start+9).map((s,i)=>{
         const id=start+i
         return '<button data-country="'+id+'" aria-label="'+s[1]+'，综合 '+ratings[id].overall+'" aria-pressed="'+(id===teamId)+'">'+numberBadge(id)+badge(id)+'<b>'+shortName(id)+'</b></button>'
@@ -148,17 +162,26 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
         <small class="coverNote">${isCup?'2026 / 27　·　36 家俱乐部':'快速对战'}</small>
       </div>
       <div class="paper">
-        <div class="sheetTop"><h2>${step}</h2>${tabs(['球队','球员'],tab)}</div>
+        <div class="sheetTop">${heading}${tabs(['球队','球员'],tab)}</div>
         ${potBar}
         <div class="collection ${tab?'players':pot===4?'squads':'clubList'}">${grid}</div>
         <footer>
-          ${tab?'<button class="openBio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>球技与档案</button>':isCup?'<small>联赛踢满 8 轮后按积分排名</small>':'<small></small>'}
+          ${tab?'<button class="openBio" aria-label="球技与档案"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span>球技与</span>档案</button>':isCup?'<small>联赛踢满 8 轮后按积分排名</small>':'<small></small>'}
+          ${tab&&!work?'<nav class="rosterPager" aria-label="球员翻页">'+rosterTurn(-1)+'<span class="rosterCount" aria-live="polite"></span>'+rosterTurn(1)+'</nav>':''}
           ${!tab&&!isCup?'<button class="skip">仅换球队</button>':''}
           <button class="commit">${tab?(isCup?'报名参赛':'确认阵容'):'选球员'}</button>
         </footer>
       </div>
     </article>`,cancel)
-    if(tab)find('.openBio').onclick=()=>{tap();dossier(personId)}
+    if(tab){
+      bindRoster(panel,tap)
+      find('.openBio').onclick=()=>{tap();dossier(personId)}
+      find('[data-work]').onchange=e=>{
+        work=e.target.value
+        if(work&&work!==profiles[personId].world)personId=rosterIds.find(id=>profiles[id].world===work)
+        tap();render()
+      }
+    }
     function describe(){
       const stadium=venue(groundOf(personId))
       coverPark(stadium)
@@ -180,7 +203,7 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
     choose('[data-tab]',i=>{tab=i;tap();render()})
     choose('[data-pot]',i=>{pot=i;tap();render()})
     choose(tab?'[data-person]':'[data-country]',i=>{
-      if(tab)personId=i
+      if(tab)personId=ids[i]
       else teamId=start+i
       tap()
       panel.querySelectorAll('.collection button').forEach((btn,k)=>btn.setAttribute('aria-pressed',String(k===i)))

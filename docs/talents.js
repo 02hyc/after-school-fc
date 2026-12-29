@@ -54,7 +54,19 @@ export const talents = [
     {tag:'星闪',detail:'闪光蓄力从 0.35 秒缩至 0.12 秒',symbol:'blade',color:'#ec8c43',light:'#fff7c5'}],
   // 桐人
   ['kirito','连续进攻', '出脚间隔 −16%，射门被封可立即补射', '二刀流', '射门被挡或中框，立刻补射更快', '封堵时把球解围到远处',
-    {tag:'双星',detail:'出脚间隔再缩短 30%',symbol:'blade',color:'#367ac1',light:'#cbf6ff'}]
+    {tag:'双星',detail:'出脚间隔再缩短 30%',symbol:'blade',color:'#367ac1',light:'#cbf6ff'}],
+  // 五条悟
+  ['gojo','远距拦截', '己方半场地面触距 +16', '赫', '在己方半场迎着来球起脚，弹回高速弧线球', '让球越过头顶，或等他过了中线再反击',
+    {tag:'无量空处',detail:'己方半场地面触距再加 16',symbol:'infinity',color:'#5868df',light:'#b7fcff'}],
+  // 虎杖悠仁
+  ['yuji','抢点强射', '落地恢复时间 −30%', '黑闪', '前进低射，出脚后 0.06 秒内触球，水平球速 +27%', '用假跑诱他提前出脚，再争落点',
+    {tag:'黑闪连击',detail:'前进低射的整个挥脚阶段都能触发黑闪',symbol:'bolt',color:'#401d38',light:'#ff676a'}],
+  // 伏黑惠
+  ['megumi','追球抢断', '追赶前方 90 以外的球，跑速 +20%，加速度 +30%', '玉犬', '对手最后触球时前进低射，压低球路并冲刺 0.75 秒', '用挑射越过他的追击路线',
+    {tag:'嵌合暗翳庭',detail:'无需对手先触球，前进低射就能发动玉犬',symbol:'paw',color:'#304b62',light:'#acf5de'}],
+  // 钉崎野蔷薇
+  ['nobara','精准远射', '己方半场单按射门，触距 +12', '共鸣', '在己方半场单按射门，弧线球瞄向横梁下方', '提前起跳拦截高球，逼她越过中线',
+    {tag:'簪',detail:'越过中线后，单按射门也能发动共鸣',symbol:'nail',color:'#b53c63',light:'#ffe1a4'}]
 ].map(([key,style,passive,skill,trigger,counter,awake])=>({key,style,passive,skill,trigger,counter,awake}))
 
 // Each skill has a short lockout. One continuous contact or repeated jump
@@ -105,6 +117,13 @@ export function adjustRun(match, i, dir, speed, grip, step) {
       // A boost never negates a slow or stacks on top of a speed pickup.
       if (state.dash && !['slow','speed'].includes(p.power?.type)) speed *= 1.30
       break
+    case 'megumi':
+      if (dir === forward && (state.dash > 0 || (match.ball.x-p.x)*forward > 90)) {
+        grip *= 1.30
+        // The chase and the follow-through are alternatives, never multiplied.
+        if (!['slow','speed'].includes(p.power?.type)) speed *= state.dash > 0 ? 1.30 : 1.20
+      }
+      break
   }
   return {speed, grip}
 }
@@ -119,6 +138,10 @@ export function kickReach(match,i,aim,air) {
   if(p.hero==='kurisu'&&b.vy>100)reach+=awake?26:10
   if(p.hero==='meiya'&&air)reach+=awake?28:8
   if(p.hero==='natsume'&&aim<0&&awake)reach+=20
+  if(!air&&(p.x-480)*dir<0){
+    if(p.hero==='gojo')reach+=awake?32:16
+    if(p.hero==='nobara'&&aim===0)reach+=12
+  }
   if((p.x-480)*dir<0)reach+=p.attributes?.blockReach??0
   return reach
 }
@@ -208,6 +231,26 @@ export function specialShot(match, i, kind, vector, preview = false) {
         return kick(Math.max(speed,930 * strike), -121, 'drive')
       }
       if (!preview) state.watch = .96
+      break
+    case 'gojo':
+      if (ground && ownHalf && incoming) return kick(Math.max(speed,955 * strike), -254, 'normal')
+      break
+    case 'yuji':
+      // swing counts down from 0.235 s. A set piece is always a fresh swing.
+      if (kind === 'drive' && (preview || awake || p.swing >= .235 - .06)) return kick(speed * 1.27, -86)
+      break
+    case 'megumi':
+      if (kind === 'drive' && (awake || match.lastTouch === 1-i)) {
+        if (!preview) state.dash = .75
+        return kick(speed * 1.07, -38)
+      }
+      break
+    case 'nobara':
+      if (kind === 'normal' && (ownHalf || awake)) {
+        // Aim after the shared strong-shot and awakening speed adjustments.
+        vector.targetY = 336
+        return kick(speed * 1.24, vector.vy)
+      }
       break
   }
   return kind

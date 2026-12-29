@@ -1,7 +1,7 @@
-import {playGround,soundtrack} from './sound.js?v=items'
-import {parks,climates,thumb,localVenue,glyph} from './grounds.js'
-import {coast} from './coast.js'
-import {profiles} from './profiles.js'
+import {playGround,soundtrack} from './sound.js?v=squad22'
+import {parks,climates,thumb,localVenue,glyph} from './grounds.js?v=squad22'
+import {coast} from './coast.js?v=squad22'
+import {profiles} from './profiles.js?v=squad22'
 
 const panel=document.getElementById('grounds')
 const el=selector=>panel.querySelector(selector)
@@ -73,7 +73,7 @@ export function openPicker({people,site,climate,tap,cancel,commit}){
     playGround(scene.key)
     const follows=site==='home'||site==='away'
     const lead=follows?profiles[people[site==='home'?0:1]].short+'的主场':'自选球场'
-    el('.tourCaption').innerHTML='<small>'+lead+'</small><h2>'+scene.title+'</h2><p>'+scene.work+'</p><b>'+glyph(scene.climate)+scene.condition+'　♫ '+soundtrack[scene.key]+'</b>'
+    el('.tourCaption').innerHTML='<small>'+lead+'</small><h2>'+scene.title+'</h2><p>'+scene.work+'</p><b>'+glyph(scene.climate)+'<span>'+scene.condition+'</span><span>♫ '+soundtrack[scene.key]+'</span></b>'
     panel.querySelectorAll('[data-host],[data-park],[data-climate]').forEach(b=>{
       const {host,park,climate:mode}=b.dataset
       b.setAttribute('aria-pressed',String(mode?mode===climate:host?host===site:park===scene.key))

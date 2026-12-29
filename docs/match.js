@@ -1,6 +1,6 @@
-import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=items'
+import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=squad22'
 import {hostileItem, itemProfile, itemRadius, itemStats} from './items.js'
-import {climates} from './grounds.js'
+import {climates} from './grounds.js?v=squad22'
 import {awakening,rhythmState,charge,tickRhythm} from './rhythm.js?v=items'
 import {adjustJump, adjustTarget, observeShot, readPattern, shotHistory} from './reading.js'
 
@@ -9,6 +9,7 @@ const WIDTH = 960, FLOOR = 445, MOUTH = 74, BAR = 297, R = 19
 const MIN_X = 33, MAX_X = WIDTH - MIN_X, HEAD = 59, HEAD_R = 31
 const RECOVERY = .30, AIM_MEMORY = .14
 const STEP = 1 / 180, G = 1260, RUN = 292, JUMP = 476, PLAYER_G = 1580
+const BALL_DRAG = .99952
 // A shot still moves less than half a ball radius per physics step.
 const BALL_LIMIT = 1540
 const bound = (n, a, b) => Math.max(a, Math.min(b, n))
@@ -84,6 +85,13 @@ function finishShot(match,i,kind,vector,preview=false) {
     if(match.rhythm[i].seconds>0)vector.vx*=awakening.shot
   }
   vector.vx=bound(vector.vx,-BALL_LIMIT,BALL_LIMIT)
+  if(vector.targetY!==undefined){
+    // Invert the fixed-step drag to aim at the mouth without homing in flight.
+    const b=match.ball, distance=Math.max(0,((i?MOUTH:WIDTH-MOUTH)-b.x)*side(i))
+    const flight=Math.max(.15,STEP*Math.log1p((BALL_DRAG-1)*distance/(STEP*Math.abs(vector.vx)))/Math.log(BALL_DRAG))
+    vector.vy=(vector.targetY-b.y)/flight-G*(flight+STEP)/2
+    delete vector.targetY
+  }
   vector.vy=bound(vector.vy,-790,790)
   return actual
 }
@@ -809,7 +817,7 @@ export class Match {
     if (p.y >= FLOOR) {
       p.y = FLOOR
       p.vy = 0
-      if (air) p.recovery = (p.attributes?.recovery ?? RECOVERY) * (p.hero === 'mayuri' ? .58 : 1)
+      if (air) p.recovery = (p.attributes?.recovery ?? RECOVERY) * (p.hero === 'mayuri' ? .58 : p.hero === 'yuji' ? .70 : 1)
     }
   }
 
@@ -1008,7 +1016,7 @@ export class Match {
     b.x += b.vx * STEP
     b.y += b.vy * STEP
     b.angle += b.spin * STEP
-    b.vx *= .99952
+    b.vx *= BALL_DRAG
     // Check the line before any defender can pull an already scored ball back.
     if (this.crossedLine()) return
     // In a 50/50 challenge, whoever is closer gets the first chance to shoot.

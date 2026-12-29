@@ -1,5 +1,5 @@
-import {legacyTrait} from './strength.js'
-import {profiles} from './profiles.js'
+import {legacyTrait} from './strength.js?v=squad22'
+import {profiles} from './profiles.js?v=squad22'
 const nationalLabels=[
   ['🇦🇷','阿根廷'],['🇵🇹','葡萄牙'],['🇧🇷','巴西'],['🇫🇷','法国'],
   ['🇪🇸','西班牙'],['🇯🇵','日本'],['🇩🇪','德国'],['🇨🇳','中国'],
@@ -15,7 +15,7 @@ export const abilities={
   freeze:['冰封','#2369ac','冰封'],
   slow:['减速','#825499','减速']
 }
-import {clubs,crest} from './badges.js'
+import {clubs,crest} from './badges.js?v=squad22'
 export const squads=[...clubs,...countries]
 export const shortName=id=>squads[id][3]||squads[id][1]
 export const badge=id=>id<36?crest(id):'<i class="flag">'+squads[id][0]+'</i>'

@@ -1,8 +1,8 @@
-import {Match} from './match.js?v=film1'
-import {drawPlayer} from './sprites.js'
+import {Match} from './match.js?v=squad22'
+import {drawPlayer} from './sprites.js?v=squad22'
 import {ballArt} from './art.js'
 import {effect, pickup, breakIce} from './effects.js?v=items'
-import {pickupRadius, talents} from './talents.js?v=items'
+import {kickReach, pickupRadius, talents} from './talents.js?v=squad22'
 import {itemProfile, itemStats} from './items.js'
 
 // Both lanes use the same player art and club. Only the lower lane has the
@@ -69,7 +69,8 @@ const tracks={
   11:['起步抢位','起步加速度提高 45%，放慢镜头比较最初 0.1 秒。'],
   12:['灵巧折返','起步和制动都提高 32%，看她何时先折返。'],
   15:['己方半场','在己方半场，跑速提高 16%，起步加速度提高 36%。'],
-  16:['高速压迫','向前跑速提高 14%，起步加速度提高 36%。']
+  16:['高速压迫','向前跑速提高 14%，起步加速度提高 36%。'],
+  20:['追球加速','球在前方超过 90 时，向前追球跑速提高 20%，起步加速度提高 30%。']
 }
 
 function race(id,m){
@@ -78,6 +79,8 @@ function race(id,m){
   const origin=back?780:108
   let reverseMs
   p.x=origin
+  const chase=id===20
+  if(chase)Object.assign(m.ball,{x:552,y:426,vx:0,vy:0})
   if(brake||air)p.vx=292*p.attributes.speed
   if(air)p.jumpBuffer=.14
   const path=sample(limit,k=>{
@@ -95,7 +98,7 @@ function race(id,m){
     const f=clamp((t-(brake ? .85 : .35))/(brake?1.55:2.5))
     const frame=path(limit*f)
     const x=brake?236+Math.min(0,t-.85)*110+frame.x*14:
-      start?169+frame.x*13:turn?302+frame.x*5:air?315+frame.x*1.32:back?481+frame.x*.88:155+frame.x*.88
+      start?169+frame.x*13:turn?302+frame.x*5:air?315+frame.x*1.32:back?481+frame.x*.88:155+frame.x*(chase ? .75 : .88)
     const base=brake?236:turn?302:air?315:back?481:155
     if(id===9){
       for(let i=0;i<21;i++){
@@ -104,6 +107,7 @@ function race(id,m){
       }
     }
     line(c,base,ground+7,x,ground+7,ink[+on],5)
+    if(chase)orb(c,base+(m.ball.x-origin)*.75,80)
     if(brake||turn||start){
       c.setLineDash([5,5]);line(c,base,12,base,ground+11,'#8ca5b7',3);c.setLineDash([])
     }
@@ -113,7 +117,7 @@ function race(id,m){
 }
 
 function leap(id,m){
-  const p=m.players[0],recover=id===5
+  const p=m.players[0],recover=id===5||id===19
   p.jumpBuffer=.14
   let apex=0,rest=0
   const path=sample(1.27,k=>{
@@ -164,6 +168,32 @@ function repeatKick(id,m){
       const x=249+54*k
       line(c,x,103,x+43,103,events[k]<=s?ink[+on]:'#ffffffa3',6)
     }
+  }
+}
+
+// Place the ball just outside the ordinary boot range. Keep the skill on
+// cooldown to isolate the passive's extra reach from its shot modifiers.
+function reachDrill(id,m){
+  const p=m.players[0],b=m.ball,forward=id===18
+  const range=kickReach(m,0,forward?1:0,false)
+  const offset=forward?76:72,limit=forward ? .125 : .175
+  const origin=p.x,scale=1.72,xOf=x=>165+(x-origin)*scale
+  Object.assign(b,{x:origin+offset,y:425,vx:0,vy:0,angle:0,spin:0})
+  m.formState.players[0].cooldown=1
+  const path=sample(limit,k=>{
+    if(k)m.step(1/hz,{kick:k===1,right:forward&&k===1},{})
+    return {x:p.x,kick:p.kick,bx:b.x,by:b.y,angle:b.angle}
+  })
+  return (c,t,on)=>{
+    lane(c,on,range,'触球距离')
+    const f=path(limit*clamp((t-.75)/2.1)),start=xOf(f.x),end=start+range*scale
+    c.setLineDash([4,4])
+    line(c,xOf(origin+offset),42,xOf(origin+offset),106,'#718a9c',2)
+    c.setLineDash([])
+    line(c,start,101,end,101,ink[+on],5)
+    line(c,end,94,end,108,ink[+on],3)
+    actor(c,id,start,t,{kick:f.kick})
+    orb(c,xOf(f.bx),80-(426-f.by)*.8,f.angle)
   }
 }
 
@@ -267,9 +297,9 @@ export function passiveClip(id,option=0){
       title='落点预判';caption='红莉栖能提前看见预计落点，下落球触距额外增加 10。'
       scene=landing
       break
-    case 5:case 14:
-      title=id===5?'落地恢复':'腾空高度'
-      caption=id===5?'持续尝试起跳，真由理落地后恢复时间缩短 42%。':'同时起跳，爱德华能触到更高的球。'
+    case 5:case 14:case 19:
+      title=id===14?'腾空高度':'落地恢复'
+      caption=id===14?'同时起跳，爱德华能触到更高的球。':id===19?'持续尝试起跳，虎杖落地后恢复时间缩短 30%。':'持续尝试起跳，真由理落地后恢复时间缩短 42%。'
       scene=m=>leap(id,m);duration=4
       break
     case 6:
@@ -291,6 +321,11 @@ export function passiveClip(id,option=0){
       caption=option===2?'三叶能拾取距离球心 53 以内的道具。':'拾取相同道具，三叶的加成会多持续 2 秒。'
       scene=m=>option===2?magnet(id,m):timed(id,m,option===1?'strike':'speed',false)
       duration=option===2?3.65:6
+      break
+    case 18:case 21:
+      title=id===18?'地面拦截':'远距起脚'
+      caption=id===18?'在己方半场，五条悟站在地面出脚时触距增加 16。':'在己方半场单按射门，触球距离增加 12。'
+      scene=m=>reachDrill(id,m)
       break
   }
   const rows=[scene(fixture(id,false)),scene(fixture(id,true))]

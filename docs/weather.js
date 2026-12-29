@@ -45,13 +45,13 @@ function gust(c,x,y,w,h,alpha){
   c.restore()
 }
 
-function breeze(c,w,base,t,u,petals){
+function breeze(c,w,base,t,u,petals,maple=false){
   for(let i=0;i<3;i++){
     const p=phase(t/(6.5+i)+i*.35+.08)
     gust(c,w*(1.6*p-.3),base*(.36+i*.185+.044*sin(6*p+i)),
       min(w*.42,(228+42*i)*u),(18+7*i)*u,.44*sin(PI*p)**2)
   }
-  const count=petals?21:5
+  const count=petals?21:maple?12:5
   for(let i=0;i<count;i++){
     const s=seeds[i]
     const a=t*(.77+s.size*.49)+s.angle
@@ -74,6 +74,13 @@ function breeze(c,w,base,t,u,petals){
       c.bezierCurveTo(.38,.77,-.4,.68,-1,0)
       c.fillStyle=i%3===0?'#ffb9cb':'#ffe2e8'
       c.strokeStyle='#c470867a'
+    }else if(maple){
+      c.lineTo(-.45,-.25);c.lineTo(-.72,-.85);c.lineTo(-.16,-.54)
+      c.lineTo(.23,-.97);c.lineTo(.32,-.35);c.lineTo(1,0)
+      c.lineTo(.32,.35);c.lineTo(.23,.97);c.lineTo(-.16,.54)
+      c.lineTo(-.72,.85);c.lineTo(-.45,.25);c.closePath()
+      c.fillStyle=i%3===0?'#be5239':i%3===1?'#d68c4b':'#9e422e'
+      c.strokeStyle='#71382e70'
     }else{
       c.bezierCurveTo(-.52,-.72,.38,-.6,1,0)
       c.bezierCurveTo(.4,.53,-.6,.65,-1,0)
@@ -86,7 +93,7 @@ function breeze(c,w,base,t,u,petals){
     c.beginPath()
     c.moveTo(-.93,0)
     c.quadraticCurveTo(-.25,-.09,petals ? .19 : .81,0)
-    c.strokeStyle=petals?'#ee9aa8':'#d8dfaa'
+    c.strokeStyle=petals?'#ee9aa8':maple?'#ffca89':'#d8dfaa'
     c.stroke()
     c.restore()
   }
@@ -290,7 +297,7 @@ export function weather(ctx,W,H,base,t,mode,world,reduced=false){
   ctx.lineCap='round'
   ctx.lineJoin='round'
   switch(mode){
-    case 'breeze':case 'petals':breeze(ctx,W,base,time,u,mode==='petals');break
+    case 'breeze':case 'petals':breeze(ctx,W,base,time,u,mode==='petals',world==='academy');break
     case 'rain':rain(ctx,W,H,base,time,u);break
     case 'snow':snow(ctx,W,H,time,u);break
     case 'fog':fog(ctx,W,base,time);break

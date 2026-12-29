@@ -1,7 +1,7 @@
 // Designed for this arcade ruleset, not real-life league or betting ratings.
 // In save-file team order: pace, shot, aerial ability, defense, style,
 // home boost, favourite match conditions, and the weather boost.
-import {fixtureVenue} from './grounds.js'
+import {fixtureVenue} from './grounds.js?v=squad22'
 export const styles={
   press:['高位逼抢','提前上抢，封堵出球'],
   counter:['快速反击','回撤等落点，抢断后快攻'],

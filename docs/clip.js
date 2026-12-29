@@ -1,11 +1,11 @@
-import {drawPlayer} from './sprites.js'
+import {drawPlayer} from './sprites.js?v=squad22'
 import {ballArt} from './art.js'
 import {effect,pickup} from './effects.js?v=items'
-import {drawAura} from './aura.js?v=items'
-import {passiveClip} from './passive-demo.js'
-import {makeComparison} from './demo-scenes.js'
-import {talents} from './talents.js?v=items'
-import {abilities} from './roster.js'
+import {drawAura} from './aura.js?v=squad22'
+import {passiveClip} from './passive-demo.js?v=squad22'
+import {makeComparison} from './demo-scenes.js?v=squad22'
+import {talents} from './talents.js?v=squad22'
+import {abilities} from './roster.js?v=squad22'
 import {awakening} from './rhythm.js?v=items'
 import {itemProfile} from './items.js'
 
@@ -26,7 +26,9 @@ function result(s,row){
   const first=row.frames[0],last=row.frames.at(-1)
   if(s.metric==='reach')return [row.reach,'触球距离']
   if(s.metric==='peak')return [row.peak,'弧顶高度']
-  if(s.mode==='race')return [Math.round(last.x-first.x),'前进距离']
+  if(s.metric==='finish'&&row.goalAt)return [Math.round((row.goalAt-row.kicks[0].tick)*1000/hz)+' ms','入网用时']
+  if(s.goal)return [row.kicks[0].speed,'球速 · '+row.outcome]
+  if(s.mode==='race'||s.metric==='advance')return [Math.round(last.x-first.x),'前进距离']
   if(s.mode==='reroll')return [abilities[last.item][2],row.special<0?'原道具':'重构后']
   if(s.mode==='pickup')return [row.radius,row.outcome?'成功拾取':'擦身而过']
   if(s.mode==='resist')return [first.power?itemProfile(s.effect,'rea').seconds+' 秒':'免疫',abilities[s.effect][2]]
@@ -45,7 +47,7 @@ function actionClip(id,awake,option){
   const range=lanes.flatMap(l=>l.frames.map(f=>noBall?f.x:Math.max(f.x,f.bx)))
   const rightEdge=Math.max(...range,s.x+(s.defender||0),s.mode==='reroll'||s.mode==='pickup'?425:0)
   const stretch=Math.min(1.55,324/Math.max(145,rightEdge-s.x))
-  const dy=61/Math.max(90,...lanes.map(l=>l.peak))
+  const dy=61/Math.max(s.goal?155:90,...lanes.map(l=>l.peak))
   const xOf=x=>156+(x-s.x)*stretch
   const yOf=y=>80-(426-y)*dy
   const metrics=lanes.map(l=>result(s,l))
@@ -73,6 +75,22 @@ function actionClip(id,awake,option){
       segment(c,156,101,156+row.reach*stretch,101,5,color)
       segment(c,156+row.reach*stretch,93,156+row.reach*stretch,106,3,color)
     }
+    if(s.timing||s.kind==='gojo'&&awake){
+      const contact=row.kicks[0].tick
+      if(n>=contact){
+        const action=s.timing?(active?'黑闪':'普通低射'):'触球'
+        label(c,Math.round(contact*1000/hz)+' ms · '+action,364,23,22,color,254)
+      }
+    }
+    if(s.timing){
+      // Show the instant of contact against the swing window. A late hit
+      // falls outside the first 60ms unless the player has awakened.
+      const xAt=secs=>156+314*clamp(secs/.235)
+      segment(c,156,103,470,103,'#3246602a',6)
+      if(bottom||awake)segment(c,156,103,xAt(hot ? .213 : .06),103,profile.color,6)
+      const mark=xAt(Math.min(n,row.kicks[0].tick)/hz)
+      segment(c,mark,95,mark,111,active?profile.color:'#425369',4)
+    }
     if(s.mode==='reload'){
       segment(c,156,103,470,103,6,'#3246602a')
       segment(c,156,103,156+314*(1-clamp(a.ready/row.cooldown)),103,6,color)
@@ -99,10 +117,16 @@ function actionClip(id,awake,option){
       c.lineCap='round';c.strokeStyle=hot?profile.color:color+'b0'
       c.lineWidth=hot?4:3;c.setLineDash([6,6]);c.stroke();c.setLineDash([])
     }
+    if(s.goal){
+      const post=xOf(886),bar=yOf(297)
+      c.fillStyle='#29455b28';c.fillRect(post,bar,514-post,94-bar)
+      segment(c,post,bar,514,bar,'#fffefa',4)
+      segment(c,514,bar,514,94,'#fffefa',4)
+    }
     // The second sprite is a neutral blocker for close-range and rebound drills.
     if(s.defender){
       c.save();c.globalAlpha=.74
-      drawPlayer(c,1,xOf(s.x+s.defender),94-(445-a.opponent)*.4,72,{time:t,index:0,air:a.opponent<443})
+      drawPlayer(c,1,xOf(s.x+s.defender),94-(445-a.opponent)*.4,s.goal?40:72,{time:t,index:0,air:a.opponent<443})
       c.restore()
     }
     c.fillStyle='#22354d28';c.beginPath();c.ellipse(x,97,26,4,0,0,Math.PI*2);c.fill()

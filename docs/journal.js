@@ -1,13 +1,50 @@
-import {names,teamLabel} from './roster.js'
-import {drawPlayer} from './sprites.js'
-import {titleOf,progressOf,career} from './career.js'
-import {talents} from './talents.js?v=items'
+import {names,teamLabel} from './roster.js?v=squad22'
+import {profiles} from './profiles.js?v=squad22'
+import {drawPlayer} from './sprites.js?v=squad22'
+import {titleOf,progressOf,career} from './career.js?v=squad22'
+import {talents} from './talents.js?v=squad22'
 import {lanes,gamesPlayed,offer,taken,counts,trainingSummary,trainingGains} from './training.js?v=impact'
 import {readPattern} from './reading.js'
 import {awakening,awakeningText} from './rhythm.js?v=items'
 
 const portraitMarkup=(id,mood='intro')=>`<canvas width="180" height="204" data-star="${id}" data-pose="${mood}" aria-hidden="true"></canvas>`
+// Display groups can move without changing any saved player or network ID.
+const featured=['academy','youth','album','sao']
+const works=[...new Set([...featured,...profiles.map(p=>p.world)])]
+export const rosterIds=works.flatMap(work=>profiles.flatMap((p,i)=>p.world===work?[i]:[]))
+const rosterSize=12
+export function rosterPages(ids,render){
+  let html=''
+  for(let i=0;i<ids.length;i+=rosterSize){
+    const page=ids.slice(i,i+rosterSize)
+    html+='<div class="rosterPage" data-count="'+page.length+'">'+page.map(render).join('')+'</div>'
+  }
+  return html
+}
+export function rosterTurn(dir){
+  return `<button type="button" data-roster-turn="${dir}" aria-label="${dir<0?'上一页':'下一页'}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}"/></svg>
+  </button>`
+}
+export function bindRoster(root,tap){
+  const pages=[...root.querySelectorAll('.rosterPage')]
+  if(!pages.length)return
+  const turns=root.querySelectorAll('[data-roster-turn]')
+  const counter=root.querySelector('.rosterCount')
+  let page=Math.max(0,pages.findIndex(el=>el.querySelector('[aria-pressed=true]')))
+  function show(){
+    pages.forEach((el,i)=>{el.hidden=page!==i})
+    if(counter)counter.textContent=(page+1)+' / '+pages.length
+    for(const b of turns){
+      const next=page+Number(b.dataset.rosterTurn)
+      b.disabled=next<0||next>=pages.length
+      b.onclick=()=>{tap?.();page=next;show()}
+    }
+  }
+  show()
+}
 export function paintPortraits(el){
+  bindRoster(el)
   for(const c of el.querySelectorAll('[data-star]')){
     drawPlayer(c.getContext('2d'),0,90,199,187,{index:Number(c.dataset.star),time:.4,mood:c.dataset.pose})
   }
@@ -78,7 +115,9 @@ export const encounters=[
   [[0,15],'奉仕部加时赛','八幡想用一场平局交差，雪乃把球摆回了开球点。','petals'],
   [[3,4],'另一条世界线','红莉栖拿出了落点记录。冈部坚持要把这一页封存。','rain'],
   [[6,7],'放学后的异常事件','春日宣布下次换一颗会消失的球。有希默默记下了规则。','clear'],
-  [[10,11],'明天仍在这里','训练结束后，两人约好了明天再在同一块草地见面。','fog']
+  [[10,11],'明天仍在这里','训练结束后，两人约好了明天再在同一块草地见面。','fog'],
+  [[18,19],'老师，接招！','虎杖盯着球门蓄了半天力。五条悟把眼罩往上推了一点，终于从门柱旁站直了。','clear'],
+  [[20,21],'放学前的最后一球','钉崎说进了这球就去逛街。伏黑没说话，先把悄悄叼走足球的玉犬叫了回来。','petals']
 ]
 export const pairing=ids=>encounters.find(([pair])=>pair.every(n=>ids.includes(n)))
 const seconds=n=>(Math.ceil(n*10)/10).toFixed(1)+' 秒'
@@ -114,7 +153,7 @@ export function playerPage(id){
    <div class="logData">${xpBar(id)}
    <div class="sixStats">${numbers.map(([name,val])=>'<span><b>'+val+'</b>'+name+'</span>').join('')}</div>
    <p>${level>=20?'已获得传奇称号':level>=5?'星光庆祝已解锁 · 20 级获得传奇称号':level>=3?'专属称号已解锁 · 5 级解锁星光庆祝':'3 级解锁专属称号，5 级解锁星光庆祝'}</p></div></div>
-   <div class="lineupStrip">${career.map((_,i)=>'<button data-log="'+i+'" aria-label="'+names[i]+'" aria-pressed="'+(i===id)+'">'+portraitMarkup(i)+'</button>').join('')}</div>`
+   <div class="lineupStrip">${rosterTurn(-1)}<div>${rosterPages(rosterIds,i=>'<button data-log="'+i+'" aria-label="'+names[i]+'" aria-pressed="'+(i===id)+'">'+portraitMarkup(i)+'</button>')}</div>${rosterTurn(1)}</div>`
 }
 export function albumMarkup(album){
   const cups=album.cups.map(c=>`<div class="cupMemory"><b>${teamLabel(c.team)}</b><span>${names[c.id]}</span><b>${c.score.join(' – ')}${c.pens?'（点球 '+c.pens.join(' – ')+'）':''}</b><span>${teamLabel(c.rival)}</span></div>`).join('')

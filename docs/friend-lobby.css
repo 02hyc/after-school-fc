@@ -213,7 +213,9 @@
 #friendRoom .ruleVenue [aria-pressed=true] {color:#fffcf4;background:var(--navy)}
 .ruleLabel {display:flex;justify-content:space-between;align-items:baseline;line-height:1.2;font-size:.96em}
 .ruleLabel span {font-size:.9em;color:var(--sub);font-weight:500}
-.ruleGrounds {display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:1.1cqw}
+.ruleGrounds {display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:min(1cqw,1.45cqh)}
+.ruleGrounds [data-ground=academy]{grid-column:1/-1}
+.ruleGrounds [data-ground=academy] span::after{content:"　咒术回战";color:#ffe0a7;font-weight:500}
 #friendRoom .ruleGrounds button {
   position:relative;height:100%;padding:0;align-items:flex-end;
   background:linear-gradient(#11304a08 6%,#132c4073 52%,#122636ed),#728da4 var(--ground) center/cover;
@@ -268,7 +270,7 @@
   .rulePreview h3 {flex-direction:column;gap:0}
   .ruleToggles small span,.ruleGrounds [aria-pressed=true]::after {display:none}
   #friendRoom .ruleToggles button {font-size:11px}
-  .ruleGrounds {grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:1cqh}
+  .ruleGrounds {grid-template:repeat(5,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:1cqh}
   #friendRoom .ruleGrounds button {padding-bottom:0;align-items:center}
   .rulePath {font-size:10px}
 }

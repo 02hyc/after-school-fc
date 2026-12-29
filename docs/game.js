@@ -1,30 +1,30 @@
-import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=items'
-import {cupTeams,matchTeams} from './strength.js'
-import {quickReport} from './report.js'
-import { Match } from './match.js?v=film1'
-import {drawAura,drawShotTrail} from './aura.js?v=items'
-import {talents,pickupRadius} from './talents.js?v=items'
+import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=squad22'
+import {cupTeams,matchTeams} from './strength.js?v=squad22'
+import {quickReport} from './report.js?v=squad22'
+import { Match } from './match.js?v=squad22'
+import {drawAura,drawShotTrail} from './aura.js?v=squad22'
+import {talents,pickupRadius} from './talents.js?v=squad22'
 import {awakening,awakeningText} from './rhythm.js?v=items'
-import { drawPlayer,ready } from './sprites.js'
-import {coast,scenery,fetchScene} from './coast.js'
-import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js'
+import { drawPlayer,ready } from './sprites.js?v=squad22'
+import {coast,scenery,fetchScene} from './coast.js?v=squad22'
+import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=squad22'
 import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=motion'
-import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=rules1'
-import {makeLobby} from './friend-lobby.js?v=shootout1'
-import {friendVenue} from './friend-rules.js'
-import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=items'
-import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js'
-import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=friends'
-import {showShootout,showFriendShootout} from './shootout.js?v=rules1'
+import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=squad22'
+import {makeLobby} from './friend-lobby.js?v=squad22'
+import {friendVenue} from './friend-rules.js?v=squad22'
+import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=squad22'
+import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js?v=squad22'
+import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js?v=squad22'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=squad22'
+import {showShootout,showFriendShootout} from './shootout.js?v=squad22'
 import {combo,pickup,effect,aim,breakIce} from './effects.js?v=items'
-import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=neutral'
+import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=squad22'
 import {itemProfile} from './items.js'
 import { ballArt, goal } from './art.js?v=motion'
-import {career,loadCareer,award,levelOf} from './career.js'
+import {career,loadCareer,award,levelOf} from './career.js?v=squad22'
 import {readPattern} from './reading.js'
 import {lanes,offer,counts,train,trainingDue,restoreCourses,applyTraining,trainingGains} from './training.js?v=impact'
-import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=items'
+import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=squad22'
 
 const $=id=>document.getElementById(id)
 const canvas=$('screen'), ctx=canvas.getContext('2d',{alpha:false})
@@ -1041,7 +1041,7 @@ function connectFriend(t,code,mode){
   const seat=t==='create'?0:1
   lobby.busy(code?'正在加入房间…':mode==='shootout'?'正在创建点球房…':'正在创建房间…')
   ping=null
-  link.connect({t,code,mode,team:teams[seat],person:people[seat],rulesVersion:1,supportsShootout:true})
+  link.connect({t,code,mode,team:teams[seat],person:people[seat],rulesVersion:1,supportsShootout:true,rosterSize:names.length})
 }
 function clearInvite(){
   if(inviteCode())history.replaceState(history.state,'',location.pathname+location.search)
@@ -1071,7 +1071,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.8.0#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.9.0#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')

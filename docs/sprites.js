@@ -1,6 +1,6 @@
 // Animate the two user-supplied dango custom pet sheets.
 // Each source cell is 192 by 208. No runtime connection to the pet service.
-const sheets=['yukino','touma','cast'].map(name=>{
+const sheets=['yukino','touma','cast','jujutsu'].map(name=>{
   const image=new Image()
   image.src='./'+name+'.webp'
   return image
@@ -59,9 +59,19 @@ export function drawPlayer(ctx,team,x,y,height,options={}){
   ctx.restore()
 }
 
+// The second atlas has four hand-aligned pose centres and a shared sole
+// baseline per row. Keeping it separate preserves the original 18 player IDs.
+const academy=[
+  {top:0,base:307,centres:[166,481,791,1089]},
+  {top:314,base:620,centres:[162,475,780,1098]},
+  {top:625,base:934,centres:[166,478,779,1097]},
+  {top:942,base:1250,centres:[162,470,772,1097]}
+]
+
 // One row per footballer. Render authored poses at their native aspect ratio.
 function drawClub(ctx,side,x,y,height,{index,time=0,run=0,kick=0,air=false,mood='idle'}){
-  const img=sheets[2]
+  const academyIndex=index-18, row=academy[academyIndex]
+  const img=sheets[row?3:2]
   if(!img.naturalWidth)return
   const running=Math.abs(run)>.09
   const happy=mood==='win',sad=mood==='lose'
@@ -78,6 +88,10 @@ function drawClub(ctx,side,x,y,height,{index,time=0,run=0,kick=0,air=false,mood=
   ctx.scale(dir,1)
   ctx.rotate(sad?-.1:pose===2?-.09*kick:step*.045)
   if(pose===0&&!sad)ctx.translate(0,-height*.006*(1+Math.sin(t*3.2)))
-  ctx.drawImage(img,256*pose,256*(index-2),256,256,-size/2,-size*252/256,size,size)
+  if(row){
+    const scale=height/300
+    const h=(academy[academyIndex+1]?.top??img.naturalHeight)-row.top
+    ctx.drawImage(img,row.centres[pose]-140,row.top,280,h,-140*scale,(row.top-row.base)*scale,280*scale,h*scale)
+  }else ctx.drawImage(img,256*pose,256*(index-2),256,256,-size/2,-size*252/256,size,size)
   ctx.restore()
 }

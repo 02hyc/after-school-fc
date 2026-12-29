@@ -40,4 +40,20 @@ for(const [id,awake] of [[13,false],[13,true],[17,false],[17,true]]){
   const [regular,accelerated]=shots(id,awake)
   assert(accelerated.kicks[1].tick<regular.kicks[1].tick)
 }
-console.log('PASS 18 skill and 18 awakening comparisons, including timing, immunity and rebounds')
+const [intercept,earlier]=shots(18,true)
+assert.equal(earlier.reach-intercept.reach,16)
+assert(earlier.special>0&&earlier.special<intercept.special)
+const [drive,flash]=shots(19)
+assert(flash.kicks[0].tick/180<=.06&&flash.kicks[0].speed>drive.kicks[0].speed)
+const [late,combo]=shots(19,true)
+assert(late.kicks[0].tick/180>.06&&late.special<0&&combo.special>0)
+for(const awake of [false,true]){
+  const [jog,dash]=shots(20,awake)
+  assert(jog.special<0&&dash.special>0&&dash.frames.at(-1).x>jog.frames.at(-1).x)
+}
+const [blocked,scored]=shots(21)
+assert.equal(blocked.outcome,'被挡')
+assert.equal(scored.outcome,'进球')
+const [regular,earlyGoal]=shots(21,true)
+assert(regular.special<0&&earlyGoal.special>0&&earlyGoal.goalAt>0&&earlyGoal.goalAt<regular.goalAt)
+console.log('PASS '+talents.length+' skill and awakening comparisons, including timing, immunity and rebounds')

@@ -47,7 +47,33 @@
 .collection button[aria-pressed=true]:after{content:'✓';background:#25435c;color:white;font-size:12px;font-weight:800;display:grid;place-items:center;position:absolute;right:-2px;top:-2px;line-height:1;width:18px;height:18px;border-radius:0 9px 0 9px}
 .collection .crest,.collection canvas{display:block;width:90%;height:64%;object-fit:contain;flex:none}
 .collection .flag{font-size:1.62em;line-height:1.12}
+.collection.players{display:block}
+.players .rosterPage{height:100%;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:inherit}
+.players .rosterPage:is([data-count="1"],[data-count="2"],[data-count="3"],[data-count="4"]){
+  grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr))
+}
+.players .rosterPage[data-count="1"] button{grid-column:1/-1;grid-row:1/-1}
+.players .rosterPage[data-count="2"] button{grid-row:1/-1}
+.players .rosterPage[data-count="3"] button:last-child{grid-column:1/-1}
+.players .rosterPage[data-count="10"] button:nth-child(9){grid-column:2}
 .players button{font-size:clamp(12px,1.9vh,16px);gap:0}
+.players button[aria-pressed=true]:after{top:0;right:0;border-top-right-radius:7px}
+.workFilter{
+  min-width:0;position:relative;display:flex;align-items:center;gap:.46em;
+  height:2.48em;font-size:1.13em;color:#203951;font-weight:700
+}
+.workFilter span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workFilter select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.workFilter:focus-within,[data-roster-turn]:focus-visible{outline:2px solid #4587bc;outline-offset:1px;border-radius:6px}
+.workFilter svg,[data-roster-turn] svg{width:1.06em;flex:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.workFilter svg{width:1em;color:#466582}
+.rosterPager{display:flex;align-items:center;gap:.25em}
+.rosterCount{font-variant-numeric:tabular-nums;color:#52667d;font-size:.94em;white-space:nowrap}
+[data-roster-turn]{font-size:1.08em;width:2.3em;min-height:2.3em;color:#244a65;border-radius:8px;background:#e4ebee}
+[data-roster-turn]:disabled{background:none;color:#a0adb7;cursor:default}
+.pickPeople .sheetTop .bookTabs{flex-shrink:0}
+.pickPeople footer{gap:.3em}
+.pickPeople footer .commit{margin-left:0}
 .players button canvas{height:74%}
 .commit,.skip{padding:0 1.35em;border-radius:8px;min-width:7.2em;min-height:2.7em;flex-shrink:0;font-weight:700}
 .commit{background:var(--navy);color:var(--cream);box-shadow:0 3px 7px #2536461f}
@@ -231,7 +257,7 @@
  .pickPeople .nameplate p{font-size:12px}
 }
 @media(orientation:landscape){
- .collection.players{grid-template:repeat(3,minmax(0,1fr))/repeat(6,minmax(0,1fr));gap:clamp(4px,.8vw,10px)}
+ .collection.players{gap:clamp(4px,.8vw,10px)}
  .players button{font-size:clamp(11px,1.35vw,16px)}
  .players button canvas{width:100%;height:calc(100% - 1.48em)}
  .players button[aria-pressed=true]:after{width:15px;height:15px}
@@ -243,10 +269,24 @@
  .pickPeople .paper{padding-inline:1.4vw}
 }
 @media(orientation:portrait){
- .collection.players{grid-template:repeat(5,minmax(0,1fr))/repeat(4,minmax(0,1fr))}
+ .players .rosterPage{grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr))}
+ .players .rosterPage[data-count="10"] button:nth-child(9){grid-column:auto}
+ .players .rosterPage[data-count="10"] button:last-child{grid-column:2}
  .players button{font-size:clamp(12px,3.65vw,16px)}
- .players button:nth-last-child(-n+2){grid-column:span 2;flex-direction:row;justify-content:center;gap:5%}
- .players button:nth-last-child(-n+2) canvas{height:92%;width:49%}
+}
+@media(max-width:740px){
+ .pickPeople .workFilter{height:2em;gap:.18em}
+ .pickPeople .openBio span{display:none}
+ .pickPeople .openBio svg{margin-right:.26em}
+ .pickPeople .rosterPager [data-roster-turn]{width:2.12em;min-height:2.12em}
+ .rosterPager{gap:.15em}
+ .rosterCount{font-size:.86em}
+}
+@media(max-width:410px){
+ .pickPeople .sheetTop button{padding-inline:.72em}
+ .pickPeople footer{font-size:12px}
+ .pickPeople .rosterPager [data-roster-turn]{width:2em}
+ .pickPeople .rosterCount{font-size:.91em}
 }
 .crest{font-style:normal;text-shadow:none;letter-spacing:0}
 .crest text{font-style:normal;letter-spacing:0;word-spacing:0}

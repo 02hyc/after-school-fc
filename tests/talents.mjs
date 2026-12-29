@@ -78,6 +78,10 @@ for(let i=0; i<2; ++i){
         assert.equal(p.ready,0)
         place(m,i,50,22,-342)
         break
+      case 18: place(m,i,77,22,-300);keys={kick:true};break
+      case 19: place(m,i,52,22,0);break
+      case 20: m.lastTouch=1-i;break
+      case 21: place(m,i,74,22);keys={kick:true};break
     }
     const events=step(m,i,keys),f=m.formState.players[i]
     assert.deepEqual(skills(events).map(e=>[e.player,e.name]),[[i,talent.skill]],talent.skill)
@@ -90,6 +94,10 @@ for(let i=0; i<2; ++i){
       if(id===10)assert(m.ball.vy > 0)
       if(id===13)assert(p.ready<.1)
       if(id===16)assert(f.dash>.6)
+      if(id===18)assert.equal(m.ball.vy,-254)
+      if(id===19)assert(m.ball.vx*dir>1150)
+      if(id===20)assert.equal(f.dash,.75)
+      if(id===21)assert(m.ball.vy < -475)
       if(![7,14].includes(id))assert(events.some(e=>e.type==='kick'))
     }
     const snap=JSON.parse(JSON.stringify(m.snapshot()))
@@ -106,10 +114,40 @@ for(let i=0; i<2; ++i){
 
 // Game effects are conditional: no low counter on a stationary ball, no
 // deficit boost when tied, no bonus after a mistimed bounce or failed sprint.
-for(const id of [0,1,2,3,4,7,8,9,10,11,12,13,14,15,16,17]){
+for(const id of [0,1,2,3,4,7,8,9,10,11,12,13,14,15,16,17,18,20,21]){
   const m=setup(id)
   place(m,0,52,22)
   assert.equal(skills(step(m,0,{kick:true,right:true})).length,0)
+}
+
+// The restart guide, launch and ballistic arc must agree, even after multipliers.
+for(const i of [0,1])for(const awake of [false,true])for(const strong of [false,true]){
+  const m=setup(21,i)
+  m.serve(1-i)
+  if(awake)Object.assign(m.rhythm[i],{used:true,seconds:8})
+  if(strong)m.players[i].power={type:'strike',life:4}
+  const initial=m.snapshot(),v=m.previewShot('normal')
+  assert.deepEqual(m.snapshot(),initial)
+  assert.equal(skills(step(m,i,{kick:true})).length,1)
+  assert.equal(m.ball.vx,v.vx)
+  assert.equal(m.ball.vy,v.vy)
+  // Put the keeper behind the line to observe the unopposed shot.
+  m.players[1-i].x=i?33:927
+  const dir=i?-1:1,post=i?74:886
+  for(let n=0;n<270&&(m.ball.x-post)*dir<0;n++)m.step(tick,{},{})
+  assert((m.ball.x-post)*dir>=0)
+  assert(Math.abs(m.ball.y-336)<2)
+}
+
+for(const i of [0,1])for(const id of [18,19,20,21]){
+  const m=setup(id,i)
+  m.formState.players[i].cooldown=1
+  m.lastTouch=1-i
+  place(m,i,52,22,-250)
+  const keys=id===21?{kick:true}:{kick:true,[i?'left':'right']:true}
+  const events=step(m,i,keys)
+  assert.equal(skills(events).length,0)
+  assert(events.some(e=>e.type==='kick'))
 }
 function getItem(id, type, dx=0){
   const m=setup(id)
@@ -141,4 +179,4 @@ assert.equal(upgraded.formState.bounce,0)
 const s=g.snapshot()
 s.formState.players[0].dash=999
 assert.throws(()=>Match.restore(s))
-console.log('18 unique talents triggered on both sides; conditional effects, mirrored controls and saved timers passed.')
+console.log(talents.length+' unique talents triggered on both sides; conditional effects, mirrored controls and saved timers passed.')

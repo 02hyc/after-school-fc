@@ -1,8 +1,9 @@
-import {drawPlayer,ready} from './sprites.js'
-import {badge,shortName,squads,names} from './roster.js'
+import {drawPlayer,ready} from './sprites.js?v=squad22'
+import {badge,shortName,squads,names} from './roster.js?v=squad22'
 import {ballArt} from './art.js'
-import {parks,thumb,venue,glyph} from './grounds.js'
-import {defaultRules,friendVenue,friendTeams} from './friend-rules.js'
+import {parks,thumb,venue,glyph} from './grounds.js?v=squad22'
+import {defaultRules,friendVenue,friendTeams} from './friend-rules.js?v=squad22'
+import {playGround} from './sound.js?v=squad22'
 
 const icons={
   settings:'M3 6h4m4 0h10M3 18h10m4 0h4M7 3v6h4V3zm6 12v6h4v-6z',
@@ -209,6 +210,7 @@ export function makeLobby(actions){
     const {players}=current
     const shootout=current.mode==='shootout'
     const park=friendVenue(players,draft)
+    if(park)playGround(park.key)
     const i=draft.venue==='host'?0:1
     const neutral=draft.venue==='neutral'
     let note=neutral?'双方无主场加成':sides[draft.venue]
@@ -289,6 +291,7 @@ export function makeLobby(actions){
     if(supportsRules){
       if(info.parentNode!==q('header'))q('header').append(info)
       const park=friendVenue(players,rules)
+      if(park)playGround(park.key)
       q('.friendPitch').style.setProperty('--ground',park?'url("'+park.url+'")':'none')
       q('#friendSettings').disabled=side===0&&me.ready
       q('#friendSettings span').textContent=shootout?(side===0?'选择场地':'查看场地'):(side===0?'比赛设置':'查看设置')

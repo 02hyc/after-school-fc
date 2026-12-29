@@ -1,5 +1,5 @@
-import {parks,venue,groundOf} from './grounds.js'
-import {matchTeams} from './strength.js'
+import {parks,venue,groundOf} from './grounds.js?v=squad22'
+import {matchTeams} from './strength.js?v=squad22'
 
 // A seat never changes controls or screen side when the venue changes.
 export const defaultRules=Object.freeze({venue:'host',ground:'school',extraTime:true,penalties:true})

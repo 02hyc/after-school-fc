@@ -163,6 +163,10 @@ export function createFriendServer(origins = process.env.ORIGINS || defaultOrigi
     if (t === 'ping' && Number.isFinite(n)) return send(peer, {t:'pong', n})
     if (!peer.room) {
       if (!validPick(data)) return error(peer, '请重新选择球队和球员')
+      // Older builds sent no roster size and can only render the first 18.
+      // Detect mismatches before either end receives an unknown avatar ID.
+      const rosterSize=data.rosterSize??18
+      if(!Number.isSafeInteger(rosterSize)||person>=rosterSize)return error(peer,'球员名单已更新，请刷新游戏。')
       let room
       if (t === 'create') {
         if (rooms.size >= roomLimit) return error(peer, '房间已满，请稍后再试')
@@ -172,12 +176,13 @@ export function createFriendServer(origins = process.env.ORIGINS || defaultOrigi
         if(mode!=='match'&&mode!=='shootout')return error(peer,'请选择常规对战或点球大战。')
         if(mode==='shootout'&&data.rulesVersion!==1)return error(peer,'请刷新游戏后再创建点球房。')
         const rules=mode==='shootout'?shootoutRules(defaultRules):data.rulesVersion===1?defaultRules:null
-        room = {code,mode,seats:[peer,null],rules,revision:0,matchId:0}
+        room = {code,mode,seats:[peer,null],rules,rosterSize,revision:0,matchId:0}
         rooms.set(code, room)
         peer.side = 0
       } else if (t === 'join' && typeof data.code === 'string') {
         room = rooms.get(data.code.trim().toUpperCase())
         if (!room || room.seats[1]) return error(peer, '房间不存在或已满，请核对房间码')
+        if(room.rosterSize!==rosterSize)return error(peer,'双方球员名单版本不同，请刷新游戏后重新建房。')
         if(room.mode==='shootout'&&data.supportsShootout!==true)return error(peer,'这是独立点球房，请用新版邀请链接加入。')
         if (room.rules&&data.rulesVersion!==1) return error(peer,'好友已使用新版比赛规则，请刷新游戏再加入。')
         room.seats[1] = peer
@@ -232,7 +237,7 @@ export function createFriendServer(origins = process.env.ORIGINS || defaultOrigi
       const {venue,ground,extraTime,penalties}=data.rules
       room.rules=room.mode==='shootout'?shootoutRules(data.rules):{venue,ground,extraTime,penalties}
       invalidateReady(room)
-    } else if (t === 'edit' && validPick(data)) {
+    } else if (t === 'edit' && validPick(data) && person<room.rosterSize) {
       if (peer.ready) return
       // The lineup also chooses the home pitch and its weather.
       if(room.rules&&(team!==peer.pick.team||person!==peer.pick.person))invalidateReady(room)

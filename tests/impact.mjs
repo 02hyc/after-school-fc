@@ -73,7 +73,50 @@ m.players[0].power=null
 tickRhythm(m,.5)
 const snap=JSON.parse(JSON.stringify(m.snapshot()))
 assert.equal(Match.restore(snap).rhythm[0].seconds,7.5)
-assert.equal(new Set(talents.map(t=>t.awake.tag)).size,18)
+assert.equal(new Set(talents.map(t=>t.awake.tag)).size,talents.length)
+
+// The four additional talents depend on field position, timing or possession.
+for(const hot of [false,true]){
+  const gojo=scenario(18,hot)
+  assert.equal(kickReach(gojo,0,0,false),hot?98:82)
+  assert.equal(kickReach(gojo,0,0,true),66)
+  gojo.players[0].x=550
+  assert.equal(kickReach(gojo,0,0,false),66)
+  shoot(gojo,52,22,-300)
+  assert.equal(gojo.rhythm[0].skills,0)
+  const late=scenario(19,hot)
+  Object.assign(late.players[0],{swing:.16,strikeDir:1})
+  Object.assign(late.ball,{x:late.players[0].x+55,y:424})
+  assert(late.shot(0))
+  assert.equal(late.rhythm[0].skills,Number(hot))
+  const shadow=scenario(20,hot)
+  shadow.lastTouch=0
+  shoot(shadow)
+  assert.equal(shadow.formState.players[0].dash,hot?.75:0)
+  const nail=scenario(21,hot)
+  assert.equal(kickReach(nail,0,0,false),78)
+  assert.equal(kickReach(nail,0,1,false),66)
+  assert.equal(kickReach(nail,0,0,true),66)
+  nail.players[0].x=535
+  assert.equal(kickReach(nail,0,0,false),66)
+  shoot(nail,52,22,0,0,0)
+  assert.equal(nail.rhythm[0].skills,Number(hot))
+}
+const early=scenario(19)
+close(shoot(early)/speed,1.27)
+early.players[0].y=444.999
+early.gravity(early.players[0])
+close(early.players[0].recovery/early.attributes[0].recovery,.7)
+close(sprint(scenario(20))/base,1.2)
+const noChase=scenario(20)
+noChase.ball.x=noChase.players[0].x+70
+close(sprint(noChase)/base,1)
+const chase=scenario(20)
+chase.lastTouch=1
+shoot(chase)
+close(sprint(chase)/base,1.30)
+chase.players[0].power={type:'slow',life:2}
+close(sprint(chase)/base,.4)
 
 const current=courses('power','chain','sprint','brake')
 const preview=trainingGains(current,'finish')

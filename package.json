@@ -1,11 +1,11 @@
 {
   "name": "after-school-fc",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": true,
   "description": "放课后 FC · A side-view football game for touchscreens and keyboards",
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test": "node tests/balance.mjs && node tests/clips.mjs && node tests/difficulty.mjs && node tests/expert.mjs && node tests/impact.mjs && node tests/items.mjs && node tests/reading.mjs && node tests/talents.mjs && node tests/season.mjs && node tests/playback.mjs && node tests/static.mjs"
+    "test": "node tests/balance.mjs && node tests/clips.mjs && node tests/difficulty.mjs && node tests/expert.mjs && node tests/impact.mjs && node tests/items.mjs && node tests/reading.mjs && node tests/talents.mjs && node tests/season.mjs && node tests/playback.mjs && node tests/roster.mjs && node tests/static.mjs"
   }
 }

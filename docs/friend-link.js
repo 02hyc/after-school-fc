@@ -1,5 +1,5 @@
-import {Match} from './match.js?v=film1'
-import {friendTeams} from './friend-rules.js'
+import {Match} from './match.js?v=squad22'
+import {friendTeams} from './friend-rules.js?v=squad22'
 
 // The public builds always use the same TLS endpoint. Only local development
 // connects to a loopback server; invite URLs cannot change the endpoint.
