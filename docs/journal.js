@@ -1,0 +1,94 @@
+import {names,teamLabel} from './roster.js'
+import {drawPlayer} from './sprites.js'
+import {titleOf,progressOf,career} from './career.js'
+import {talents} from './talents.js'
+import {lanes,gamesPlayed,offer,taken,counts,trainingSummary} from './training.js'
+import {readPattern} from './reading.js'
+
+const portraitMarkup=(id,mood='intro')=>`<canvas width="180" height="204" data-star="${id}" data-pose="${mood}" aria-hidden="true"></canvas>`
+export function paintPortraits(el){
+  for(const c of el.querySelectorAll('[data-star]')){
+    drawPlayer(c.getContext('2d'),0,90,199,187,{index:Number(c.dataset.star),time:.4,mood:c.dataset.pose})
+  }
+}
+export function xpBar(id){
+  const {level,earned,needed}=progressOf(id)
+  return `<div class="xpLine"><b>Lv.${level}</b><i><i style="width:${100*earned/needed}%"></i></i><small>${level===20?'已满级':earned+' / '+needed}</small></div>`
+}
+export function receipt({id,xp,level,was}){
+  const msg=was===level?'':level===5?'解锁星光庆祝':'晋级 · '+titleOf(id)
+  return `<div class="receipt"><div>${portraitMarkup(id,level===was?'idle':'win')}<div><div class="xpName"><b>${names[id]}</b><span>+${xp} 经验</span></div>${xpBar(id)}</div></div>${msg?'<small>'+msg+'</small>':''}</div>`
+}
+
+const exercises=[
+  '<path d="M4 24h11m-7 7h8m-2-14h6M26 11l12 4 6 8m-6-8-11 14 10 6-3 10m-7-16-10 12H6"/><circle cx="42" cy="7" r="3"/>',
+  '<circle cx="29" cy="25" r="17"/><path d="m29 17 8 6-3 9H24l-3-9 8-6Zm0 0V9m8 14 8-4M34 32l5 6M24 32l-5 6m2-15-8-4M3 27h5m-2-9h4M1 35h9"/>',
+  '<path d="M26 5Q16 12 8 12v11q0 12 18 22 18-10 18-22V12q-9 0-18-7ZM17 25l6 6 12-14"/>'
+]
+export function trainingCards(cup){
+  const n=counts(cup)
+  const cards=offer(cup).map(course=>{
+    const {lane,id,name,detail}=course, route=lanes[lane]
+    const bonus=n[lane]===1?'解锁「'+route.advanced+'」':n[lane]>1?route.advanced+'已解锁':'同类两次解锁「'+route.advanced+'」'
+    return `<button class="lesson" style="--tone:${route.color}" data-course="${id}" aria-pressed="false">
+      <span>${route.name}　${n[lane]} → ${n[lane]+1}</span>
+      <svg aria-hidden="true" viewBox="0 0 52 50">${exercises[lane]}</svg>
+      <b>${name}</b><span class="benefit">${detail}</span>
+      <small>${bonus}</small></button>`
+  }).join('')
+  return `<div class="lessonPlayer">${portraitMarkup(cup.avatar)}<b>${names[cup.avatar]}</b><span>已赛 ${gamesPlayed(cup)} 场</span></div>
+   <div class="lessons">${cards}</div><div id="lessonTip" role="status">选择一项训练，本届欧冠内持续生效。</div>`
+}
+export function courseDetails(cup){
+  const n=counts(cup)
+  return taken(cup).length?`<div class="courseList">${taken(cup).map(c=>'<div><b>'+c.name+'</b> '+c.detail+'</div>').join('')}</div>
+   ${lanes.map((r,i)=>n[i]>=2?'<p><em>'+r.advanced+'</em>　'+r.effect+'</p>':'').join('')}`:''
+}
+// Optional stories appear for these pairings in either order, without a stat bonus.
+export const encounters=[
+  [[1,2],'届不到的进球','雪菜说，最后一球踢完，三个人再去一次音乐室吧。','snow'],
+  [[16,17],'云海上的决斗','桐人刚准备出第二脚，亚丝娜已经笑着截走了球。','breeze'],
+  [[0,15],'奉仕部加时赛','八幡想用一场平局交差，雪乃把球摆回了开球点。','petals'],
+  [[3,4],'另一条世界线','红莉栖拿出了落点记录。冈部坚持要把这一页封存。','rain'],
+  [[6,7],'放学后的异常事件','春日宣布下次换一颗会消失的球。有希默默记下了规则。','clear'],
+  [[10,11],'明天仍在这里','训练结束后，两人约好了明天再在同一块草地见面。','fog']
+]
+export const pairing=ids=>encounters.find(([pair])=>pair.every(n=>ids.includes(n)))
+export function duelCard(ids,game,cup){
+  const cols=ids.map((id,i)=>{
+    const t=talents[id]
+    const charge=game?.rhythm[i]
+    const status=charge?(charge.seconds>0?'觉醒 '+charge.seconds.toFixed(1)+' 秒':charge.used?'已觉醒':'能量 '+Math.floor(charge.energy)+'%')+'　·　球技 '+charge.skills+' 次':t.style
+    return `<section class="faceoff"><header>${portraitMarkup(id)}<div><b>${names[id]}</b><small>${status}</small></div></header>
+      <p><em>被动</em>　${t.passive}</p><p><em>${t.skill}</em>　${t.trigger}</p></section>`
+  }).join('')
+  const pattern=game&&readPattern(game.history,game.plan?.reading)
+  const pair=pairing(ids)
+  return `${pair?'<p class="duelName">特别对决　·　'+pair[1]+'</p>':''}<div class="foes">${cols}</div>
+    <div class="opponentNote"><b>${pattern?'对手正在'+pattern.label:'对位建议'}</b>　${pattern?pattern.hint:talents[ids[1]].counter}</div>
+    ${cup?'<p class="workNote">本届训练　'+trainingSummary(cup)+'</p>'+courseDetails(cup):''}`
+}
+export function playerPage(id){
+  const stats=career[id],level=progressOf(id).level
+  const numbers=[['出场',stats.games],['胜场',stats.wins],['进球',stats.goals],['球技',stats.skills],['爆冷',stats.upsets],['欧冠',stats.cups]]
+  return `<div class="playerLog">
+   <div class="logFace">${portraitMarkup(id,level>=3?'win':'idle')}<b>${names[id]}</b><small>${titleOf(id)}</small></div>
+   <div class="logData">${xpBar(id)}
+   <div class="sixStats">${numbers.map(([name,val])=>'<span><b>'+val+'</b>'+name+'</span>').join('')}</div>
+   <p>${level>=20?'已获得传奇称号':level>=5?'星光庆祝已解锁 · 20 级获得传奇称号':level>=3?'专属称号已解锁 · 5 级解锁星光庆祝':'3 级解锁专属称号，5 级解锁星光庆祝'}</p></div></div>
+   <div class="lineupStrip">${career.map((_,i)=>'<button data-log="'+i+'" aria-label="'+names[i]+'" aria-pressed="'+(i===id)+'">'+portraitMarkup(i)+'</button>').join('')}</div>`
+}
+export function albumMarkup(album){
+  const cups=album.cups.map(c=>`<div class="cupMemory"><b>${teamLabel(c.team)}</b><span>${names[c.id]}</span><b>${c.score.join(' – ')}${c.pens?'（点球 '+c.pens.join(' – ')+'）':''}</b><span>${teamLabel(c.rival)}</span></div>`).join('')
+  return `<div class="memoryList">${cups||'<p>夺冠后，这里会留下最近五届决赛的比分。</p>'}
+    <h3>特别对决　${album.encounters.length} / ${encounters.length}</h3>
+    ${encounters.map(([[a,b],title,text],i)=>`<section class="encounter ${album.encounters.includes(i)?'kept':''}">
+      ${portraitMarkup(a)}${portraitMarkup(b)}<div><b>${album.encounters.includes(i)?title:names[a]+' × '+names[b]}</b>
+      <p>${album.encounters.includes(i)?text:'踢完一场，收藏这段回忆。'}</p></div><button data-encounter="${i}">${album.encounters.includes(i)?"重温":"约战"}</button></section>`).join('')}</div>`
+}
+export function readAlbum(raw){
+  const team=n=>Number.isInteger(n)&&n>=0&&n<36
+  const score=s=>Array.isArray(s)&&s.length===2&&s.every(n=>Number.isInteger(n)&&n>=0&&n<1000)
+  const cups=Array.isArray(raw?.cups)?raw.cups.slice(0,5).filter(c=>c&&team(c.team)&&team(c.rival)&&Number.isInteger(c.id)&&talents[c.id]&&score(c.score)&&(!c.pens||score(c.pens))):[]
+  return {cups,encounters:encounters.map((_,i)=>i).filter(i=>Array.isArray(raw?.encounters)&&raw.encounters.includes(i))}
+}

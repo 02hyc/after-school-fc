@@ -7,6 +7,10 @@ import {squads,names,badge,teamLabel as team,shortName} from './roster.js'
 import {titles,standings,aggregate,winner} from './cup.js'
 import {profiles} from './profiles.js'
 import {drawPlayer} from './sprites.js'
+import {talents} from './talents.js'
+import {levelOf,titleOf,progressOf} from './career.js'
+import {trainingDue,trainingSummary,taken,lanes,counts} from './training.js'
+import {pairing} from './journal.js'
 
 export const cupIcon=`<svg class="champCup" viewBox="0 0 130 110" aria-hidden="true">
   <g fill="none" stroke="#b67228" stroke-width="6" stroke-linecap="round">
@@ -50,33 +54,55 @@ function mount(html,onBack){
   find('.return').onclick=onBack
   renderPlayers()
 }
+function playerName(id){
+  const lv=levelOf(id)
+  return `<h2 class="playerName">${profiles[id].name}<small aria-label="熟练度 ${lv} 级">Lv.${lv}</small></h2>`
+}
+function talentNotes(id){
+  const {skill,style,passive,trigger,counter}=talents[id]
+  const {level,earned,needed}=progressOf(id)
+  return `<div class="abilityNotes">
+    <h2>${skill}<small>${style}</small></h2>
+    <dl>
+      <dt>发动</dt><dd>${trigger}</dd>
+      <dt>被动</dt><dd>${passive}</dd>
+      <dt>防守建议</dt><dd>${counter}</dd>
+    </dl>
+    <div class="experience">
+      <b>${titleOf(id)}</b><small>${level===20?'熟练度已满':'熟练度 '+earned+' / '+needed}</small>
+      <progress aria-label="熟练度" value="${earned}" max="${needed}"></progress>
+      <p>${level<3?'达到 Lv.3 解锁专属称号。':''}熟练度记录比赛经验，不增加比赛数值。</p>
+    </div>
+  </div>`
+}
 export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
   let tab=0, pot=Math.floor(teamId/9)
   if(teamId>=36)pot=4
   const title=isCup?'欧冠之路':side?'客队阵容':'主队阵容'
   const pots=['一档','二档','三档','四档']
   if(!isCup)pots.push('国家队')
-  function dossier(id){
+  function dossier(id,page=0){
     const story=profiles[id],stadium=venue(groundOf(id))
-    const flip=delta=>{tap();dossier((id+delta+profiles.length)%profiles.length)}
-    const counter=String(id+1).padStart(2,'0')+' / '+profiles.length
+    const flip=delta=>{tap();dossier((id+delta+profiles.length)%profiles.length,page)}
+    const counter=String(id+1).padStart(2,'0')+'/'+profiles.length
     mount(`<article class="book dossier">
       <div class="cover">
-        <header>${back}<span>人物档案　${counter}</span></header>
+        <header>${back}<span>人物档案 ${counter}</span></header>
         <div class="identity">
           <div class="standee">${player(id)}</div>
-          <div class="nameplate"><h2>${story.name}</h2><p class="parkName">${venueText(stadium)}</p></div>
+          <div class="nameplate">${playerName(id)}<p class="parkName">${venueText(stadium)}</p></div>
         </div>
       </div>
       <div class="paper">
-        <div class="reading">
-          <h3>出场作品</h3>
+        ${tabs(['球员特性','作品与人物'],page)}
+        <div class="reading" tabindex="0">
+          ${page===0?talentNotes(id):`<h3>出场作品</h3>
           <h2>${story.work}</h2>
           <p>${story.story}</p>
           <hr>
           <h3>人物简介</h3>
           <h2>${story.name}</h2>
-          <p>${story.bio}</p>
+          <p>${story.bio}</p>`}
         </div>
         <footer>
           <button class="previous">上一位</button>
@@ -85,6 +111,7 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
         </footer>
       </div></article>`,()=>{tap();render()})
     coverPark(stadium)
+    choose('[data-tab]',i=>{tap();dossier(id,i)})
     find('.previous').onclick=()=>flip(-1)
     find('.following').onclick=()=>flip(1)
     find('.commit').onclick=()=>{personId=id;tap();render()}
@@ -113,7 +140,7 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
         ${potBar}
         <div class="collection ${tab?'players':pot===4?'squads':'clubList'}">${grid}</div>
         <footer>
-          ${tab?'<button class="openBio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>作品与人物</button>':isCup?'<small>联赛踢满 8 轮后按积分排名</small>':'<small></small>'}
+          ${tab?'<button class="openBio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>球技与档案</button>':isCup?'<small>联赛踢满 8 轮后按积分排名</small>':'<small></small>'}
           ${!tab&&!isCup?'<button class="skip">仅换球队</button>':''}
           <button class="commit">${tab?(isCup?'报名参赛':'确认阵容'):'选球员'}</button>
         </footer>
@@ -124,8 +151,11 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
       const stadium=venue(groundOf(personId))
       coverPark(stadium)
       if(tab){
-        const profile=profiles[personId]
-        find('.nameplate').innerHTML='<h2>'+profile.name+'</h2><p>'+profile.work+'</p>'
+        const {skill,style,trigger}=talents[personId]
+        find('.nameplate').innerHTML=`${playerName(personId)}
+          <p class="workLabel">${profiles[personId].work}</p>
+          <div class="signature"><b>${skill}</b><span>${style}</span></div>
+          <p>${trigger}</p>`
         find('.nameplate').setAttribute('aria-live','polite')
         find('.coverNote').innerHTML='<span class="parkName">'+venueText(stadium)+'</span>'
         return
@@ -215,15 +245,48 @@ function matchup(cup,mid,rank){
     <p>${active?home+'　·　'+msg:'本届冠军　'+team(cup.champion)}</p>
     </div>`
 }
+function trainingNotes(cup){
+  const courses=taken(cup)
+  const summary='<b>本届训练</b><span>'+trainingSummary(cup)+'</span>'
+  if(!courses.length)return '<p class="seasonNotes">'+summary+'</p>'
+  const advanced=counts(cup).flatMap((n,i)=>n>=2?[lanes[i]]:[])
+  return `<details class="seasonNotes">
+    <summary>${summary}</summary>
+    <dl>
+      ${courses.map(c=>'<dt>'+c.name+'</dt><dd>'+c.detail+'</dd>').join('')}
+      ${advanced.map(l=>'<dt>'+l.advanced+'</dt><dd>'+l.effect+'</dd>').join('')}
+    </dl>
+  </details>`
+}
+function scouting(cup){
+  const opponent=cup.rounds[cup.round].find(m=>m.a===cup.team).b
+  const rival=cup.avatars[opponent]
+  const encounter=pairing([cup.avatar,rival])
+  const brief=(id,label)=>{
+    const {skill,style,passive,trigger}=talents[id]
+    return `<section>
+      <h3><span>${label}</span>${names[id]}</h3>
+      <h4>${skill}<small>${style}</small></h4>
+      <p>${trigger}</p>
+      <p><b>被动</b>${passive}</p>
+    </section>`
+  }
+  return `<div class="tabBody scouting" tabindex="0">
+    ${encounter?'<h3 class="specialMatch">特别对决 · '+encounter[1]+'</h3>':''}
+    <div class="duelNotes">${brief(cup.avatar,'我方')}${brief(rival,'对手')}</div>
+    <p class="defend"><b>防守建议</b>${talents[rival].counter}</p>
+    ${trainingNotes(cup)}
+  </div>`
+}
 export function showHub(cup,mid,{play,leave,reset,tap,stored}){
   const active=cup.status==='active'
   let tab=active?3:2
   let ko=!active?4:Math.max(0,Math.floor((cup.round-8)/2))
   const rank=standings(cup).findIndex(s=>s.team===cup.team)+1
-  const heading=active?mid?'继续比赛':cup.round<8?'开始第 '+(cup.round+1)+' 轮':'开始比赛':'再战一届'
+  const heading=active?mid?'继续比赛':trainingDue(cup)?'选择训练':cup.round<8?'开始第 '+(cup.round+1)+' 轮':'开始比赛':'再战一届'
   mount(`<article class="book hub">
     <div class="cover">
-      <header>${back}<span>欧冠之路　26 / 27</span></header>
+      <header>${back}<span>欧冠之路 26/27</span></header>
       ${matchup(cup,mid,rank)}
       <button class="commit" id="kickoff">${heading}</button>
     </div>
@@ -236,10 +299,10 @@ export function showHub(cup,mid,{play,leave,reset,tap,stored}){
   </article>`,leave)
   coverPark(cupVenue(cup))
   const draw=()=>{
-    const pageNames=['积分榜','我的赛程','淘汰赛','实力对比']
-    const order=active?[3,0,1,2]:[0,1,2]
+    const pageNames=['积分榜','我的赛程','淘汰赛','实力对比','球员对位']
+    const order=active?[3,4,0,1,2]:[0,1,2]
     const navigation='<nav class="bookTabs">'+order.map(i=>'<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+pageNames[i]+'</button>').join('')+'</nav>'
-    const report=tab===3?matchReport(cupTeams(cup)):[table,fixtures,tree][tab](cup,ko)
+    const report=tab===3?matchReport(cupTeams(cup)):tab===4?scouting(cup):[table,fixtures,tree][tab](cup,ko)
     find('.details').innerHTML=navigation+report
     choose('[data-tab]',i=>{tap();tab=order[i];draw()})
     choose('[data-ko]',i=>{tap();ko=i;draw()})

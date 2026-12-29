@@ -13,6 +13,10 @@ import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js'
 import {showShootout} from './shootout.js'
 import {combo,pickup,effect,aim,iconSVG} from './effects.js'
 import { ballArt, goal } from './art.js'
+import {career,loadCareer,award,levelOf} from './career.js'
+import {readPattern} from './reading.js'
+import {lanes,offer,counts,train,trainingDue,restoreCourses,applyTraining} from './training.js'
+import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js'
 
 const $=id=>document.getElementById(id)
 const canvas=$('screen'), ctx=canvas.getContext('2d',{alpha:false})
@@ -21,11 +25,13 @@ const ball=ballArt()
 let teams=[2,7],people=[0,1],loaded=false
 let cup=null,mid=null,touring=false,period=0,liveTeams=[],liveRound=0,storeOK=true,lastSaved=0
 let site='home',climate='auto',park,fromQuick=null
-const exhibition=()=>localVenue(people,site,climate)
+let album=readAlbum(),returnPanel=null,opponentRead=null
+let challenge=null
+const exhibition=()=>challenge?.venue??localVenue(people,site,climate)
 function exhibitionTeams(){
   // A manually selected ground is neutral. Exhibition and practice share the
   // same conditions without rolling form when either player opens the picker.
-  const host=site==='home'?teams[0]:site==='away'?teams[1]:null
+  const host=challenge?null:site==='home'?teams[0]:site==='away'?teams[1]:null
   return matchTeams(teams,host,exhibition().climate,0,false)
 }
 let practice=false,resetAfter=0
@@ -34,7 +40,7 @@ if(!touchControls)modes.push('同屏双人')
 const validMode=value=>Number.isInteger(value)&&value>=0&&value<modes.length?value:1
 let mode=1,savedMix=null, stats={wins:0,games:0,goals:0,streak:0,best:0,cups:0}
 const lineup=()=>touring?liveTeams:teams
-const indexOf=side=>touring?cup.avatars[liveTeams[side]]:people[side]
+const indexOf=side=>touring?cup.avatars[liveTeams[side]]:(challenge?.ids??people)[side]
 const duo=()=>!practice&&!touring&&mode===3
 const clickTone=()=>sound('ui')
 const duoIds=(arr,max)=>Array.isArray(arr)&&arr.length===2&&arr[0]!==arr[1]&&arr.every(i=>Number.isInteger(i)&&i>=0&&i<max)
@@ -50,9 +56,12 @@ function readState(){
     if(validSite(data.site))site=data.site
     if(validWeather(data.climate))climate=data.climate
     savedMix=data.mix||{muted:!!data.muted}
+    loadCareer(data.career)
+    album=readAlbum(data.album)
     for(const k of Object.keys(stats))if(Number.isSafeInteger(data.stats?.[k])&&data.stats[k]>=0)stats[k]=data.stats[k]
     if(validCup(data.cup)){
       cup=data.cup
+      restoreCourses(cup)
       // Retain the saved fixtures and match but drop the retired wardrobe flag.
       delete cup.wear
     }
@@ -69,7 +78,7 @@ function readState(){
 readState()
 function save(){
   try{
-    localStorage.setItem('afc.v1',JSON.stringify({schema:2,stats,mix:settings(),mode,teams,people,cup,mid,site,climate}))
+    localStorage.setItem('afc.v1',JSON.stringify({schema:2,stats,career,album,mix:settings(),mode,teams,people,cup,mid,site,climate}))
     storeOK=true
   }catch{storeOK=false}
 }
@@ -130,7 +139,7 @@ function soundSettings(){
 }
 $('audio').onclick=soundSettings
 function badges(){
-  const label=cup?.status==='active'?'继续欧冠':'欧冠之路'
+  const label=cup?.status==='active'?(!mid&&trainingDue(cup)?'欧冠训练':'继续欧冠'):'欧冠之路'
   $('enterCup').querySelector('span').textContent=label
   $('enterCup').setAttribute('aria-label',label)
   teams.forEach((id,i)=>{
@@ -233,12 +242,31 @@ function matchFrame(t,dt){
     if(!player||duo())aim(ctx,game,game.restartKind(read(player)),t)
   }
   shadow(b.x,445,12+7*b.y/445)
+  const landing=game.landingHint()??(duo()?game.landingHint(1):null)
+  if(landing!=null){
+    ctx.save();ctx.translate(landing,444)
+    ctx.strokeStyle='#203d59';ctx.lineWidth=6
+    ctx.beginPath();ctx.ellipse(0,0,23,5,0,0,PI*2);ctx.stroke()
+    ctx.strokeStyle='#ffeda3';ctx.lineWidth=3;ctx.stroke()
+    ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,-38);ctx.stroke()
+    ctx.restore()
+  }
   for(let p of players)shadow(p.x,445,23+10*p.y/445)
   for(let i=0;i<2;i++){
     let p=players[i]
     let mood=phase==='goal'?scorer===i?'win':'lose':'play'
     const frozen=p.power?.type==='freeze'
     let jump=mood==='win'?abs(sin(game.delay*8))*19:0
+    if(game.rhythm[i].seconds>0||mood==='win'&&levelOf(indexOf(i))>=5){
+      ctx.save();ctx.translate(p.x,p.y-40-jump)
+      for(let j=0;j<6;j++){
+        const a=t*2+j*PI/3,x=49*cos(a),y=52*sin(a),r=4+3*sin(t*6+j*2)
+        ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x,y-1.55*r)
+        ctx.lineTo(x+r,y);ctx.lineTo(x,y+1.55*r)
+        ctx.fillStyle=j%2?'#fffce8':'#ffdb88';ctx.fill()
+      }
+      ctx.restore()
+    }
     drawPlayer(ctx,i,p.x,p.y-jump,92,{time:frozen?0:t,index:indexOf(i),vy:p.vy,kick:p.kick,run:p.vx/292,air:p.y<444,mood})
     effect(ctx,p,i,t)
     if(p.kick>.2){
@@ -271,10 +299,10 @@ function setCall(label='',big=false,duration=0){
   $('call').textContent=label;$('call').classList.toggle('big',big);announcement=duration
 }
 const tech=[...$('tech').children],popTimers=[0,0]
-function pop(i,text,color){
+function pop(i,text,color,duration=720){
   const el=tech[i]
   el.textContent=text;el.style.background=color
-  clearTimeout(popTimers[i]);popTimers[i]=setTimeout(()=>{el.textContent=''},660)
+  clearTimeout(popTimers[i]);popTimers[i]=setTimeout(()=>{el.textContent=''},duration)
 }
 function clearPops(){
   tech.forEach((e,i)=>{clearTimeout(popTimers[i]);e.textContent=''})
@@ -295,6 +323,12 @@ function hud(){
   const {score,time,overtime}=game,sec=Math.ceil(time)
   for(let i=0;i<2;i++){
     const perk=game.players[i].power,badge=$('b'+i)
+    const form=game.rhythm[i]
+    const meter=$(i?'red':'blue')
+    const fill=round(form.seconds>0?form.seconds/6*100:form.energy)+'%'
+    if(meter.style.getPropertyValue('--charge')!==fill)meter.style.setProperty('--charge',fill)
+    meter.classList.toggle('activeForm',form.seconds>0)
+    meter.classList.toggle('spent',form.used&&!form.seconds||practice)
     let info=i===0&&!touring&&!practice?'快速对战':''
     if(touring){
       if(i===0)info=period?'加时'+(period===1?'上':'下')+'半场':liveRound<8?'欧冠 · 第 '+(liveRound+1)+'/8 轮':titles[liveRound]
@@ -303,6 +337,7 @@ function hud(){
         info='总比分 '+(prev[0]+score[0])+' – '+(prev[1]+score[1])
       }else if(liveRound<16)info=cup.rounds[liveRound].find(m=>m.a===cup.team).home===cup.team?'主场':'客场'
     }
+    if(form.seconds>0&&!practice)info='觉醒 '+Math.ceil(form.seconds)+'s'
     const txt=perk?abilities[perk.type][2]+' '+(perk.type==='freeze'?perk.life.toFixed(1):Math.ceil(perk.life))+'s':info
     const freeze=perk?.type==='freeze'
     if(i===0){
@@ -327,13 +362,26 @@ function hud(){
 function event(e){
   sound(e.type)
   switch(e.type){
+    case 'skill':
+      pop(e.player,e.name,e.player?'#974e47':'#205985',960)
+      burst(e.x,e.y-40,9)
+      break
+    case 'awaken':
+      pop(e.player,'觉醒','#885b23',1150)
+      sound('power')
+      break
     case 'power':
       burst(e.x,e.y,19)
       pop(e.player,abilities[e.kind][2],abilities[e.kind][1])
       break
     case 'kick':
       burst(e.x,e.y,12)
-      if(e.kind&&practice)pop(e.player,combo[e.kind],'#244665')
+      if(e.kind&&practice&&!game.events.some(a=>a.type==='skill'))pop(e.player,combo[e.kind],'#244665')
+      if(!e.player&&!duo()&&!practice){
+        const read=readPattern(game.history,game.plan?.reading)
+        if(read&&opponentRead!==read.kind)pop(1,read.label,'#894b43',1300)
+        opponentRead=read?.kind
+      }
       break
     case 'hit':case 'post':burst(e.x,e.y,7);break
     case 'goal':
@@ -486,6 +534,10 @@ window.addEventListener('keydown',e=>{
       else if(dialog==='reset')hub()
       else if(dialog==='help')returnGuide()
       else if(dialog==='sound')returnSound()
+      else if(dialog==='training')hub()
+      else if(dialog==='quick'&&challenge)showAlbum()
+      else if(dialog==='duel'||dialog==='development')returnPanel()
+      else if(dialog==='log'||dialog==='album')records()
       else closeBox()}
     return
   }
@@ -531,13 +583,17 @@ function quickSetup(level=mode){
   if(!loaded)return
   clickTone()
   const profiles=exhibitionTeams()
-  const row=teams.map((team,i)=>'<div class="quickSide"><canvas width="168" height="180" aria-label="'+names[people[i]]+'"></canvas><b>'+teamLabel(team)+'</b>'+quickReport(profiles[i])+'</div>').join('')
+  const ids=challenge?.ids??people
+  const row=teams.map((team,i)=>'<div class="quickSide"><canvas width="168" height="180" aria-label="'+names[ids[i]]+'"></canvas><b>'+teamLabel(team)+'</b>'+quickReport(profiles[i])+'</div>').join('')
   const choices=modes.map((name,i)=>'<button data-level="'+i+'">'+name.replace('人机 · ','')+'</button>').join('')
   let chosen=level
-  box('quick','快速对战','<div class="quickRow">'+row+'</div><div class="levels">'+choices+'</div><button class="quickPark" aria-label="更换球场与天气">'+venueText(exhibition())+'</button><small>单场比赛，不计入欧冠积分。</small>',
-    [['开始对战',()=>{mode=chosen;save();start()}],['返回',closeBox]])
+  const pair=pairing(ids)
+  const pitchInfo=challenge?'<div class="quickPark fixedVenue">'+venueText(exhibition())+'</div>':
+    '<button class="quickPark" aria-label="更换球场与天气">'+venueText(exhibition())+'</button>'
+  box('quick',challenge?pair[1]:'快速对战','<div class="quickRow">'+row+'</div><div class="levels">'+choices+'</div><div class="quickLinks">'+pitchInfo+'<button id="duelOpen">'+(pair&&!challenge?pair[1]:'球员对位')+' ›</button></div><small>'+(challenge?names[ids[0]]+'　×　'+names[ids[1]]:'单场比赛，不计入欧冠积分。')+'</small>',
+    [['开始对战',()=>{mode=chosen;save();start()}],['返回',challenge?showAlbum:closeBox]])
   $('copy').querySelectorAll('.quickSide canvas').forEach((el,i)=>{
-    drawPlayer(el.getContext('2d'),i,84,174,166,{index:people[i],time:.4,mood:'intro'})
+    drawPlayer(el.getContext('2d'),i,84,174,166,{index:ids[i],time:.4,mood:'intro'})
   })
   const buttons=$('copy').querySelectorAll('[data-level]')
   const chooseLevel=i=>{
@@ -547,7 +603,8 @@ function quickSetup(level=mode){
   }
   buttons.forEach((b,i)=>b.onclick=()=>{chooseLevel(i);clickTone()})
   chooseLevel(validMode(level))
-  $('copy').querySelector('.quickPark').onclick=()=>grounds(chosen)
+  if(!challenge)$('copy').querySelector('.quickPark').onclick=()=>grounds(chosen)
+  $('duelOpen').onclick=()=>openDuel(()=>quickSetup(chosen))
 }
 // A held shot can produce a native button click after the whistle. Keep mouse,
 // pen and touch clicks, even on browsers that still report them as MouseEvents.
@@ -561,6 +618,7 @@ function box(type,heading,html,buttons){
   $('box').classList.toggle('manual',type==='help')
   $('box').classList.toggle('quick',type==='quick')
   $('box').classList.toggle('cupPause',type==='pause'&&touring)
+  $('box').dataset.view=type
   $('heading').textContent=heading;$('copy').innerHTML=html;$('actions').innerHTML=''
   buttons.forEach(([label,fn,pointerOnly],i)=>{
     const button=document.createElement('button')
@@ -572,7 +630,9 @@ function box(type,heading,html,buttons){
   })
   $('veil').hidden=false
   $('box').scrollTop=0
-  if(type!=='end')$('actions').firstChild.focus({preventScroll:true})
+  $('copy').scrollTop=0
+  paintPortraits($('copy'))
+  if(type!=='end'&&type!=='training')$('actions').firstChild.focus({preventScroll:true})
 }
 function closeBox(){
   pauseMusic(false)
@@ -619,7 +679,7 @@ function hub(){
   if(!cup)return signUp()
   home();panelMode()
   fetchScene(cupVenue(cup))
-  const play=()=>kickoff(true)
+  const play=()=>!mid&&trainingDue(cup)?trainingRoom():kickoff(true)
   showHub(cup,mid,{tap:clickTone,stored:storeOK,leave:home,reset:signUp,
     play:cup.round>0&&!mid?clickToPlay(play):play})
 }
@@ -633,6 +693,20 @@ function pickSide(e){
   if(abs(abs(x-W/2)-spread)<menuHeight*.43)select(x>W/2?1:0)
 }
 function returnGuide(){closeBox();if(game)pause()}
+function openDuel(back){
+  returnPanel=back;clickTone()
+  box('duel','球员对位',duelCard([indexOf(0),indexOf(1)],game,touring?cup:null),
+    [['返回',back],['成长与觉醒',()=>development(()=>openDuel(back))]])
+}
+function development(back){
+  returnPanel=back
+  box('development','成长与觉醒',
+    '<div class="rulesList"><p><b>球技</b>选择球员查看触发条件。连续使用同一种射门，电脑会调整防线。换两次球路可以打乱预判。</p>'+
+    '<p><b>觉醒</b>射门、门前拦截、中框、球技、道具和失球会累积能量。队名下的能量条满后，自动觉醒 6 秒，起步、出脚和球技恢复更快。每队每场一次。</p>'+
+    '<p><b>欧冠训练</b>每踢完两场且仍在参赛，就能三选一。同类训练两次额外解锁专长。新赛季清空训练，直通轮不计场次。</p>'+
+    '<p><b>球员生涯</b>踢完比赛获得经验，进球、胜利、球技等有额外奖励。等级跨届保留，只影响称号和庆祝。在首页的战绩里查看。</p></div>',
+    [['返回',back]])
+}
 function keyGuide(two){
   return two?'左方 A D 移动，W 跳跃，F 射门<br>右方 ← → 移动，↑ 跳跃，↓ 射门':'← → 移动，↑ 跳跃，空格射门'
 }
@@ -640,7 +714,7 @@ function showInfo(){
   sound('ui')
   const first=duo()?'同屏双人各守一侧，朝对方球门的方向是前进。':'你守左门，往右进攻。点球员可换人。'
   const note=touchControls?'左手按方向，右手点射门。长按可以连续出脚。':keyGuide(duo())
-  box('help','玩法','<p><em>'+first+'</em></p><p>'+note+'</p><div class="moveList"><b>前进＋射门</b><span>低平劲射，穿过脚下</span><b>后退＋射门</b><span>挑过头顶，落向门前</span><b>跳跃＋射门</b><span>空中接球，凌空抽射</span><b>单按射门</b><span>中等高度的弧线球</span></div><p class="note">丢球方发定位球，4 秒后自动开球。练习时不限时，可以预览球路。</p>',[...(game?[]:[['定位球练习',drill]]),['场上道具',itemGuide],['欧冠赛制',rules],['球队实力',strengthGuide],['返回',returnGuide]])
+  box('help','玩法','<p><em>'+first+'</em></p><p>'+note+'</p><div class="moveList"><b>前进＋射门</b><span>低平劲射，穿过脚下</span><b>后退＋射门</b><span>挑过头顶，落向门前</span><b>跳跃＋射门</b><span>空中接球，凌空抽射</span><b>单按射门</b><span>中等高度的弧线球</span></div><p class="note">丢球方发定位球，4 秒后自动开球。练习时不限时，可以预览球路。</p>',[...(game?[]:[['定位球练习',drill]]),['球员对位',()=>openDuel(showInfo)],['成长与觉醒',()=>development(showInfo)],['场上道具',itemGuide],['欧冠赛制',rules],['球队实力',strengthGuide],['返回',returnGuide]])
 }
 function strengthGuide(){
   box('help','球队实力','<p><em>本场实力是四项能力的平均值，单项上限 99。</em></p><p>速度决定跑动和加速，射门影响球速与出脚间隔，弹跳影响起跳和头球，防守影响急停与落地恢复。</p><p>主队享受主场加成。碰到擅长的天气，客队也能加成。自选球场和欧冠决赛没有主场加成。</p><p>欧冠每场有状态起伏，基础实力落后至少 8 分的球队还可能爆发。状态在赛前确定，读档不会重抽。</p>',[['返回玩法',showInfo]])
@@ -659,17 +733,62 @@ function drill(){
 function resetDrill(){
   // Reuse live restart physics and controls without touching saved matches or stats.
   game.serve(1);game.time=60;game.nextPickup=8;game.clearPowers()
+  for(const player of game.rhythm)player.energy=0
+  for(const player of game.formState.players)player.cooldown=0
   resetAfter=2.35;trail=[];fx=[];setCall();clearPops()
 }
 function rules(){
   box('help','2026/27 欧冠','<p>选择俱乐部和球员后，阵容锁定至本届结束。8 轮联赛，胜 3 分，平 1 分。</p><p>前 8 名直通十六强，第 9 至 24 名踢附加赛。其余球队出局。</p><p>决赛单场，其余淘汰赛踢主客场两回合。总比分相同，加时上下半场各 10 秒，仍平则点球决胜。</p>',[['返回玩法',showInfo]])
 }
 $('help').onclick=showInfo
-$('records').onclick=()=>{
+function showAlbum(){
+  if(challenge){
+    challenge=null
+    if(!game){resize();panelMode()}
+    playGround(exhibition().key)
+  }
+  box('album','纪念册',albumMarkup(album),[['返回战绩',records]])
+  for(const btn of $('copy').querySelectorAll('[data-encounter]'))btn.onclick=()=>{
+    const [ids,,,weather]=encounters[Number(btn.dataset.encounter)]
+    challenge={ids,venue:localVenue(ids,'home',weather)}
+    fetchScene(challenge.venue)
+    playGround(challenge.venue.key)
+    quickSetup()
+  }
+}
+function records(){
   sound('ui')
-  box('records','单人战绩','<div class="stats"><div><strong>'+stats.games+'</strong>场次</div><div><strong>'+stats.wins+'</strong>胜场</div><div><strong>'+stats.goals+'</strong>进球</div></div><p>最佳连胜　<em>'+stats.best+'</em> 场　奖杯 <em>'+stats.cups+'</em> 座</p><p>战绩保存在这台设备上</p>',[['返回',closeBox]])
+  box('records','单人战绩','<div class="stats"><div><strong>'+stats.games+'</strong>场次</div><div><strong>'+stats.wins+'</strong>胜场</div><div><strong>'+stats.goals+'</strong>进球</div></div><p>最佳连胜　<em>'+stats.best+'</em> 场　奖杯 <em>'+stats.cups+'</em> 座</p><p>战绩保存在这台设备上</p>',[['球员生涯',()=>playerLog(cup?.avatar??people[0])],['纪念册',showAlbum],['返回',closeBox]])
+}
+$('records').onclick=records
+$('records').title='战绩与球员生涯'
+function playerLog(id){
+  box('log','球员生涯',playerPage(id),[['返回战绩',records]])
+  for(const el of $('copy').querySelectorAll('[data-log]'))el.onclick=()=>{clickTone();playerLog(+el.dataset.log)}
+}
+function trainingRoom(){
+  if(mid||!trainingDue(cup))return hub()
+  // Freeze the existing pitch; switching to the home scene here would clear it.
+  $('clubPanel').hidden=true
+  let selected
+  box('training','赛间训练',trainingCards(cup),[['确认训练',()=>{
+    if(!selected||!train(cup,selected.id))return
+    save();hub()
+  },true],['返回赛程',hub]])
+  const confirm=$('actions').firstChild,rows=offer(cup),n=counts(cup)
+  confirm.disabled=true
+  const buttons=[...$('copy').querySelectorAll('[data-course]')]
+  buttons.forEach((btn,i)=>btn.onclick=()=>{
+    clickTone()
+    selected=rows[i]
+    const lane=lanes[selected.lane]
+    buttons.forEach(el=>el.setAttribute('aria-pressed',String(el===btn)))
+    $('lessonTip').textContent=(n[selected.lane]===1?'本次解锁':n[selected.lane]>=2?'已经解锁':'同类训练两次解锁')+'「'+lane.advanced+'」 · '+lane.effect
+    confirm.disabled=false
+  })
 }
 function home(){
+  challenge=null
   closeBox();game=null;touring=false;practice=false;period=0;liveTeams=[]
   $('match').hidden=true;$('menu').hidden=false;$('tools').hidden=false
   badges();resize()
@@ -682,11 +801,17 @@ function difficulty(){
   if(liveRound<8)return 1
   return (liveRound>=14||cupTeams(cup,liveRound)[1].overall>=90)?2:1
 }
+function prepareMatch(match){
+  const ground=touring?cupVenue(cup,liveRound):exhibition()
+  match.setRoster([indexOf(0),indexOf(1)],ground.climate)
+  return touring?applyTraining(match,cup):match
+}
 function newGame(){
   const levels=touring?cupTeams(cup,liveRound):exhibitionTeams()
-  return new Match(difficulty(),lineup().map(i=>squads[i][2]),touring,levels)
+  return prepareMatch(new Match(difficulty(),lineup().map(i=>squads[i][2]),touring,levels))
 }
 function kickoff(champions=false){
+  if(champions&&!mid&&trainingDue(cup))return trainingRoom()
   unlock();closeBox();clearPops()
   touring=champions
   if(touring){
@@ -694,7 +819,8 @@ function kickoff(champions=false){
     liveTeams=[cup.team,nextOpponent(cup)]
   }
   period=touring&&mid?mid.period:0
-  game=touring&&mid?Match.restore(mid.match).setTeams(cupTeams(cup,liveRound),difficulty()):newGame()
+  game=touring&&mid?prepareMatch(Match.restore(mid.match).setTeams(cupTeams(cup,liveRound),difficulty())):newGame()
+  opponentRead=readPattern(game.history,game.plan?.reading)?.kind
   $('match').hidden=false;$('menu').hidden=true;$('tools').hidden=true
   for(let i=0;i<2;i++){
     const el=$(i?'red':'blue')
@@ -730,7 +856,10 @@ function pause(){
   const soundButton=['声音设置',soundSettings]
   const buttons=touring?[['继续比赛',closeBox],['积分榜',pauseStandings],['玩法',showInfo],soundButton,[storeOK?'保存并退出':'返回赛程',saveExit]]:
     [['继续比赛',closeBox],['玩法',showInfo],['重新开始',start],soundButton,['返回主菜单',home]]
-  box('pause','比赛暂停','<div class="pausePark">'+venueText(park)+'</div><p><em>'+title+'</em>　 '+game.score.join(' : ')+'</p>',buttons)
+  const read=readPattern(game.history,game.plan?.reading)
+  const tactic=read?'对手正在'+read.label+' · 查看对位':'球员对位与球技'
+  box('pause','比赛暂停','<div class="pausePark">'+venueText(park)+'</div><p><em>'+title+'</em>　 '+game.score.join(' : ')+'</p><button id="pauseDuel">'+tactic+' ›</button>',buttons)
+  $('pauseDuel').onclick=()=>openDuel(returnGuide)
 }
 $('pause').onclick=()=>{sound('ui');pause()}
 function record(winner){
@@ -744,9 +873,11 @@ function finish(winner){
     const decisive=liveRound===16||(liveRound>=9&&liveRound%2)
     if(decisive&&(period===1||total[0]===total[1])){
       if(period<2){
-        const old=game.score
+        const old=game
         period++
-        game=newGame();game.score=[...old];game.time=10
+        game=newGame();game.score=[...old.score];game.time=10
+        game.rhythm=old.rhythm;game.history=old.history
+        game.formState.players.forEach((p,i)=>{p.cooldown=old.formState.players[i].cooldown})
         fx=[];trail=[];remaining=1.74;release();hud()
         setCall(period===1?'加时上半场':'加时下半场')
         checkpoint()
@@ -756,11 +887,26 @@ function finish(winner){
     settleCup()
     return
   }
-  if(!duo()){record(winner);save()}
+  if(!duo())record(winner)
+  const earned=settlePlayers(winner)
+  save()
   const heading=duo()?shortName(teams[winner])+'获胜':winner?'惜败':'你赢了！'
   setCall();hud()
-  const detail=duo()?'同屏双人 · 单场结束':'快速对战 · 不计入欧冠积分'
-  box('end',heading,'<strong>'+game.score.join(' : ')+'</strong><p><em>'+detail+'</em></p>',[['再来一局',start,true],[cup?.status==='active'?'继续欧冠':'欧冠之路',()=>{home();hub()}],['返回主菜单',home]])
+  const detail=challenge?pairing(challenge.ids)[1]:duo()?'同屏双人 · 单场结束':'快速对战 · 不计入欧冠积分'
+  box('end',heading,'<strong>'+game.score.join(' : ')+'</strong><p><em>'+detail+'</em></p>'+earned,[['再来一局',start,true],[cup?.status==='active'?'继续欧冠':'欧冠之路',()=>{home();hub()}],['返回主菜单',home]])
+}
+function settlePlayers(winner,champion=false,upset=false,pens=null){
+  const ids=[indexOf(0),indexOf(1)]
+  const pair=pairing(ids)
+  const number=encounters.indexOf(pair)
+  const discovery=pair&&!album.encounters.includes(number)
+  if(discovery)album.encounters.push(number)
+  if(champion){
+    album.cups.unshift({team:liveTeams[0],rival:liveTeams[1],id:ids[0],score:[...game.score],pens})
+    album.cups.length=min(5,album.cups.length)
+  }
+  const rewards=(duo()?[0,1]:[0]).map(i=>receipt(award(ids[i],game.score[i],winner===i,game.rhythm[i].skills,champion,upset)))
+  return '<div class="receipts">'+rewards.join('')+'</div>'+(discovery?'<div class="discovery">纪念册新增 · '+pair[1]+'</div>':'')
 }
 function totals(){
   const prior=firstLeg(cup,liveRound)
@@ -791,6 +937,7 @@ function settleCup(pens=null){
   mid=null
   const champion=cup.status==='champion'
   if(champion)stats.cups++
+  const earned=settlePlayers(result,champion,upset,pens)
   save()
   let headline=result===null?'握手言和':result?'本场告负':'本场获胜'
   let detail=''
@@ -810,8 +957,9 @@ function settleCup(pens=null){
   }
   setCall();hud()
   const next=cup.status==='active'?'<p>下一场　'+teamLabel(nextOpponent(cup))+'</p>':champion?'<p>'+teamLabel(cup.team)+'　·　'+names[cup.avatar]+'</p>':''
-  const buttons=cup.status==='active'?[[cup.round<8?'踢第 '+(cup.round+1)+' 轮':'下一场',()=>kickoff(true),true],['查看赛程',hub]]:[['查看赛果',hub],['返回主菜单',home]]
-  box('end',headline,(champion?cupIcon:'')+'<strong>'+score.join(' : ')+'</strong><p><em>'+detail+'</em></p>'+next,buttons)
+  const nextLabel=trainingDue(cup)?'选择训练':cup.round<8?'踢第 '+(cup.round+1)+' 轮':'下一场'
+  const buttons=cup.status==='active'?[[nextLabel,()=>kickoff(true),true],['查看赛程',hub]]:[['查看赛果',hub],['返回主菜单',home]]
+  box('end',headline,(champion?cupIcon:'')+'<strong>'+score.join(' : ')+'</strong><p><em>'+detail+'</em></p>'+next+earned,buttons)
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){release();pause()}})
 window.addEventListener('pagehide',checkpoint)

@@ -1,0 +1,220 @@
+/* Keep both meters in the existing nameplates, away from play. */
+#board b{position:relative;justify-content:center;padding-bottom:.22em}
+#board b::after{
+  position:absolute;content:"";height:clamp(2px,.32vh,4px);bottom:-.38em;left:9%;width:82%;border-radius:5px;
+  background:linear-gradient(to right,#94d8ff var(--charge,0%),#f1f6ff33 var(--charge,0%))
+}
+#board #red::after{background:linear-gradient(to right,#ffb9ae var(--charge,0%),#f1f6ff33 var(--charge,0%))}
+#board b.activeForm::after,#board #red.activeForm::after{background:linear-gradient(to right,#ffdd83 var(--charge),#ffdda239 var(--charge));box-shadow:0 0 4px #fbb82e99}
+#board b.spent::after{visibility:hidden}
+#tech{width:min(78%,130vh)}
+#tech span{max-width:25%;text-align:center;white-space:nowrap}
+#tech span:first-child{background:#265675}
+#tech span:last-child{background:#92594c}
+.quickLinks{display:flex;gap:.48em;align-items:stretch;margin-bottom:.24em}
+#box .quickLinks .quickPark{flex:1;margin:0;font-size:.85em;padding-inline:.48em}
+#duelOpen,#pauseDuel{background:#dae7e4;color:#23574e;padding:.48em .94em;gap:.4em;border-radius:8px;font-size:.85em;font-weight:700}
+#pauseDuel{margin:.62em auto 0;min-height:34px}
+#box[data-view=training],#box[data-view=duel],#box[data-view=log],#box[data-view=album],#box[data-view=development]{width:min(100%,750px);padding:clamp(16px,3vh,28px);gap:clamp(10px,2vh,18px)}
+#box:is([data-view=training],[data-view=duel],[data-view=log],[data-view=album],[data-view=development]) #copy{font-size:clamp(15px,2vh,19px);line-height:1.42}
+#box #actions button:disabled{background:#d9dedf;color:#62727d;box-shadow:none;cursor:default}
+#box button:focus-visible{outline-color:#407ca0;outline-width:2px}
+#box [data-star]{object-fit:contain;display:block;pointer-events:none}
+.lessonPlayer{display:flex;align-items:center;justify-content:center;gap:.65em;margin-bottom:.8em;color:#263950}
+.lessonPlayer canvas{height:2.9em;width:2.8em}
+.lessonPlayer span{font-size:.93em;color:#566776}
+.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,1.5vw,15px)}
+.lesson{
+  display:flex;flex-flow:column;border:2px solid transparent;border-radius:12px;position:relative;min-width:0;
+  background:#e7ebea;color:var(--tone);padding:.86em .24em 1em;gap:.45em;line-height:1.28;white-space:normal
+}
+.lesson:first-child{background:#e3ecf1}
+.lesson:nth-child(2){background:#f3e5df}
+.lesson:nth-child(3){background:#dfece4}
+.lesson[aria-pressed=true]{border-color:var(--tone);box-shadow:0 2px 8px #1b324921}
+.lesson[aria-pressed=true]:after{content:"✓";position:absolute;top:-1px;right:-1px;width:1.6em;height:1.6em;background:var(--tone);color:white;display:grid;place-items:center;border-radius:0 10px 0 12px}
+.lesson svg{width:clamp(36px,7vh,70px);height:clamp(36px,7vh,70px);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;margin:.26em 0}
+.lesson b{font-size:1.32em;letter-spacing:.04em}
+.lesson small{font-weight:600;font-size:.79em}
+.lesson .benefit{font-size:.92em;color:#253a4e;margin-block:.18em}
+#lessonTip{margin-top:.95em;color:#475c71;font-size:.95em}
+#box[data-view=training] #actions button:first-child{flex-grow:1.75}
+.foes,.courseList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.66em;text-align:left}
+.faceoff{padding:.95em 1.15em;background:#e3ecf1;border-radius:12px}
+.faceoff+section{background:#f2e6e0}
+.faceoff header{display:flex;align-items:center;gap:.6em;margin-bottom:.5em}
+.faceoff header b,.logFace b{font-size:1.15em}
+.faceoff header small,.logFace small{display:block;color:#495e6d;margin-top:.18em}
+.faceoff header canvas{height:clamp(56px,10vh,85px);width:clamp(50px,9vh,78px)}
+.faceoff p,.courseList div,.rulesList p{font-weight:500}
+#copy .faceoff em,.rulesList b{font-weight:800;margin-right:.42em}
+#copy .faceoff+section em{color:#994b3e}
+.opponentNote{border-radius:8px;color:#205646;background:#e0ebe2;padding:.64em .86em;margin-top:.7em}
+.workNote,.courseList{margin-top:.68em}
+.courseList{gap:.28em .75em;padding:.55em .85em;background:#e7ebe9;border-radius:8px;font-size:.88em}
+.duelName,.discovery{color:#935431}
+.duelName{margin-bottom:.6em}
+.rulesList{text-align:left}
+.rulesList p{padding:.62em .5em;border-bottom:1px solid #2234561c}
+.rulesList b{color:#285670}
+.receipts{display:flex;gap:.42em;justify-content:center;margin-top:.6em}
+.receipt{flex:1;max-width:365px;background:#e6edec;text-align:left;padding:.55em .68em;border-radius:10px;font-size:.8em;min-width:0}
+.receipt>div,.xpName,.xpLine{display:flex;align-items:center;gap:.54em}
+.receipt>div>div{flex:1}
+.receipt canvas{width:2.9em;height:3.15em}
+.xpName{justify-content:space-between;white-space:nowrap}
+.xpName span,.receipt>small{color:#246351;font-weight:700;font-size:.9em}
+.receipt>small{text-align:center;display:block}
+.xpLine{font-size:.9em;color:#375c7d;font-variant-numeric:tabular-nums}
+.xpLine small{color:#4c626f}
+.xpLine>i{flex:1;height:6px;background:#bccbd1;border-radius:6px;overflow:hidden}
+.xpLine>i>i{display:block;height:100%;background:#326e88}
+.receipts:has(.receipt+.receipt) canvas{display:none}
+.receipt+.receipt{background:#efe6df}
+.discovery{margin-top:.36em;font-size:.8em}
+#box[data-view=end]{width:min(100%,558px)}
+#box[data-view=end] #actions{gap:9px}
+#box[data-view=end] #actions button{min-width:5.25em}
+#box[data-view=log] .playerLog{background:#e6edec;border-radius:12px;display:grid;grid-template-columns:30% 1fr;padding:1em;gap:.8em}
+.logFace{display:flex;flex-flow:column;align-items:center;justify-content:center}
+.logFace canvas{width:80%;height:clamp(85px,18vh,170px);margin-bottom:.36em}
+.logData{padding:.4em;display:flex;flex-direction:column;justify-content:space-evenly;gap:.65em}
+.logData p{font-size:.88em;color:#436377}
+.sixStats{display:grid;grid-template-columns:repeat(3,1fr);row-gap:.4em;line-height:1.28}
+.sixStats span{font-size:.86em;color:#526877}
+.sixStats b{color:var(--ink);display:block;font-size:1.5em}
+.lineupStrip{display:grid;gap:5px;grid-template-columns:repeat(9,minmax(0,1fr));margin-top:1em}
+.lineupStrip button{border:2px solid transparent;border-radius:8px;background:#eaebe5;padding:2px}
+.lineupStrip canvas{width:100%;height:clamp(40px,7vh,65px)}
+.lineupStrip [aria-pressed=true]{border-color:#235576;background:#dbe8ed}
+.memoryList{text-align:left}
+.memoryList>p{color:#52677b;text-align:center}
+.memoryList h3{margin:.9em 0 .4em}
+.encounter,.cupMemory{display:flex;align-items:center;gap:.4em;border-top:1px solid #23303f1c;padding:.67em 0}
+.encounter canvas{width:3em;height:3.3em}
+.encounter:not(.kept) canvas{filter:grayscale(1);opacity:.67}
+.encounter.kept b,.cupMemory b{color:#875026}
+.encounter p{color:#44596b;font-weight:500;font-size:.92em}
+.cupMemory{justify-content:space-between;font-size:.93em}
+.cupMemory .crest{margin-right:.24em}
+@media (orientation:landscape) and (max-height:540px){
+ #box[data-view]{gap:10px}
+ #box:is([data-view=training],[data-view=duel],[data-view=log],[data-view=album],[data-view=development],[data-view=end]){padding:12px 18px;gap:9px}
+ #box[data-view] #heading{font-size:21px}
+ #box[data-view] #actions{gap:8px}
+ #box[data-view] #actions button{font-size:16px;min-height:36px;height:39px}
+ #box[data-view] #copy{font-size:15px}
+ .lessonPlayer{margin-bottom:.5em}
+ .lessonPlayer canvas{height:2.3em;width:2.1em}
+ .lesson{padding:.62em .14em;gap:.32em}
+ .lesson svg{margin:0;width:38px;height:38px}
+ .lesson b{font-size:1.17em}
+ #lessonTip{margin-top:.58em}
+ #box[data-view=training] #copy{font-size:15px}
+ .quickLinks{margin-bottom:0}
+ .quickLinks #duelOpen{font-size:14px}
+ .faceoff{padding:.48em .83em}
+ .faceoff header{margin-bottom:.12em}
+ .faceoff header canvas{width:44px;height:49px}
+ #box[data-view=log] .playerLog{padding:.4em;gap:.5em}
+ .logFace canvas{height:72px;margin-bottom:0}
+ .logData{gap:.2em}
+ .lineupStrip{margin-top:.52em}
+ .lineupStrip canvas{height:34px}
+ #box.manual #actions{display:grid;grid-template-columns:repeat(4,1fr)}
+ #box.manual #actions button{min-width:0;font-size:14px}
+ #box.manual #actions>:last-child{grid-column:auto/span 2}
+ .receipt{font-size:13px;padding:.3em .62em}
+ .receipt canvas{width:36px;height:40px}
+ .receipts{margin-top:.44em}
+ #copy .stats{padding-bottom:.5em}
+ #box[data-view=end] .champCup{height:34px;margin-bottom:.2em}
+}
+@media(orientation:landscape) and (max-height:365px){
+ #box[data-view]{gap:6px}
+ #box[data-view=training]{padding:9px 12px}
+ #box[data-view=training] #copy{font-size:14px}
+ .lesson svg{height:27px;width:27px}
+ .lesson{gap:.22em;padding:.42em .18em}
+ .lessonPlayer canvas{display:none}
+ .quickLinks #duelOpen{font-size:12px}
+ #box[data-view] #actions button{height:35px;min-height:33px;font-size:15px}
+}
+@media(max-width:650px){
+ #box .quickLinks .quickPark{padding-inline:.4em;font-size:12px}
+ .lesson .benefit{font-size:.86em}
+ .faceoff p{font-size:14px}
+ #tech{top:22%;width:75%}
+}
+@media(orientation:portrait) and (max-width:600px){
+ .foes,.lessons{grid-template-columns:1fr}
+ .lesson{display:grid;grid-template-columns:auto 1fr;gap:.25em;padding:.52em}
+ .lesson svg{display:none}
+ .lesson span,.lesson small{font-size:13px}
+ .lineupStrip{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .receipt canvas{display:none}
+ .receipts{flex-direction:column}
+ .quickLinks{flex-direction:column}
+ .quickLinks .quickPark{min-height:36px}
+ .logFace b,.logFace small{font-size:.9em}
+ .encounter canvas{width:2em}
+}
+
+/* Keep navigation reachable when a long scouting note or album needs to scroll. */
+#box:is(.manual,[data-view=duel],[data-view=log],[data-view=album],[data-view=development],[data-view=training],[data-view=end]) #copy{
+  flex-shrink:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+#box button[data-course]{touch-action:pan-y}
+#box .receipts .receipt:has(+.receipt) canvas,#box .receipt+.receipt canvas{display:none}
+#box:not(.cupPause)[data-view=pause] #actions{display:grid;grid-template-columns:1fr 1fr}
+#box:not(.cupPause)[data-view=pause] #actions>:first-child{grid-column:span 2}
+@media(orientation:landscape) and (max-height:540px){
+ #box:not(.cupPause)[data-view=pause]{width:min(95%,580px);padding:12px 16px}
+ #box:not(.cupPause)[data-view=pause] #actions{display:flex}
+ #box:not(.cupPause)[data-view=pause] #actions button{min-width:5.4em}
+ #box.manual #actions:not(:has(:nth-child(4))){display:flex}
+ #box.manual #actions:has(:nth-child(6)):not(:has(:nth-child(7))){grid-template-columns:repeat(3,1fr)}
+ #box.manual #actions:has(:nth-child(6)):not(:has(:nth-child(7)))>:last-child{grid-column:auto}
+}
+@media(orientation:landscape) and (max-height:365px){
+ #box[data-view=training] .lessonPlayer{display:none}
+ #box[data-view=training] .lesson svg{height:22px}
+ #box:is(.manual,[data-view=duel],[data-view=log],[data-view=album],[data-view=development]){padding:8px 12px;gap:6px}
+ #box.manual #copy{font-size:13px}
+ #box.manual #actions{gap:5px}
+ #box.manual #actions button{font-size:14px;min-height:31px;height:33px}
+ #box[data-view=duel] #copy{font-size:13px}
+ .duelName{margin-bottom:.25em}
+ .faceoff header canvas{width:31px;height:34px}
+ .faceoff header b{font-size:14px}
+ #copy .faceoff p{font-size:13px;line-height:1.33}
+ .opponentNote{padding:.42em;margin-top:.35em}
+ #box[data-view=log] .playerLog{grid-template-columns:26% 1fr;padding:.2em}
+ #box[data-view=log] #copy{font-size:13px}
+ .logFace canvas{height:54px}
+ .logData{padding:0}
+ .sixStats{font-size:12px}
+ .lineupStrip{grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;margin-top:6px}
+ .lineupStrip canvas{height:29px}
+ .lineupStrip button{padding:0}
+}
+@media(max-width:540px) and (orientation:landscape){
+ #box[data-view=training] .lesson{font-size:13px}
+ #box[data-view=training] .lesson .benefit{min-height:2.7em;display:grid;place-items:center}
+ #box[data-view=training] .lesson small{font-size:11px}
+ #box:not(.cupPause)[data-view=pause] #actions{display:grid;grid-template-columns:repeat(4,1fr)}
+ #box:not(.cupPause)[data-view=pause] #actions>:first-child{grid-column:span 4}
+ #box:not(.cupPause)[data-view=pause] #actions button{min-width:0;font-size:14px}
+}
+@media(orientation:landscape) and (max-height:320px){
+ #box[data-view=log] .logFace canvas{height:45px}
+ #box[data-view=log] .logData p{display:none}
+ #box[data-view=log] .sixStats{display:flex;justify-content:space-around}
+ #box[data-view=log] .logFace{display:grid;grid-template-columns:35% 65%;grid-template-rows:1fr 1fr}
+ #box[data-view=log] .logFace canvas{grid-row:span 2;width:100%;height:52px}
+ #box[data-view=log] .logFace b{font-size:13px}
+ #box[data-view=log] .logFace small{font-size:11px}
+}
+.quickLinks .fixedVenue::after{display:none}
+.encounter button{margin-left:auto;padding:.46em .92em;min-height:36px;border-radius:7px;color:#fff;background:#2c506a;font-size:.96em;flex:none}
+.encounter.kept button{background:#dce8eb;color:#27536c}

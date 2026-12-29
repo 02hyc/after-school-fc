@@ -1,3 +1,8 @@
+import {adjustRun, specialShot, talents, useTalent} from './talents.js'
+import {climates} from './grounds.js'
+import {rhythmState,charge,tickRhythm} from './rhythm.js'
+import {adjustJump, adjustTarget, observeShot, readPattern, shotHistory} from './reading.js'
+
 // Coordinates are in stadium units. The simulation runs independently of the display.
 const WIDTH = 960, FLOOR = 445, MOUTH = 74, BAR = 297, R = 19
 const MIN_X = 33, MAX_X = WIDTH - MIN_X, HEAD = 59, HEAD_R = 31
@@ -130,6 +135,27 @@ function power(item) {
   if (item === null) return null
   return {type: choice(item.type, POWERS), life: number(item.life, 0, 5)}
 }
+
+// All the timers use live ball time; a goal stops the clock and breaks combos.
+function formState(state) {
+  const old = state ? pair(state.players) : [{}, {}]
+  return {
+    bounce: number(state?.bounce ?? 0, 0, .16),
+    players: old.map(p => ({
+      cooldown: number(p.cooldown ?? 0, 0, 6),
+      rush: number(p.rush ?? 0, 0, .5),
+      dash: number(p.dash ?? 0, 0, .65),
+      watch: number(p.watch ?? 0, 0, .96),
+      follow: number(p.follow ?? 0, 0, .72)
+    }))
+  }
+}
+function rosterIds(ids) {
+  return pair(ids).map(id => {
+    check(Number.isInteger(id) && id >= 0 && id < talents.length)
+    return id
+  })
+}
 function matchState(s) {
   const traits = pair(s.traits).map(t => choice(t, TRAITS))
   const phase = choice(s.phase, ['play', 'goal', 'end'])
@@ -152,6 +178,11 @@ function matchState(s) {
     b.vx === 0 && b.vy === 0 && b.y === FLOOR - R && b.x === (restart.player ? 645 : 315))
   return {
     traits, phase, time, overtime, allowDraw, score, scorer, delay, restart,
+    history: shotHistory(s.history),
+    roster: s.roster ? rosterIds(s.roster) : null,
+    climate: choice(s.climate ?? 'clear', Object.keys(climates)),
+    formState: formState(s.formState),
+    rhythm: rhythmState(s.rhythm),
     acc: number(s.acc, -1e-9, phase === 'end' ? .1 : STEP),
     lastTouch: team(s.lastTouch), nextPickup: number(s.nextPickup, 0, 9),
     sinceContact: number(s.sinceContact, 0), crowded: number(s.crowded, 0),
@@ -195,7 +226,9 @@ export class Match {
     this.overtime = false
     this.score = [0, 0]
     this.events = []
+    this.history = []
     this.acc = 0
+    this.rhythm = rhythmState()
     this.serve()
     this.setTeams(teams)
   }
@@ -208,6 +241,23 @@ export class Match {
     this.plan = teams ? tactics(teams[1], SKILL.indexOf(this.cpu)) : null
     this.players.forEach((p, i) => { p.attributes = this.attributes?.[i] })
     return this
+  }
+
+  setRoster(ids, climate = 'clear') {
+    this.roster = ids ? rosterIds(ids) : null
+    this.climate = choice(climate, Object.keys(climates))
+    this.players.forEach((p,i) => { p.hero = talents[this.roster?.[i]]?.key })
+    return this
+  }
+
+  landingHint(i = 0) {
+    const b = this.ball
+    if (this.players[i].hero !== 'kurisu' || this.phase !== 'play' || this.restart || b.y >= FLOOR - R - 22)
+      return null
+    const t = descent(b, FLOOR - R), x = travel(b, t)
+    // A bar, wall or ceiling can invalidate the predicted landing.
+    if (x < MOUTH+R || x > WIDTH-MOUTH-R || (b.vy < 0 && b.y-b.vy*b.vy/(2*G) < R)) return null
+    return x
   }
 
   snapshot() {
@@ -241,9 +291,14 @@ export class Match {
       p.shotBuffer = Math.min(p.shotBuffer, 0)
     }
     return Object.assign(Object.create(Match.prototype), state, {cpu, held: [{}, {}], events: []})
+      .setRoster(state.roster,state.climate)
   }
 
   serve(scorer) {
+    const previous = this.formState
+    this.formState = formState()
+    if (scorer != null && previous)
+      this.formState.players.forEach((f,i) => { f.cooldown = previous.players[i].cooldown })
     this.scorer = scorer ?? null
     this.phase = 'play'
     this.restart = scorer == null ? null : {player: 1 - scorer, life: 4}
@@ -251,6 +306,7 @@ export class Match {
     this.players = [0, 1].map(i => ({
       x: i ? 754 : 206, y: FLOOR, vx: 0, vy: 0, kick: 0, dir: 0,
       attributes: this.attributes?.[i],
+      hero: talents[this.roster?.[i]]?.key,
       trait: this.traits[i], power: null, recovery: 0, aim: 0, aimLife: 0, strikeDir: 0,
       swing: 0, ready: 0, jumpBuffer: 0, shotBuffer: 0, struck: false, immunity: 0
     }))
@@ -278,7 +334,18 @@ export class Match {
   }
 
   emit(type, player, at = this.ball, extra = {}) {
+    charge(this, type, player, extra.source)
     this.events.push({type, player, x: at.x, y: at.y, ...extra})
+  }
+
+  // A deflection releases Kirito's second swing; only a real follow-up
+  // strike during the window spends the skill and triggers the UI.
+  deflected(i) {
+    const f = this.formState.players[i]
+    if (f.watch <= 0) return
+    f.watch = 0
+    f.follow = .72
+    this.players[i].ready = 0
   }
 
   // Use live match time across serves so frequent goals cannot starve the pitch.
@@ -300,11 +367,14 @@ export class Match {
     if (!item) return
     if ((item.life -= STEP) <= 1e-9) {
       this.pickup = null
-    } else if (this.lastTouch !== null && Math.hypot(b.x - item.x, b.y - item.y) <= R + 22) {
+    } else if (this.lastTouch !== null && Math.hypot(b.x - item.x, b.y - item.y) <=
+      R + (this.players[this.lastTouch].hero === 'haruhi' ? 36 : 22)) {
       const hostile = item.type === 'freeze' || item.type === 'slow'
       const target = hostile ? 1 - this.lastTouch : this.lastTouch
       const p = this.players[target]
-      p.power = {type: item.type, life: duration[item.type]}
+      const scale = hostile && p.hero === 'rea' ? .6 : !hostile && p.hero === 'mitsuha' ? 1.25 : 1
+      const resistance = hostile && p.attributes?.resistant ? .8 : 1
+      p.power = {type: item.type, life: duration[item.type] * scale * resistance}
       if (item.type === 'freeze') {
         p.vx = p.vy = p.dir = p.swing = p.kick = p.ready = 0
         p.jumpBuffer = p.shotBuffer = p.immunity = 0
@@ -353,6 +423,8 @@ export class Match {
         this.takeRestart(inputs)
         continue
       }
+      tickRhythm(this, STEP)
+      this.formState.bounce = Math.max(0, this.formState.bounce - STEP)
       this.sinceContact += STEP
       this.barCooldown -= STEP
       this.move(0, Number(!!input.right) - Number(!!input.left), input.kick)
@@ -386,7 +458,9 @@ export class Match {
   previewShot(kind) {
     if (!this.restart) return null
     const i = this.restart.player
-    return shotVector(kind, i, this.players[i], this.ball)
+    const vector = shotVector(kind, i, this.players[i], this.ball)
+    specialShot(this, i, kind, vector, true)
+    return vector
   }
 
   takeRestart(inputs) {
@@ -417,7 +491,9 @@ export class Match {
     this.ai.think = this.plan ? this.plan.delay * random(.91, 1.31)
       : i ? .17 : this.cpu.anticipate ? .26 : random(.40, .73)
     this.move(i, dir, true)
-    this.shot(i)
+    // Only a human restart against the CPU contributes to its read. The CPU
+    // has already selected its set piece above, so preserve its chosen aim.
+    this.shot(i, i === 0 && inputs.length === 1)
   }
 
   whistle() {
@@ -522,7 +598,7 @@ export class Match {
     ai.jumpRead = rival.x < 210 && rival.y < FLOOR - 19 ? 7 : Math.max(0, ai.jumpRead - ai.think)
     const gap = p.x - b.x, space = b.x - rival.x
     const speed = RUN * factor(p, 'speed') * plan.speed
-    const error = random(-1, 1) * plan.error
+    const error = random(-1, 1) * plan.error * (this.landingHint(1) === null ? 1 : .6)
     const arc = descent(b, 324)
     const high = arc > .04 && (b.y < 324 || b.vy < -290)
     const landing = travel(b, arc)
@@ -552,7 +628,9 @@ export class Match {
       // Don't abandon the goal to chase a clearance from the other half.
       target = Math.max(target, Math.min(line, p.x) - 26)
     }
-    target = bound(target + error, 99, 905)
+    const pattern = readPattern(this.history, reading)
+    const context = {gap, space, arriving, high, ball: b, rival}
+    target = bound(adjustTarget(pattern, target, context) + error, 99, 905)
     const stop = p.x + p.vx * Math.abs(p.vx) / (2 * 3280 * p.attributes.braking)
     const travelTo = target - stop
     ai.dir = Math.abs(travelTo) > 10 + plan.delay * 16 ? Math.sign(travelTo) : 0
@@ -590,7 +668,7 @@ export class Match {
     const recover = gap < -45 && gap > -161 && b.y > 377 && b.vx < speed
     if (canHead || recover || risingShot) {
       ai.jumpWait = .21
-      if (Math.random() < plan.jump) p.jumpBuffer = .10
+      if (Math.random() < adjustJump(pattern, plan.jump, context)) p.jumpBuffer = .10
     }
   }
 
@@ -601,7 +679,7 @@ export class Match {
     if (p.y >= FLOOR) {
       p.y = FLOOR
       p.vy = 0
-      if (air) p.recovery = p.attributes?.recovery ?? RECOVERY
+      if (air) p.recovery = (p.attributes?.recovery ?? RECOVERY) * (p.hero === 'mayuri' ? .78 : 1)
     }
   }
 
@@ -620,20 +698,32 @@ export class Match {
 
   move(i, dir, shoot, pace = 1) {
     const p = this.players[i]
+    const state = this.formState.players[i]
+    const awake = this.rhythm[i].seconds > 0
+    state.cooldown = Math.max(0, state.cooldown - STEP * (awake ? 2 : 1))
+    state.dash = Math.max(0, state.dash - STEP)
+    state.watch = Math.max(0, state.watch - STEP)
+    state.follow = Math.max(0, state.follow - STEP)
     p.recovery = Math.max(0, p.recovery - STEP)
     p.aimLife = Math.max(0, p.aimLife - STEP)
     if (p.power?.type === 'freeze') {
+      state.rush = state.dash = 0
       p.jumpBuffer = p.shotBuffer = 0
       return
     }
-    const speed = RUN * pace * factor(p, 'speed')
     p.dir = dir
-    const grip = p.attributes ? (dir * p.vx <= 0 ? p.attributes.braking : p.attributes.acceleration) : 1
-    p.vx = approach(p.vx, speed * dir, STEP * (p.y === FLOOR ? 3280 : 2010) * grip)
+    const baseGrip = p.attributes ? (dir * p.vx <= 0 ? p.attributes.braking : p.attributes.acceleration) : 1
+    const {speed, grip} = adjustRun(this, i, dir, RUN * pace * factor(p, 'speed'), baseGrip, STEP)
+    const burst = (p.attributes?.fastBreak && dir === side(i) ? 1.20 : 1) * (awake ? 1.16 : 1)
+    p.vx = approach(p.vx, speed * dir, STEP * (p.y === FLOOR ? 3280 : 2010) * grip * burst)
     if (p.jumpBuffer > 0 && p.y === FLOOR && !p.recovery) {
-      p.vy = -JUMP * factor(p, 'jump')
+      p.vy = -JUMP * factor(p, 'jump') * (p.hero === 'ed' ? 1.04 : 1)
       p.jumpBuffer = 0
       this.emit('jump', i, p)
+      if (p.hero === 'haruhi' && this.pickup && useTalent(this, i, 5)) {
+        const other = POWERS.filter(type => type !== this.pickup.type)
+        this.pickup.type = other[Math.floor(Math.random() * other.length)]
+      }
     }
     this.gravity(p)
     p.x = bound(p.x + p.vx * STEP, MIN_X, MAX_X)
@@ -644,7 +734,8 @@ export class Match {
     if ((shoot || p.shotBuffer > 0) && p.ready <= 0) {
       p.strikeDir = dir || (p.shotBuffer > 0 ? p.strikeDir : p.aimLife > 0 ? p.aim : 0)
       p.swing = .235
-      p.ready = p.attributes?.reload ?? .275
+      p.ready = (p.attributes?.reload ?? .275) * (p.hero === 'kirito' || p.hero === 'kazusa' ? .91 : 1)
+      if (awake) p.ready *= .9
       p.struck = false
       p.shotBuffer = 0
     }
@@ -698,23 +789,27 @@ export class Match {
       i === 1 && this.ai.lob ? 'lob' : i === 1 && single && this.plan ? 'normal'
       : aim > 0 ? 'drive' : aim < 0 ? 'lob' : 'normal'
     const v = shotVector(kind, i, p, b)
-    b.vx = v.vx
-    b.vy = v.vy
     if (dip && !air) {
       // A dipping effort bounces a stride in front of a deep keeper.
       const t = .97
-      b.vx = -bound((b.x - keeper.x - 53) * 1.04 / t, 193, 716)
-      b.vy = (FLOOR - R - b.y) / t - G * (t + STEP) / 2
+      v.vx = -bound((b.x - keeper.x - 53) * 1.04 / t, 193, 716)
+      v.vy = (FLOOR - R - b.y) / t - G * (t + STEP) / 2
     }
     if (chip && !air) {
-      const t = -Math.log(1 - .0864 * (b.x - MOUTH) / -b.vx) / .0864
-      b.vy = (325 - b.y) / t - G * (t + STEP) / 2
+      const t = -Math.log(1 - .0864 * (b.x - MOUTH) / -v.vx) / .0864
+      v.vy = (325 - b.y) / t - G * (t + STEP) / 2
     }
-    b.spin = dir * (kind === 'lob' ? -17 : 20)
+    const actual = specialShot(this, i, kind, v)
+    this.deflected(1-i)
+    this.formState.bounce = 0
+    b.vx = v.vx
+    b.vy = v.vy
+    b.spin = dir * (actual === 'lob' ? -17 : 20)
     p.struck = true
     p.immunity = .10
     this.lastTouch = i
-    this.emit('kick', i, b, {kind})
+    if (i === 0 && single && this.plan) this.history = observeShot(this.history, actual)
+    this.emit('kick', i, b, {kind:actual})
     return true
   }
 
@@ -729,6 +824,8 @@ export class Match {
     b.y = cy + ny * (R + r)
     const approachSpeed = (p.vx - b.vx) * nx + (p.vy - b.vy) * ny
     if (approachSpeed > 0) {
+      this.deflected(1-i)
+      const incoming = b.vx * side(i) < -105
       const backward = nx * side(i) < -.35
       const impulse = (backward ? 1.14 : head ? 1.45 : 1.32) * approachSpeed
       b.vx += impulse * nx
@@ -739,8 +836,18 @@ export class Match {
       }
       if (head && ny < -.21) {
         // A rising header carries the ball in the attacker's direction.
-        b.vx += side(i) * (p.vy < -100 ? 245 : 75) * (p.attributes?.header ?? 1) + p.vx * .26
+        const extra = p.hero === 'meiya' ? 1.17 : 1
+        b.vx += side(i) * (p.vy < -100 ? 245 : 75) * (p.attributes?.header ?? 1) * extra + p.vx * .26
         b.vy = Math.min(b.vy, -232)
+      }
+      if (head && !backward && p.y < FLOOR-6 && p.power?.type !== 'freeze') {
+        if (p.hero === 'yuki' && incoming && useTalent(this, i)) {
+          b.vx = side(i) * Math.max(531, Math.abs(b.vx))
+          b.vy = -160
+        } else if (p.hero === 'ed' && p.vy < -80 && useTalent(this, i)) {
+          b.vx = side(i) * Math.max(632, Math.abs(b.vx))
+          b.vy = 117
+        }
       }
       if (!head && b.y > FLOOR - R - 8 && Math.abs(b.vx) > 80)
         b.vy = Math.min(b.vy, -135)
@@ -806,7 +913,10 @@ export class Match {
     const b = this.ball
     if (b.y > FLOOR - R) {
       b.y = FLOOR - R
-      if (b.vy > 140) this.emit('bounce')
+      if (b.vy > 140) {
+        this.formState.bounce = .16
+        this.emit('bounce')
+      }
       if (b.vy > 0) b.vy = b.vy < 64 ? 0 : -b.vy * .715
       b.vx *= b.vy ? .954 : .993
       b.spin = approach(b.spin, b.vx / R, 5)
@@ -837,6 +947,7 @@ export class Match {
         b.vy -= ny * speed * 1.8
       }
       if (speed < -110 && this.barCooldown <= 0) {
+        this.deflected(left ? 1 : 0)
         this.emit('post')
         this.barCooldown = .11
       }
