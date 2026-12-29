@@ -551,6 +551,11 @@ function quickSetup(level=mode){
   chooseLevel(validMode(level))
   $('copy').querySelector('.quickPark').onclick=()=>grounds(chosen)
 }
+// A held shot can produce a native button click after the whistle. Keep mouse,
+// pen and touch clicks, even on browsers that still report them as MouseEvents.
+const clickToPlay=play=>event=>{
+  if(event.pointerType||event.detail>0)play()
+}
 function box(type,heading,html,buttons){
   release();dialog=type
   $('safe').inert=true
@@ -559,16 +564,17 @@ function box(type,heading,html,buttons){
   $('box').classList.toggle('quick',type==='quick')
   $('box').classList.toggle('cupPause',type==='pause'&&touring)
   $('heading').textContent=heading;$('copy').innerHTML=html;$('actions').innerHTML=''
-  buttons.forEach(([label,fn],i)=>{
+  buttons.forEach(([label,fn,pointerOnly],i)=>{
     const button=document.createElement('button')
     button.className=i?'chunk':'chunk gold'
     button.textContent=label
-    button.onclick=()=>{if(type!=='sound')sound('ui');fn(button)}
+    const activate=()=>{if(type!=='sound')sound('ui');fn(button)}
+    button.onclick=pointerOnly?clickToPlay(activate):activate
     $('actions').appendChild(button)
   })
   $('veil').hidden=false
   $('box').scrollTop=0
-  $('actions').firstChild.focus({preventScroll:true})
+  if(type!=='end')$('actions').firstChild.focus({preventScroll:true})
 }
 function closeBox(){
   pauseMusic(false)
@@ -615,7 +621,9 @@ function hub(){
   if(!cup)return signUp()
   home();panelMode()
   fetchScene(cupVenue(cup))
-  showHub(cup,mid,{tap:clickTone,stored:storeOK,leave:home,reset:signUp,play:()=>kickoff(true)})
+  const play=()=>kickoff(true)
+  showHub(cup,mid,{tap:clickTone,stored:storeOK,leave:home,reset:signUp,
+    play:cup.round>0&&!mid?clickToPlay(play):play})
 }
 $('enterCup').onclick=()=>{if(loaded){clickTone();hub()}}
 $('screen').addEventListener('click',pickSide)
@@ -754,7 +762,7 @@ function finish(winner){
   const heading=duo()?shortName(teams[winner])+'获胜':winner?'惜败':'你赢了！'
   setCall();hud()
   const detail=duo()?'同屏双人 · 单场结束':'快速对战 · 不计入欧冠积分'
-  box('end',heading,'<strong>'+game.score.join(' : ')+'</strong><p><em>'+detail+'</em></p>',[['再来一局',start],[cup?.status==='active'?'继续欧冠':'欧冠之路',()=>{home();hub()}],['返回主菜单',home]])
+  box('end',heading,'<strong>'+game.score.join(' : ')+'</strong><p><em>'+detail+'</em></p>',[['再来一局',start,true],[cup?.status==='active'?'继续欧冠':'欧冠之路',()=>{home();hub()}],['返回主菜单',home]])
 }
 function totals(){
   const prior=firstLeg(cup,liveRound)
@@ -804,7 +812,7 @@ function settleCup(pens=null){
   }
   setCall();hud()
   const next=cup.status==='active'?'<p>下一场　'+teamLabel(nextOpponent(cup))+'</p>':champion?'<p>'+teamLabel(cup.team)+'　·　'+names[cup.avatar]+'</p>':''
-  const buttons=cup.status==='active'?[[cup.round<8?'踢第 '+(cup.round+1)+' 轮':'下一场',()=>kickoff(true)],['查看赛程',hub]]:[['查看赛果',hub],['返回主菜单',home]]
+  const buttons=cup.status==='active'?[[cup.round<8?'踢第 '+(cup.round+1)+' 轮':'下一场',()=>kickoff(true),true],['查看赛程',hub]]:[['查看赛果',hub],['返回主菜单',home]]
   box('end',headline,(champion?cupIcon:'')+'<strong>'+score.join(' : ')+'</strong><p><em>'+detail+'</em></p>'+next,buttons)
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){release();pause()}})
