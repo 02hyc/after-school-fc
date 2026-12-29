@@ -1146,7 +1146,7 @@ function settleCup(pens=null){
     detail='欧冠联赛 '+(r+1)+'/8　·　'+table[rank].points+' 分　·　第 '+(rank+1)+' 名'
     if(r===7)headline=rank<8?'直通十六强':rank<24?'晋级附加赛':'联赛阶段出局'
   }else if(r%2===0&&r<16){
-    headline='首回合结束';detail='下一场为次回合，按总比分决胜。'
+    headline='首回合结束';detail='次回合结束后按总比分决胜。'
   }else{
     headline=champion?'欧冠冠军！':cup.status==='out'?'遗憾出局':'成功晋级！'
     detail=(r<16?'总比分 '+total.join(' – '):'决赛')+(pens?'　点球 '+pens.join(' – '):'')
@@ -1156,10 +1156,10 @@ function settleCup(pens=null){
     else if(r>=9&&decisive&&!champion)headline='爆冷晋级！'
   }
   setCall();hud()
-  const next=cup.status==='active'?'<p>下一场　'+teamLabel(nextOpponent(cup))+'</p>':champion?'<p>'+teamLabel(cup.team)+'　·　'+names[cup.avatar]+'</p>':''
-  const nextLabel=trainingDue(cup)?'选择训练':cup.round<8?'踢第 '+(cup.round+1)+' 轮':'下一场'
-  const buttons=cup.status==='active'?[[nextLabel,()=>kickoff(true),true],['查看赛程',hub]]:[['查看赛果',hub],['返回主菜单',home]]
-  box('end',headline,(champion?cupIcon:'')+'<strong>'+score.join(' : ')+'</strong><p><em>'+detail+'</em></p>'+next+earned,buttons)
+  const winners=champion?'<p>'+teamLabel(cup.team)+'　·　'+names[cup.avatar]+'</p>':''
+  // Training and kickoff belong to the fixture preview, never the result screen.
+  const buttons=cup.status==='active'?[['查看对局',hub]]:[['查看赛果',hub],['返回主菜单',home]]
+  box('end',headline,(champion?cupIcon:'')+'<strong>'+score.join(' : ')+'</strong><p><em>'+detail+'</em></p>'+winners+earned,buttons)
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){release();pause()}})
 window.addEventListener('pagehide',checkpoint)
