@@ -79,16 +79,20 @@ export function setupViewport(onResize) {
   const root=field(), style=document.documentElement.style
   const mobile=touchControls && (phone || Math.min(screen.width,screen.height)<=600)
   const applyStyles=mobile ? logicalStyles() : null
-  let pending=0, settled=0
+  let pending=0, settled=0, layoutDirty=true, prevWidth, prevHeight
   function measure() {
     pending=0
     const width=viewport?.width || innerWidth, height=viewport?.height || innerHeight
     const rotate=mobile && height>width
     const w=rotate ? height : width, h=rotate ? width : height
-    root.dataset.layout=rotate ? 'rotated' : 'native'
-    root.toggleAttribute('data-compact',w>h && h<=560)
     root.style.setProperty('--view-x',(viewport?.offsetLeft||0)+'px')
     root.style.setProperty('--view-y',(viewport?.offsetTop||0)+'px')
+    // A scroll can move the viewport without changing the pitch geometry.
+    // A true resize or orientation change must still remeasure safe insets.
+    if(!layoutDirty&&prevWidth===width&&prevHeight===height)return
+    layoutDirty=false;prevWidth=width;prevHeight=height
+    root.dataset.layout=rotate ? 'rotated' : 'native'
+    root.toggleAttribute('data-compact',w>h && h<=560)
     root.style.setProperty('--game-width',w+'px')
     root.style.setProperty('--game-height',h+'px')
     if (applyStyles) {
@@ -98,7 +102,8 @@ export function setupViewport(onResize) {
     }
     onResize()
   }
-  function schedule() {
+  function schedule(event) {
+    if(event?.type!=='scroll')layoutDirty=true
     if (!pending) pending=requestAnimationFrame(measure)
   }
   function turn() {

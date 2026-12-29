@@ -89,7 +89,15 @@ function credentials(dir) {
 export function createFriendServer(origins = process.env.ORIGINS || defaultOrigins, tlsDir = process.env.TLS_DIR) {
   const allowed = new Set(origins.split(',').map(value => value.trim()).filter(Boolean))
   const rooms = new Map()
-  const sockets = new WebSocketServer({noServer:true, maxPayload:512, perMessageDeflate:false})
+  const sockets = new WebSocketServer({
+    noServer:true, maxPayload:512,
+    // Full state frames share a TCP stream with time-sensitive pongs. Compress
+    // each snapshot independently and skip small control messages entirely.
+    perMessageDeflate:{
+      serverNoContextTakeover:true, clientNoContextTakeover:true,
+      threshold:1024, zlibDeflateOptions:{level:1}
+    }
+  })
   const limits = {requestTimeout:10_000, headersTimeout:5000}
   const server = tlsDir ? createHttps({...limits, ...credentials(tlsDir)}) : createHttp(limits)
   if (tlsDir) {

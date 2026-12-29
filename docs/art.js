@@ -29,18 +29,38 @@ export function ballArt(){
   c.beginPath();c.ellipse(-10,-15,13,6,-.6,0,2*PI);c.fillStyle='#ffffff21';c.fill()
   return a
 }
+
+// Cache only the near net and posts. Their pixel alignment depends on the
+// pitch scale and translation, which change with the viewport and safe area.
+const fronts=[]
 export function goal(c,team,extra,foreground=false){
   c.save();c.translate(team?960:0,445);c.scale(team?-1:1,1)
-  const trim=team?'#e72e43':'#1977ed',ink='#17345c'
   extra=Math.min(25,Math.max(0,extra))
+  if(!foreground){
+    c.fillStyle='#09204a6b';c.fillRect(-extra,-148,extra+74,148)
+  }else{
+    const {a,d,e,f}=c.getTransform()
+    let front=fronts[team]
+    if(!front||front.a!==a||front.d!==d||front.e!==e||front.f!==f||front.extra!==extra){
+      const layer=document.createElement('canvas')
+      // Include half the 13-unit post stroke and a pixel of antialiasing.
+      const x=Math.floor(e+a*(team?84:-extra-7))-1,y=Math.floor(f-155*d)-1
+      layer.width=Math.ceil(e+a*(team?-extra-7:84))-x+1
+      layer.height=Math.ceil(f+7*d)-y+1
+      const ctx=layer.getContext('2d')
+      ctx.setTransform(a,0,0,d,e-x,f-y)
+      drawFront(ctx,team,extra)
+      front=fronts[team]={a,d,e,f,extra,layer,x,y}
+    }
+    c.resetTransform()
+    c.drawImage(front.layer,front.x,front.y)
+  }
+  c.restore()
+}
+function drawFront(c,team,extra){
+  const trim=team?'#e72e43':'#1977ed',ink='#17345c'
   function line(x,y,u,v,s,col){
     c.lineWidth=s;c.strokeStyle=col;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
-  }
-  if(!foreground){
-    // Only shade the recess here. The near net is in front of the play.
-    c.fillStyle='#09204a6b';c.fillRect(-extra,-148,extra+74,148)
-    c.restore()
-    return
   }
   c.save()
   c.beginPath();c.rect(-extra,-148,extra+74,148);c.clip()
@@ -58,5 +78,4 @@ export function goal(c,team,extra,foreground=false){
   for(let y of [-140,-32])line(74,y,74,y+21,9,trim)
   line(-extra,-1,70,-1,4,'#f6feff')
   line(64,0,84,0,6,ink)
-  c.restore()
 }

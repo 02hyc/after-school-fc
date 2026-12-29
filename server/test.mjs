@@ -56,8 +56,8 @@ async function harness(t) {
   await once(server, 'listening')
   const base = '127.0.0.1:' + server.address().port
   const url = 'ws://' + base + '/afc/ws'
-  async function connect() {
-    const ws = new WebSocket(url, {origin})
+  async function connect(perMessageDeflate=true) {
+    const ws = new WebSocket(url, {origin, perMessageDeflate})
     clients.push(ws)
     const queue = []
     const readers = []
@@ -92,6 +92,29 @@ test('HTTP health, origin, invalid selections and missing code', {timeout:5000},
   const absent = await connect()
   absent.send({t:'join', ...pick, code:'ABCDEFGH'})
   await absent.next('error')
+})
+
+test('peers with and without compression see identical snapshots and heartbeat replies', {timeout:5000}, async t => {
+  const {connect}=await harness(t)
+  const host=await connect(), guest=await connect(false)
+  assert.equal(host.ws.extensions,'permessage-deflate')
+  assert.equal(guest.ws.extensions,'')
+  host.send(create)
+  const {code}=await host.next('room')
+  guest.send({...pick,t:'join',code})
+  for(const peer of [host,guest])await peer.next('room')
+  host.send({t:'ready',ready:true})
+  for(const peer of [host,guest])await peer.next('room')
+  guest.send({t:'ready',ready:true})
+  for(const peer of [host,guest])await peer.next('start')
+  for(let i=0;i<4;i++)assert.deepEqual(await host.next('frame'),await guest.next('frame'))
+  host.send({t:'pause'})
+  while(!(await host.next('frame')).paused){}
+  while(!(await guest.next('frame')).paused){}
+  for(const peer of [host,guest]){
+    peer.send({t:'ping',n:123})
+    assert.deepEqual(await peer.next('pong'),{t:'pong',n:123})
+  }
 })
 
 test('private room, synchronized game, pause, end, explicit rematch and leave', {timeout:8000}, async t => {

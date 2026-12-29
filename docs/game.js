@@ -8,8 +8,8 @@ import {awakening,awakeningText} from './rhythm.js?v=items'
 import { drawPlayer,ready } from './sprites.js'
 import {coast,scenery,fetchScene} from './coast.js'
 import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue,groundOf} from './grounds.js'
-import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=friends'
-import {makeLink,makePlayback,inviteCode} from './friend-link.js'
+import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=motion'
+import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=motion'
 import {makeLobby} from './friend-lobby.js'
 import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=items'
 import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js'
@@ -19,7 +19,7 @@ import {showShootout} from './shootout.js'
 import {combo,pickup,effect,aim,breakIce} from './effects.js?v=items'
 import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=neutral'
 import {itemProfile} from './items.js'
-import { ballArt, goal } from './art.js'
+import { ballArt, goal } from './art.js?v=motion'
 import {career,loadCareer,award,levelOf} from './career.js'
 import {readPattern} from './reading.js'
 import {lanes,offer,counts,train,trainingDue,restoreCourses,applyTraining,trainingGains} from './training.js?v=impact'
@@ -446,7 +446,7 @@ function hud(){
     meter.classList.toggle('activeForm',form.seconds>0)
     meter.classList.toggle('spent',!form.seconds&&(form.used||practice))
     let info=i===0&&!touring&&!practice?'快速对战':''
-    if(online)info=i===online.side?(i?'我方 · 右':'我方 · 左'):(ping==null?'好友对战':ping+' ms')
+    if(online)info=i===online.side?(ping==null?'我方':'我方 '+ping+' ms'):(i?'好友 · 右':'好友 · 左')
     if(touring){
       if(i===0)info=period?'加时'+(period===1?'上':'下')+'半场':liveRound<8?'欧冠 · 第 '+(liveRound+1)+'/8 轮':titles[liveRound]
       else if(liveRound>=9&&liveRound<16&&liveRound%2){
@@ -1124,7 +1124,10 @@ function friendPacket(msg){
       if(msg.paused){
         if(dialog!=='friendPause'){
           pauseMusic(true)
-          box('friendPause','双方已暂停','<p>好友对战　'+game.score.join(' : ')+'</p>',
+          const {fps,gap}=online.playback.stats()
+          const metrics=[ping!=null&&'本机往返 '+ping+' ms',fps&&'画面 '+fps+' FPS',gap&&'最长收包间隔 '+gap+' ms'].filter(Boolean)
+          const detail=metrics.length?'<small>'+metrics.join(' · ')+'</small>':''
+          box('friendPause','双方已暂停','<p>好友对战　'+game.score.join(' : ')+'</p>'+detail,
             [['继续比赛',()=>link.send({t:'resume'}),true],['退出房间',leaveFriend,true]])
         }
         return

@@ -58,11 +58,91 @@ export function makeLink(onPacket,onLost){
   return {connect,send,close}
 }
 
-// Only predict the local avatar. The shared ball, item effects, goals and
-// whistle always come from the same server. No speculative sounds or scores.
+// Snapshots are generated on a 60 Hz server clock, usually every other tick.
+// The browser can deliver several in a single task. Advance in server time,
+// never in the (uneven) time between message callbacks.
+const TICK=1000/60
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
+const mix=(a,b,t)=>a+(b-a)*t
+
+function motionClock(){
+  let offset,late=0,cursor,lastFrame,lastArrival
+  const samples=[]
+  function clear(){
+    samples.length=0
+    offset=cursor=lastFrame=lastArrival=undefined
+    late=0
+  }
+  function add(t,now,player,ball){
+    if(lastArrival!=null&&now-lastArrival>240)clear()
+    const lag=now-t
+    // Estimate the low-delay path. Let it drift up gradually, so delayed
+    // packets don't push the playhead backwards or reset our prediction.
+    offset=offset==null?lag:Math.min(lag,offset+(now-lastArrival)*.015)
+    lastArrival=now
+    late=mix(late,Math.min(65,lag-offset),.12)
+    samples.push({t,player,ball})
+    if(samples.length>9)samples.shift()
+    return t+offset
+  }
+  function render(now,player,ball){
+    const newest=samples.at(-1)
+    if(!newest)return
+    const dt=now-lastFrame
+    const target=now-offset-clamp(6+late*1.15,6,34)
+    if(cursor==null||dt>180||target-cursor>180){
+      cursor=target
+    }else{
+      // Slightly change playback speed instead of pausing to refill a buffer.
+      const error=target-(cursor+dt)
+      cursor+=Math.max(0,dt+clamp(error*.09,-dt*.09,dt*.14))
+    }
+    lastFrame=now
+    cursor=Math.min(cursor,newest.t+58)
+    while(samples.length>1&&samples[1].t<=cursor)samples.shift()
+    const [a,b]=samples
+    if(b){
+      const f=clamp((cursor-a.t)/(b.t-a.t),0,1)
+      player.x=mix(a.player.x,b.player.x,f)
+      player.y=mix(a.player.y,b.player.y,f)
+      player.kick=mix(a.player.kick,b.player.kick,f)
+      ball.x=mix(a.ball.x,b.ball.x,f)
+      ball.y=mix(a.ball.y,b.ball.y,f)
+      ball.angle=mix(a.ball.angle,b.ball.angle,f)
+    }else{
+      // Bridge a late frame for at most a few ticks. Only the server can
+      // change possession, trigger a pickup, bounce the ball or award a goal.
+      const seconds=Math.max(0,cursor-a.t)/1000
+      player.x=clamp(a.player.x+a.player.vx*seconds,33,927)
+      player.y=Math.min(445,a.player.y+a.player.vy*seconds+790*seconds*seconds)
+      ball.x=clamp(a.ball.x+a.ball.vx*seconds,0,960)
+      ball.y=clamp(a.ball.y+a.ball.vy*seconds+630*seconds*seconds,19,426)
+      ball.angle=a.ball.angle+a.ball.spin*seconds
+    }
+  }
+  return {clear,add,render}
+}
+
+// Local controls are predicted immediately. Never let a predicted goal,
+// pickup, sound or match result overwrite an authoritative one.
 export function makePlayback(start,side,send){
   const levels=matchTeams(start.players.map(p=>p.team),null,start.climate,0,false)
-  let mask=-1,n=0,sent=0,ackMask=0,queue=[],model,view,origin,received,played,local
+  const clock=motionClock()
+  let mask=-1,n=0,sent=0,ackMask=0,queue=[],model,view,received,played,local
+  let pending,previous,lead,wasPaused=false
+  // Local only. Compute diagnostics on pause without touching the HUD per paint.
+  const paints=[],arrivals=[]
+  function stats(){
+    const cutoff=performance.now()-5000
+    const frames=paints.filter(t=>t>=cutoff)
+    const duration=frames.at(-1)-frames[0]
+    const fps=duration>=500?Math.round((frames.length-1)*1000/duration):null
+    let gap=0
+    for(let j=1;j<arrivals.length;j++){
+      if(arrivals[j]>=cutoff)gap=Math.max(gap,arrivals[j]-arrivals[j-1])
+    }
+    return {fps,gap:Math.round(gap)}
+  }
   function input(keys){
     const next=encode(keys),now=performance.now()
     if(mask===next&&now-sent<100)return
@@ -77,48 +157,76 @@ export function makePlayback(start,side,send){
     model.step(dt,side===0?k:{},side===1?k:{})
   }
   function sync(packet,rtt){
-    const {state,held,ack,paused,wait}=packet
-    received=played=performance.now()
+    const {state,ack,paused,wait}=packet
+    const now=performance.now()
+    if(wasPaused&&!paused)paints.length=arrivals.length=0
+    wasPaused=paused
+    if(!paused&&!wait){
+      arrivals.push(now)
+      if(arrivals.length>640)arrivals.splice(0,320)
+    }
     while(queue.length&&queue[0].n<=ack[side])ackMask=queue.shift().mask
     view=Match.restore(state).setTeams(levels)
     view.events=packet.events
     if(paused||wait||state.phase!=='play'){
-      queue=[];mask=-1;ackMask=0;model=null
+      queue=[];mask=-1;ackMask=0
+      model=pending=previous=null
+      clock.clear()
       return view
     }
-    origin=[...view.players,view.ball].map(({x,y,vx,vy,angle})=>({x,y,vx,vy,angle}))
+    const delay=clamp(rtt||0,0,100)
+    // Keep the real ping for the HUD. Slew only the prediction horizon.
+    lead=lead==null?delay:lead+clamp(delay-lead,-2,2)
+    if(now-received>240||packet.events.some(e=>e.type==='serve'))previous=null
+    received=now
+    const at=clock.add(packet.tick*TICK,now,state.players[1-side],state.ball)
+    // Defer the second simulation until paint. A burst only needs one replay.
+    pending={state,held:packet.held,at:at-lead}
+    return view
+  }
+  function replay(now){
+    const {state,held}=pending
     model=Match.restore(state).setTeams(levels)
     model.held=held
     local=model.players[side]
     local.shotBuffer=state.players[side].shotBuffer
     local.jumpBuffer=state.players[side].jumpBuffer
-    // Each authoritative frame already incorporates the acknowledged buttons.
-    // Replay recent transitions only, bounding correction work on slow links.
-    let at=received-Math.min(100,Math.max(0,rtt||0)),bits=ackMask
+    let at=clamp(pending.at,now-140,now),bits=ackMask
     for(const event of queue){
-      const when=Math.max(at,event.at)
+      // Give a fresh press one physics substep even if it arrived just before paint.
+      const when=Math.max(at,Math.min(event.at,now-TICK/3))
       if(when>at)predict((when-at)/1000,bits)
       at=when;bits=event.mask
     }
-    if(at<received)predict((received-at)/1000,bits)
-    return view
+    if(at<now)predict((now-at)/1000,bits)
+    pending=null
+    played=now
   }
   function draw(now){
-    if(!model)return
-    const age=Math.max(0,now-received)
-    if(age<150&&now>played)predict(Math.min(1/30,(now-played)/1000),Math.max(0,mask))
+    paints.push(now)
+    if(paints.length>2400)paints.splice(0,1000)
+    if(!pending&&!model)return
+    clock.render(now,view.players[1-side],view.ball)
+    if(now-received>150)return
+    if(pending)replay(now)
+    else if(now>played)predict(Math.min(1/30,(now-played)/1000),Math.max(0,mask))
     played=now
+    if(model.phase!=='play'||model.players[side]!==local){previous=null;return}
     const self=view.players[side]
-    if(model.phase==='play'&&model.players[side]===local){
-      self.x=local.x;self.y=local.y;self.vx=local.vx;self.vy=local.vy;self.kick=local.kick
+    const elapsed=previous?now-previous.at:Infinity
+    let {x,y}=local
+    // Smooth only the small correction left over after movement, not the
+    // input itself. Hard contacts, landings and restarts take priority.
+    if(elapsed>0&&elapsed<65&&!view.restart&&self.power?.type!=='freeze'){
+      const dx=previous.x+local.vx*elapsed/1000-x
+      const dy=previous.y+local.vy*elapsed/1000-y
+      const decay=Math.exp(-elapsed/26)
+      if(Math.abs(dx)<28)x+=dx*decay
+      if(Math.abs(dy)<26&&y<445)y+=dy*decay
     }
-    const dt=Math.min(age,33)/1000
-    for(const i of [1-side,2]){
-      const o=origin[i],obj=i===2?view.ball:view.players[i]
-      obj.x=Math.max(0,Math.min(960,o.x+o.vx*dt))
-      obj.y=Math.min(i===2?426:445,o.y+o.vy*dt)
-      if(i===2)obj.angle=o.angle+obj.spin*dt
-    }
+    self.x=clamp(x,33,927);self.y=Math.min(445,y)
+    self.vx=local.vx;self.vy=local.vy;self.kick=local.kick
+    previous={x:self.x,y:self.y,at:now}
   }
-  return {input,sync,draw}
+  return {input,sync,draw,stats}
 }
