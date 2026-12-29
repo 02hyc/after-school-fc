@@ -1,7 +1,7 @@
 import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js'
 import {cupTeams,matchTeams} from './strength.js'
 import {quickReport} from './report.js'
-import { Match } from './match.js'
+import { Match } from './match.js?v=advanced'
 import { drawPlayer,ready } from './sprites.js'
 import {coast,scenery,fetchScene} from './coast.js'
 import {localVenue,cupVenue,glyph,validSite,validWeather,venueText} from './grounds.js'
@@ -38,8 +38,9 @@ let practice=false,resetAfter=0
 const aiOptions=[
   [-1,'陪练','出脚慢，不主动挑射，不预判你的习惯'],
   [0,'新手','反应较慢，少抢球，适合刚上手'],
-  [1,'普通','攻守均衡，会根据你的射门调整站位'],
-  [2,'高手','快速逼抢，擅长预判和精确吊射']
+  [1,'普通','主动争球，识别重复的射门套路'],
+  [1.5,'进阶','回防更快，会抓住空当打反击'],
+  [2,'高手','紧逼抢断，擅长预判和精准挑射']
 ]
 const levelName=id=>aiOptions.find(([key])=>key===id)[1]
 const aiLevels=aiOptions.map(([id])=>id)
@@ -170,7 +171,7 @@ function difficultyPanel(){
   if(from==='club')$('clubPanel').hidden=true
   returnPanel=from==='club'?hub:from==='pause'?returnGuide:closeBox
   const rows=aiOptions.map(([id,label,desc],index)=>{
-    const bars=[0,1,2,3].map(n=>'<i class="'+(n<=index?'lit':'')+'"></i>').join('')
+    const bars=aiOptions.map((_,n)=>'<i class="'+(n<=index?'lit':'')+'"></i>').join('')
     return '<button data-difficulty="'+id+'" aria-pressed="'+(selected===id)+'"><span class="levelBars" aria-hidden="true">'+bars+'</span><b>'+label+'</b><span>'+desc+'</span></button>'
   }).join('')
   box('difficulty','全局难度','<div class="levelList">'+rows+'</div><p class="levelNote">快速对战、特别对决和欧冠共用，暂停时也可调整。</p>',
@@ -667,7 +668,7 @@ function box(type,heading,html,buttons){
   $('heading').textContent=heading;$('copy').innerHTML=html;$('actions').innerHTML=''
   if(type==='end'&&!duo()&&aiLevel>-1&&game.score[1]-game.score[0]>=4){
     // A lopsided result offers a shortcut, never a forced handicap.
-    const easier=game.score[1]-game.score[0]>=8||aiLevel===0?-1:0
+    const easier=aiLevel<=1&&game.score[1]-game.score[0]>=8?-1:aiLevels[aiLevels.indexOf(aiLevel)-1]
     const button=document.createElement('button')
     button.id='easeNext'
     button.textContent='下场改用「'+levelName(easier)+'」'

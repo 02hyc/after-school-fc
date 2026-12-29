@@ -70,14 +70,26 @@ function shotVector(kind, i, p, b) {
   return {vx, vy}
 }
 
-// Levels 0..2 keep their save IDs. Only the CPU uses these input and
-// finishing limits. A second keyboard player always has full control.
+// Keep old save IDs, including 2 for expert. The new tier fits between
+// normal and expert without taking the two-player mode's ID (3).
+const mix = (low, high, t) => low + (high - low) * t
+function competitive(level, pressure) {
+  const blend = (a,b) => mix(a,b,pressure)
+  return {
+    level, pressure, anticipate:level===2,
+    delay:blend(.265,.091), speed:blend(.70,.97), error:blend(55,10),
+    jump:blend(.42,.91), shot:blend(.54,.97), power:blend(.82,1),
+    loft:blend(.45,1), finish:blend(.17,1)
+  }
+}
 const SKILL = [
   {level:-1, delay:.53, speed:.44, error:96, jump:.10, shot:.23, power:.62, loft:0,   finish:0},
   {level: 0, delay:.43, speed:.54, error:82, jump:.19, shot:.32, power:.68, loft:.06, finish:0},
-  {level: 1, delay:.265,speed:.70, error:55, jump:.42, shot:.54, power:.82, loft:.45, finish:.17},
-  {level: 2, delay:.091,speed:.97, error:10, jump:.91, shot:.97, power:1,   loft:1,   finish:1, anticipate:true}
+  competitive(1, .07),
+  competitive(1.5, .30),
+  competitive(2, .52)
 ]
+const skillIds = SKILL.map(s=>s.level)
 const cpuSkill = level => SKILL.find(s => s.level === level)
 
 // Defensive line when the other team controls the ball, preferred shooting
@@ -92,29 +104,32 @@ const STYLES = {
 }
 
 function tactics(team, skill) {
-  const {level}=skill
+  const {level,pressure}=skill
   const style = STYLES[team.style] || STYLES.control
   const quality = rating(team.overall) * .6 + rating(team.defense) * .4
-  // Keep club personalities, but a high rating must not override an easy
-  // preset. The top preset retains the full competitive behaviour.
-  if(level<2){
-    const edge=quality-.5
+  const edge=quality-.5
+  if(level<=0){
     return {
-      style, reading:level<0 ? 0 : level===0 ? .12+.28*quality : .19+.42*quality,
+      style, reading:level<0 ? 0 : .12+.28*quality,
       speed:skill.speed+.12*edge, delay:skill.delay-.085*edge,
       error:skill.error-24*edge,
       shoot:skill.shot+.14*(rating(team.shot)-.5),
       jump:bound(skill.jump+.12*(rating(team.air)-.5)+style.jump*.4,.06,.70)
     }
   }
-  const reading = bound(.42 * quality + .61, 0, 1)
+  // Blend the *actual* club-specific decisions, not just the generic
+  // controller defaults. Every club keeps its own style at all three levels.
+  const blend = (a,b) => mix(a,b,pressure)
+  const topRead = bound(.42 * quality + .61, 0, 1)
+  const shot = rating(team.shot), air = rating(team.air)
   return {
-    style, reading,
-    speed: .70 + .30 * reading,
-    delay: .262 - .20 * reading,
-    error: 61 - 55 * reading,
-    shoot: bound(.41 + reading * .46 + .14 * rating(team.shot), .44, .99),
-    jump: bound(.25 + reading * .54 + .17 * rating(team.air) + style.jump, .15, .98)
+    style, reading:blend(.19+.42*quality,topRead),
+    speed:blend(.70+.12*edge,.70+.30*topRead),
+    delay:blend(.265-.085*edge,.262-.20*topRead),
+    error:blend(55-24*edge,61-55*topRead),
+    shoot:blend(.54+.14*(shot-.5),bound(.41+topRead*.46+.14*shot,.44,.99)),
+    jump:blend(bound(.42+.12*(air-.5)+style.jump*.4,.06,.70),
+               bound(.25+topRead*.54+.17*air+style.jump,.15,.98))
   }
 }
 
@@ -252,7 +267,7 @@ export class Match {
   // Fixture profiles belong to the tournament/quick-game state. Reattach them
   // after restore without re-serving, changing the clock or resetting a swing.
   setTeams(teams = null, difficulty) {
-    if (difficulty !== undefined) this.cpu = cpuSkill(choice(difficulty, [-1,0,1,2]))
+    if (difficulty !== undefined) this.cpu = cpuSkill(choice(difficulty, skillIds))
     this.attributes = teams ? teams.map(attributes) : null
     this.opponent = teams?.[1]
     this.plan = this.opponent ? tactics(this.opponent, this.cpu) : null
@@ -262,7 +277,7 @@ export class Match {
 
   // Paused matches keep their ball, score, bonuses, training and clocks.
   setDifficulty(level) {
-    const next=cpuSkill(choice(level,[-1,0,1,2]))
+    const next=cpuSkill(choice(level,skillIds))
     if(next===this.cpu)return this
     this.cpu=next
     this.plan=this.opponent?tactics(this.opponent,next):null
@@ -315,7 +330,7 @@ export class Match {
         }))
       }
     }
-    const cpu = cpuSkill(choice(snapshot.difficulty, [-1,0,1,2]))
+    const cpu = cpuSkill(choice(snapshot.difficulty, skillIds))
     const state = matchState(snapshot)
     // A resume is not a new serve. Do not replay the last frame's events or
     // trigger queued taps after the user has lifted their fingers.
