@@ -23,7 +23,7 @@ for(const file of readdirSync(root).filter(f => f.endsWith('.js'))){
 const manifest = JSON.parse(text('game.webmanifest'))
 for(const ref of [manifest.start_url,manifest.scope]) assert.equal(new URL(ref,mount).href, mount.href)
 for(const icon of manifest.icons) check(icon.src)
-for(const file of ['cast.webp','yukino.webp','touma.webp','jujutsu.webp']) check(file)
+for(const file of ['cast.webp','yukino.webp','touma.webp','jujutsu.webp','clubs.webp','nanami.webp']) check(file)
 for(const {world} of profiles) assert(parks.includes(world),world)
 for(const key of parks) {
   check(groundFile(key))

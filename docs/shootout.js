@@ -1,7 +1,7 @@
-import {teamLabel} from './roster.js?v=squad22'
-import {drawPlayer} from './sprites.js?v=squad22'
+import {teamLabel} from './roster.js?v=clubs27'
+import {drawPlayer} from './sprites.js?v=clubs27'
 import {ballArt} from './art.js'
-import {coast} from './coast.js?v=squad22'
+import {coast} from './coast.js?v=clubs27'
 
 const {PI, min, max, sin, round, floor}=Math
 const cap=x=>min(1,max(0,x))

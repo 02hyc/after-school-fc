@@ -66,7 +66,22 @@ export const talents = [
     {tag:'嵌合暗翳庭',detail:'无需对手先触球，前进低射就能发动玉犬',symbol:'paw',color:'#304b62',light:'#acf5de'}],
   // 钉崎野蔷薇
   ['nobara','精准远射', '己方半场单按射门，触距 +12', '共鸣', '在己方半场单按射门，弧线球瞄向横梁下方', '提前起跳拦截高球，逼她越过中线',
-    {tag:'簪',detail:'越过中线后，单按射门也能发动共鸣',symbol:'nail',color:'#b53c63',light:'#ffe1a4'}]
+    {tag:'簪',detail:'越过中线后，单按射门也能发动共鸣',symbol:'nail',color:'#b53c63',light:'#ffe1a4'}],
+  // 由比滨结衣
+  ['yui','抢先弹射', '地面前进射门触距 +12', '团子弹射', '前进射门，球砸向草地再弹起，水平球速 +12%', '别急着跳，退半步封住落点',
+    {tag:'呀哈喽',detail:'前进射门触距再加 18，可隔一步抢先出脚',symbol:'heart',color:'#d9557d',light:'#ffeadb'}],
+  // 朝比奈实玖瑠
+  ['mikuru','后撤快射', '后退跑速 +12%，后退加速度 +50%', '实玖瑠光线', '球下落时起脚，打出快速平射', '尽量贴地射门，别给她接落球的机会',
+    {tag:'未来来信',detail:'球还在上升时也能打出实玖瑠光线',symbol:'clock',color:'#d1793a',light:'#fff3c2'}],
+  // 明月栞那
+  ['kanna','凌空挑射', '在对方半场前进跑速 +15%', '月下之镰', '跳起迎着来球射门，弧线绕向横梁下方', '压低球路，别让她在空中迎球',
+    {tag:'蝶归',detail:'凌空射门无需迎球也能发动月下之镰',symbol:'butterfly',color:'#8a63c1',light:'#fae5ff'}],
+  // 墨染希
+  ['nozomi','前场补射', '落地恢复时间 −25%', '元气满杯', '在对方半场地面单按射门，补射冷却缩至 0.09 秒', '把球顶向远处，避开她的第二脚',
+    {tag:'再来一杯',detail:'全场地面单按射门，补射冷却缩至 0.045 秒',symbol:'cup',color:'#328978',light:'#fff7cf'}],
+  // 七海建人
+  ['nanami','七三弹射', '松开方向键，制动力 +85%', '十划咒法', '距门线至少 120 时，地面单按射门，水平球速 +12%，球在全程七成处落地', '盯住七三分界，贴地挡住反弹前的球',
+    {tag:'时间外劳动',detail:'前进低射也能打出七三弹射，低射水平球速 +25%',symbol:'ratio',color:'#9b681e',light:'#fff294'}]
 ].map(([key,style,passive,skill,trigger,counter,awake])=>({key,style,passive,skill,trigger,counter,awake}))
 
 // Each skill has a short lockout. One continuous contact or repeated jump
@@ -124,6 +139,15 @@ export function adjustRun(match, i, dir, speed, grip, step) {
         if (!['slow','speed'].includes(p.power?.type)) speed *= state.dash > 0 ? 1.30 : 1.20
       }
       break
+    case 'mikuru':
+      if (dir === -forward) { grip *= 1.50; speed *= 1.12 }
+      break
+    case 'kanna':
+      if (dir === forward && (p.x-480)*forward > 0) speed *= 1.15
+      break
+    case 'nanami':
+      if (!dir) grip *= 1.85
+      break
   }
   return {speed, grip}
 }
@@ -138,6 +162,7 @@ export function kickReach(match,i,aim,air) {
   if(p.hero==='kurisu'&&b.vy>100)reach+=awake?26:10
   if(p.hero==='meiya'&&air)reach+=awake?28:8
   if(p.hero==='natsume'&&aim<0&&awake)reach+=20
+  if(p.hero==='yui'&&!air&&aim>0)reach+=awake?30:12
   if(!air&&(p.x-480)*dir<0){
     if(p.hero==='gojo')reach+=awake?32:16
     if(p.hero==='nobara'&&aim===0)reach+=12
@@ -150,6 +175,12 @@ export function pickupRadius(match,i) {
   const hero=match.players[i].hero
   if(hero==='haruhi')return match.rhythm[i].seconds>0?itemRadius.leader:itemRadius.haruhi
   return hero==='mitsuha'?itemRadius.mitsuha:itemRadius.standard
+}
+
+// The comparison animation and live shot share one mark, measured from contact.
+export function ratioTarget(x,i=0) {
+  const gap=(i?74:886)-x
+  return gap*(i?-1:1)>=120 ? x+gap*.7 : null
 }
 
 // Resolve skill shots against the incoming ball, never the opponent's input.
@@ -250,6 +281,33 @@ export function specialShot(match, i, kind, vector, preview = false) {
         // Aim after the shared strong-shot and awakening speed adjustments.
         vector.targetY = 336
         return kick(speed * 1.24, vector.vy)
+      }
+      break
+    case 'yui':
+      if (kind === 'drive') return kick(speed * 1.12, 420)
+      break
+    case 'mikuru':
+      if (b.vy > 100 || (awake && b.vy < -100)) return kick(Math.max(speed,1080 * strike), -55, 'drive')
+      break
+    case 'kanna':
+      if (kind === 'volley' && (incoming || awake)) {
+        // Even a high volley needs room to clear the keeper and dip under the bar.
+        vector.targetY = 342
+        return kick(speed * 1.08, vector.vy)
+      }
+      break
+    case 'nozomi':
+      if (kind === 'normal' && (awake || (p.x-480)*dir > 0)) {
+        if (!preview) p.ready = Math.min(awake ? .045 : .09, p.ready)
+        return kick(speed, vector.vy)
+      }
+      break
+    case 'nanami':
+      if (kind === 'normal' || (awake && kind === 'drive')) {
+        const target = ratioTarget(b.x,i)
+        if (target === null) break
+        vector.bounceX = target
+        return kick(speed * (kind === 'drive' ? 1.25 : 1.12), vector.vy)
       }
       break
   }

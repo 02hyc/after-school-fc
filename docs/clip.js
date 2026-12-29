@@ -1,11 +1,11 @@
-import {drawPlayer} from './sprites.js?v=squad22'
+import {drawPlayer} from './sprites.js?v=clubs27'
 import {ballArt} from './art.js'
 import {effect,pickup} from './effects.js?v=items'
-import {drawAura} from './aura.js?v=squad22'
-import {passiveClip} from './passive-demo.js?v=squad22'
-import {makeComparison} from './demo-scenes.js?v=squad22'
-import {talents} from './talents.js?v=squad22'
-import {abilities} from './roster.js?v=squad22'
+import {drawAura} from './aura.js?v=clubs27'
+import {passiveClip} from './passive-demo.js?v=clubs27'
+import {makeComparison} from './demo-scenes.js?v=clubs27'
+import {talents} from './talents.js?v=clubs27'
+import {abilities} from './roster.js?v=clubs27'
 import {awakening} from './rhythm.js?v=items'
 import {itemProfile} from './items.js'
 
@@ -22,10 +22,36 @@ function segment(c,x,y,x2,y2,width,color){
   c.strokeStyle=color;c.lineWidth=width;c.beginPath()
   c.moveTo(x,y);c.lineTo(x2,y2);c.stroke()
 }
+// Both lanes share the same ten divisions. Mark the actual first bounce
+// separately, so the reference shot visibly misses the seventh division.
+function ratioScale(c,row,n,xOf,color,reduced){
+  const start=xOf(row.frames[row.kicks[0].tick].bx),target=xOf(row.mark),end=xOf(886)
+  const unit=(end-start)/10
+  c.save()
+  for(let i=0;i<10;i++){
+    c.fillStyle=i<7?color:color+'50'
+    c.fillRect(start+i*unit+1,100,unit-2,8)
+  }
+  label(c,'7 : 3',target,16,23,color)
+  c.setLineDash([4,5]);segment(c,target,32,target,94,2,color+'a0');c.setLineDash([])
+  segment(c,target,93,target,112,3,color)
+  if(row.ground>=0&&n>=row.ground){
+    const hit=xOf(row.frames[row.ground].bx)
+    c.fillStyle='white';c.strokeStyle=color;c.lineWidth=3
+    c.beginPath();c.arc(hit,94,5,0,Math.PI*2);c.fill();c.stroke()
+    const age=(n-row.ground)/16
+    if(!reduced&&age<1){
+      c.globalAlpha=1-age
+      c.beginPath();c.arc(hit,94,6+age*13,0,Math.PI*2);c.stroke()
+    }
+  }
+  c.restore()
+}
 function result(s,row){
   const first=row.frames[0],last=row.frames.at(-1)
   if(s.metric==='reach')return [row.reach,'触球距离']
   if(s.metric==='peak')return [row.peak,'弧顶高度']
+  if(s.metric==='rebound')return [row.rebound,'反弹高度']
   if(s.metric==='finish'&&row.goalAt)return [Math.round((row.goalAt-row.kicks[0].tick)*1000/hz)+' ms','入网用时']
   if(s.goal)return [row.kicks[0].speed,'球速 · '+row.outcome]
   if(s.mode==='race'||s.metric==='advance')return [Math.round(last.x-first.x),'前进距离']
@@ -44,10 +70,15 @@ function actionClip(id,awake,option){
   const {setup:s,lanes,title,caption}=makeComparison(id,awake,option)
   const profile=talents[id].awake
   const noBall=s.mode==='race'||s.mode==='resist'
+  const ratio=s.metric==='ratio'
   const range=lanes.flatMap(l=>l.frames.map(f=>noBall?f.x:Math.max(f.x,f.bx)))
+  if(ratio)range.push(886)
+  // A second feed replaces the first ball in the simulation. Leave space
+  // for both balls while comparing the exact interval between the two kicks.
+  if(s.pair)for(const row of lanes)range.push(s.x+s.offset+row.kicks[0].speed*s.seconds)
   const rightEdge=Math.max(...range,s.x+(s.defender||0),s.mode==='reroll'||s.mode==='pickup'?425:0)
   const stretch=Math.min(1.55,324/Math.max(145,rightEdge-s.x))
-  const dy=61/Math.max(s.goal?155:90,...lanes.map(l=>l.peak))
+  const dy=(ratio?45:61)/Math.max(ratio?20:s.goal?155:90,...lanes.map(l=>l.peak))
   const xOf=x=>156+(x-s.x)*stretch
   const yOf=y=>80-(426-y)*dy
   const metrics=lanes.map(l=>result(s,l))
@@ -62,7 +93,8 @@ function actionClip(id,awake,option){
     c.fillStyle=bottom?(awake?'#efddc0':'#c9e4d8'):'#d4e2ea'
     c.fillRect(0,94,680,21)
     segment(c,0,94,680,94,2,'#ffffffde')
-    for(let x=130;x<525;x+=34)segment(c,x,94,x,101,2,'#ffffffc0')
+    if(ratio)ratioScale(c,row,n,xOf,color,reduced)
+    else for(let x=130;x<525;x+=34)segment(c,x,94,x,101,2,'#ffffffc0')
     label(c,bottom?(awake?'觉醒':'球技'):(awake?'常态':'常规'),53,56,26,color,92)
     segment(c,103,23,103,87,2,'#24384f28')
     const [value,unit]=metrics[+bottom]
@@ -74,6 +106,10 @@ function actionClip(id,awake,option){
     if(s.metric==='reach'){
       segment(c,156,101,156+row.reach*stretch,101,5,color)
       segment(c,156+row.reach*stretch,93,156+row.reach*stretch,106,3,color)
+      if(s.kind==='yui'){
+        const mark=xOf(row.frames[0].bx)
+        c.setLineDash([4,4]);segment(c,mark,42,mark,106,2,'#718a9c');c.setLineDash([])
+      }
     }
     if(s.timing||s.kind==='gojo'&&awake){
       const contact=row.kicks[0].tick
@@ -92,8 +128,11 @@ function actionClip(id,awake,option){
       segment(c,mark,95,mark,111,active?profile.color:'#425369',4)
     }
     if(s.mode==='reload'){
+      const [first,second]=row.kicks
+      const progress=s.pair?clamp((n-first.tick)/(second.tick-first.tick)):1-clamp(a.ready/row.cooldown)
+      if(s.pair)label(c,s.x>480?'对方半场':'己方半场',442,79,21,color)
       segment(c,156,103,470,103,6,'#3246602a')
-      segment(c,156,103,156+314*(1-clamp(a.ready/row.cooldown)),103,6,color)
+      segment(c,156,103,156+314*progress,103,6,color)
     }
     if(s.mode==='pickup'||s.mode==='reroll'){
       c.save();c.translate(xOf(425),44)
@@ -117,8 +156,8 @@ function actionClip(id,awake,option){
       c.lineCap='round';c.strokeStyle=hot?profile.color:color+'b0'
       c.lineWidth=hot?4:3;c.setLineDash([6,6]);c.stroke();c.setLineDash([])
     }
-    if(s.goal){
-      const post=xOf(886),bar=yOf(297)
+    if(s.goal||ratio){
+      const post=xOf(886),bar=Math.max(8,yOf(297))
       c.fillStyle='#29455b28';c.fillRect(post,bar,514-post,94-bar)
       segment(c,post,bar,514,bar,'#fffefa',4)
       segment(c,514,bar,514,94,'#fffefa',4)
@@ -157,7 +196,8 @@ function actionClip(id,awake,option){
       // The short pre-contact lead-in shows the incoming direction.
       const lead=clamp(1-t/.68)
       const bx=xOf(a.bx)+Math.max(0,-s.vx)*.31*lead
-      const by=yOf(a.by)-(s.bounce?58*lead*lead:Math.max(s.vy,0)*.13*lead)
+      const lift=s.vy<0?yOf(a.by)-80:Math.min(s.vy*.13,yOf(a.by)-14)
+      const by=yOf(a.by)-(s.bounce?58*lead*lead:lift*lead)
       c.save();c.translate(bx,by);c.rotate(a.angle+lead*2)
       c.drawImage(ball,-14,-14,28,28);c.restore()
     }

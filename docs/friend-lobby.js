@@ -1,9 +1,9 @@
-import {drawPlayer,ready} from './sprites.js?v=squad22'
-import {badge,shortName,squads,names} from './roster.js?v=squad22'
+import {drawPlayer,ready} from './sprites.js?v=clubs27'
+import {badge,shortName,squads,names} from './roster.js?v=clubs27'
 import {ballArt} from './art.js'
-import {parks,thumb,venue,glyph} from './grounds.js?v=squad22'
-import {defaultRules,friendVenue,friendTeams} from './friend-rules.js?v=squad22'
-import {playGround} from './sound.js?v=squad22'
+import {parks,thumb,venue,glyph} from './grounds.js?v=clubs27'
+import {defaultRules,friendVenue,friendTeams} from './friend-rules.js?v=clubs27'
+import {playGround} from './sound.js?v=clubs27'
 
 const icons={
   settings:'M3 6h4m4 0h10M3 18h10m4 0h4M7 3v6h4V3zm6 12v6h4v-6z',

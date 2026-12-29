@@ -18,10 +18,11 @@
 .levelList button b{font-size:1.04em}
 .levelBars{height:1.12em;display:flex;align-items:flex-end;gap:.11em}
 .levelBars i{width:.2em;border-radius:1px;background:#c3cdd2;height:100%}
-.levelBars i:first-child{height:28%}
-.levelBars i:nth-child(2){height:46%}
-.levelBars i:nth-child(3){height:64%}
-.levelBars i:nth-child(4){height:82%}
+.levelBars i:first-child{height:25%}
+.levelBars i:nth-child(2){height:40%}
+.levelBars i:nth-child(3){height:55%}
+.levelBars i:nth-child(4){height:70%}
+.levelBars i:nth-child(5){height:85%}
 .levelBars .lit{background:#447697}
 .levelList button:first-child .lit{background:#3e8067}
 .levelList button:last-child .lit{background:#ac5943}
@@ -93,10 +94,33 @@
   #box.quick[data-view] .quickSide canvas{height:40px}
   #box.quick[data-view] #copy>small{display:none}
 }
-@media (orientation:landscape) and (max-width:620px){
-  #box.quick .levels button:last-child:nth-child(6){flex:1.48}
-}
+#box.quick .levels button[data-level="3"]{flex:1.55}
 @media (orientation:portrait) and (max-width:430px){
   #box.quick .levels{display:grid;grid-template-columns:repeat(3,1fr)}
-  #box.quick .levels:not(:has(:nth-child(6))){display:flex}
+  #box.quick .levels button[data-level="3"]{grid-column:1/-1}
+}
+/* Short landscape windows need all six choices and both actions above the fold. */
+@media (orientation:landscape) and (max-height:510px){
+  #box[data-view=difficulty]{width:min(100%,550px);background:#faf9f3}
+  .levelList{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(4px,1.5vh,9px)}
+  .levelList button{
+    height:clamp(44px,16vh,70px);grid-template:1.2em 1.15em / 1.65em 1fr 1em;
+    gap:.2em .55em;align-content:center;padding:0 .85em
+  }
+  .levelList button span:last-child{grid-area:2/1/3/-1;font-size:13px}
+  .levelList button[aria-pressed=true]::after{grid-area:1/3}
+}
+@media (orientation:landscape) and (max-height:300px){
+  #box[data-view=difficulty]{
+    display:grid;grid-template-columns:1fr auto;gap:5px;padding:7px 10px;align-items:center
+  }
+  #box[data-view=difficulty] #heading{text-align:left;padding-left:5px;font-size:17px}
+  #box[data-view=difficulty] #actions{grid-area:1/2;gap:6px}
+  #box[data-view=difficulty] #actions button{font-size:14px;min-height:30px;height:33px;min-width:5.4em}
+  #box[data-view=difficulty] #copy{grid-area:2/1/3/3;font-size:14px}
+  #box[data-view=difficulty] .levelList button{height:clamp(40px,21vh,59px);row-gap:0}
+}
+@media (orientation:landscape) and (max-width:445px){
+  .levelList button{padding-inline:.45em}
+  .levelList button span:last-child{font-size:11px}
 }

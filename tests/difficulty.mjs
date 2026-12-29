@@ -3,7 +3,7 @@ import {Match} from '../docs/match.js'
 import {matchTeams,ratings} from '../docs/strength.js'
 import {applyTraining} from '../docs/training.js'
 
-const levels=[-1,0,1,1.5,2]
+const levels=[-1,0,1,1.5,2,2.5]
 const fixture=matchTeams([7,2],null,'rain',123,false)
 const match=level=>new Match(level,['speed','strike'],true,fixture).setRoster([0,1],'rain')
 const clone=value=>JSON.parse(JSON.stringify(value))
@@ -31,17 +31,36 @@ for(const club of ratings){
   const id=club.id, other=(id+1)%ratings.length
   for(const host of [id,other]){
     const pair=matchTeams([other,id],host,club.climate,13)
-    const [regular,advanced,expert]=[1,1.5,2].map(level=>new Match(level,undefined,true,pair))
+    const [regular,advanced,expert,master]=[1,1.5,2,2.5].map(level=>new Match(level,undefined,true,pair))
+    assert.deepEqual(master.attributes,expert.attributes)
+    assert(master.plan.speed<=1 && master.cpu.power<=1 && master.plan.delay>.08)
     for(const [source,fields] of [
       ['plan',['speed','shoot','reading','jump','delay','error']],
       ['cpu',['power','loft','finish']]
     ]){
       for(const k of fields){
         const start=regular[source][k],end=expert[source][k]
+        assert((master[source][k]-end)*(end-start)>0,'Master '+k+' for team '+id)
         const fraction=(advanced[source][k]-start)/(end-start)
         assert(fraction>.40&&fraction<.60, 'Unbalanced '+k+' for team '+id)
       }
     }
+  }
+}
+// A real opening under the keeper and a gap behind a rushing keeper
+// call for opposite shots. Neither score nor user input is consulted.
+for(const score of [[0,5],[5,0]]){
+  for(const airborne of [false,true]){
+    const m=match(2.5)
+    m.score=score
+    Object.assign(m.players[0],{x:275,y:airborne?385:445,vy:airborne?-120:0})
+    Object.assign(m.players[1],{x:500,y:445})
+    Object.assign(m.ball,{x:448,y:423,vx:50,vy:0})
+    m.readPlay()
+    assert(m.ai.shoot)
+    assert.equal(m.ai.drive,airborne)
+    assert.equal(m.ai.lob,!airborne)
+    assert.deepEqual(Match.restore(clone(m.snapshot())).ai.cadence,m.ai.cadence)
   }
 }
 const game=match(2)
@@ -96,4 +115,4 @@ try{
   const speeds=levels.map(n=>restart(n,false))
   assert(speeds.every((s,i)=>i===0||s>speeds[i-1]))
 }finally{Math.random=random}
-console.log('PASS five CPU levels, smooth progression for 52 teams, legacy IDs, training, restarts and multiplayer')
+console.log('PASS six CPU levels, smooth progression for 52 teams, legacy IDs, training, restarts and multiplayer')

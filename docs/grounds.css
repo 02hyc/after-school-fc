@@ -5,7 +5,7 @@
 #field.night :is(#tools button,#records,#groundButton,#pause){background:#f5f4eec9;border-color:#ffffff78}
 #field.night #board{box-shadow:0 0 0 1px #ffffff40,0 3px 9px #090f2f24}
 #field.night #enterCup{box-shadow:0 0 0 1px #edeedd75,0 4px 12px #09152d30}
-#field.night #shootout .pk-instruction{color:#fff8e2;text-shadow:0 1px 3px #223655}
+#field.night #shootout:not(.pk-online) .pk-instruction{color:#fff8e2;text-shadow:0 1px 3px #223655}
 #grounds{position:absolute;inset:0;padding:calc(var(--top) + 2vh) calc(var(--right) + 2vw) calc(var(--bottom) + 2vh) calc(var(--left) + 2vw);color:#203349;z-index:6;background:#1428388c;display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);--navy:#233d54;--cream:#fffdf2;font-size:clamp(14px,2.45vh,19px)}
 .tourBook{background:#f9f8f2;display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:min(100%,675px);width:min(100%,1150px);overflow:hidden;border-radius:18px;box-shadow:0 16px 80px #161c3038}
 .tourCover{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;color:#fffef8;padding:clamp(15px,3vh,32px);background:#40556b}

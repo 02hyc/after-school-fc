@@ -1,7 +1,7 @@
 // Short isolated practice situations. Both lanes start with identical club
 // ratings, score, ball and controls. No live match or saved career is touched.
-import {Match} from './match.js?v=squad22'
-import {talents,kickReach,pickupRadius} from './talents.js?v=squad22'
+import {Match} from './match.js?v=clubs27'
+import {talents,kickReach,pickupRadius,ratioTarget} from './talents.js?v=clubs27'
 import {awakening} from './rhythm.js?v=items'
 
 const neutral={pace:80,shot:80,air:80,defense:80,overall:80,style:'control'}
@@ -34,7 +34,12 @@ const tips=[
   '在己方半场迎球起脚，用「赫」将来球高速弹回。',
   '前进时贴近球再射门，在出脚最初 0.06 秒命中。',
   '对方触球后，前进低射截断球路，继续向前冲刺。',
-  '在己方半场单按射门，远射瞄准横梁下方。'
+  '在己方半场单按射门，远射瞄准横梁下方。',
+  '在地面前进射门，让球先砸向草地，再弹起来。',
+  '等球落到脚边再射门，打出贴地的快速平射。',
+  '跳起迎着来球射门，用上挑弧线越过防守。',
+  '越过中线后，松开方向长按射门，更早踢出第二脚。',
+  '在地面单按射门，球飞过七格后触地，弹向球门。'
 ]
 
 function scene(id,awake,option){
@@ -66,6 +71,11 @@ function scene(id,awake,option){
     case 'yuji':set({dir:1,offset:awake?110:54,vx:awake?-330:0,seconds:.47,timing:true});break
     case 'megumi':set({dir:1,chase:true,intercept:!awake,vx:awake?0:-190,metric:'advance',seconds:.64});break
     case 'nobara':set({x:awake?540:190,defender:awake?360:580,seconds:awake ? .55 : .88,goal:true,metric:awake?'finish':null});break
+    case 'yui':set({dir:1,offset:awake?90:54,metric:awake?'reach':'rebound',seconds:awake ? .15 : .49});break
+    case 'mikuru':set({up:47,vy:awake?-245:245,seconds:.44});break
+    case 'kanna':set({aerial:true,up:8,vx:awake?0:-220,vy:awake?150:0,defender:495,goal:true,seconds:.94});break
+    case 'nozomi':set({mode:'reload',x:awake?190:540,seconds:.32,pair:true});break
+    case 'nanami':set({x:awake?128:265,up:20,dir:awake?1:0,seconds:awake ? .50 : .775,metric:'ratio'});break
   }
   return setup
 }
@@ -121,12 +131,14 @@ function record(id,s,awake,bottom){
     let keys={}
     if(s.mode==='resist'||s.mode==='race')keys={right:true}
     else if(s.mode==='reroll')keys={jump:k===0}
-    else if(s.mode==='reload'||s.mode==='second')keys=input(s.dir)
+    else if(s.mode==='reload'||s.mode==='second'){
+      if(!s.pair||kicks.length<2)keys=input(s.dir)
+    }
     else if((k<focus&&!s.bounce)||(k>focus&&s.chase))keys={right:true}
     else if(k===focus&&!s.head&&s.mode==='shot')keys=input(s.dir)
     // A ball feeder for repeat-shot drills. Positions are sampled from the
     // live shot animation; the feed only replaces a ball that has left.
-    if(s.mode==='reload'&&k>0&&p.ready<=1/hz&&p.struck){
+    if(s.mode==='reload'&&keys.kick&&k>0&&p.ready<=1/hz&&p.struck){
       Object.assign(b,{x:p.x+53,y:424,vx:0,vy:0,angle:0})
     }
     frames.push(still())
@@ -145,12 +157,19 @@ function record(id,s,awake,bottom){
     if(m.phase!=='play'){frames.push(still());break}
   }
   const radius=pickupRadius(m,0)
+  // Exclude the height of the incoming ball from the rebound measurement.
+  let rebound=0,ground=-1,mark=null
+  if(s.metric==='rebound'||s.metric==='ratio'){
+    ground=frames.findIndex((f,i)=>i>kicks[0].tick&&f.by>=426)
+    if(ground>=0)rebound=Math.round(Math.max(...frames.slice(ground).map(f=>426-f.by)))
+    if(s.metric==='ratio')mark=ratioTarget(frames[kicks[0].tick].bx)
+  }
   // The approach is shown with the ball already at the contact spot.
   if(s.wind&&!s.bounce)for(let k=0;k<focus;k++){
     frames[k].bx=frames[focus].bx
     frames[k].by=frames[focus].by
   }
-  return {frames,focus,kicks,special,peak:Math.round(peak),reach,outcome,radius,cooldown,goalAt}
+  return {frames,focus,kicks,special,peak:Math.round(peak),rebound,ground,mark,reach,outcome,radius,cooldown,goalAt}
 }
 
 export function makeComparison(id,awake=false,option=0){

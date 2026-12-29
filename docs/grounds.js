@@ -1,4 +1,4 @@
-import {profiles} from './profiles.js?v=squad22'
+import {profiles} from './profiles.js?v=clubs27'
 
 // Registration points are the far touchline, centre spot and focal x for each painting.
 const worlds={

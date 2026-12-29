@@ -39,4 +39,24 @@ for(const [i,key] of additions.entries()){
   titles.add(titleOf(id))
 }
 assert.equal(titles.size,4)
-console.log('PASS previous roster IDs and career saves, academy lineups, venues, cups and match snapshots')
+const alumni=profiles.slice(0,22).map((_,i)=>({xp:i*23+1}))
+loadCareer(alumni)
+assert.deepEqual(career.slice(0,22).map(c=>c.xp),alumni.map(c=>c.xp))
+assert.equal(profiles.length,27)
+assert.equal(talents.length,profiles.length)
+for(const [id,key,world] of [[22,'yui','youth'],[23,'mikuru','haruhi'],[24,'kanna','cafe'],[25,'nozomi','cafe'],[26,'nanami','academy']]){
+  assert.equal(talents[id].key,key)
+  assert.equal(career[id].xp,0)
+  assert.equal(groundOf(id),world)
+  assert.equal(friendVenue([{team:2,person:id},{team:7,person:1}],defaultRules).key,world)
+  const cup=createCup(2,id)
+  assert(validCup(JSON.parse(JSON.stringify(cup))))
+  assert.equal(cup.avatars[cup.team],id)
+  const game=new Match(2.5).setRoster([id,1],'clear')
+  assert.equal(Match.restore(game.snapshot()).players[0].hero,key)
+  career[id].xp=100
+  assert(titleOf(id))
+  titles.add(titleOf(id))
+}
+assert.equal(titles.size,9)
+console.log('PASS 27 players, old IDs and career saves, lineups, venues, cups and master match snapshots')

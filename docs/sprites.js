@@ -1,6 +1,6 @@
 // Animate the two user-supplied dango custom pet sheets.
 // Each source cell is 192 by 208. No runtime connection to the pet service.
-const sheets=['yukino','touma','cast','jujutsu'].map(name=>{
+const sheets=['yukino','touma','cast','jujutsu','clubs','nanami'].map(name=>{
   const image=new Image()
   image.src='./'+name+'.webp'
   return image
@@ -68,10 +68,24 @@ const academy=[
   {top:942,base:1250,centres:[162,470,772,1097]}
 ]
 
-// One row per footballer. Render authored poses at their native aspect ratio.
+const clubs=[
+  {top:0,base:309,centres:[170,476,782,1085]},
+  {top:318,base:620,centres:[173,461,774,1091]},
+  {top:628,base:937,centres:[169,458,770,1090]},
+  {top:942,base:1248,centres:[168,461,771,1081]}
+]
+
+// Nanami has four large square cells. Pin the standing foot and leave
+// a little space below the shoes in his celebration.
+const nanamiFrames=[
+  {x:0,y:0,cx:323,base:580}, {x:627,y:0,cx:298,base:574},
+  {x:0,y:627,cx:294,base:587}, {x:627,y:627,cx:310,base:567}
+]
+// Render authored poses at their native aspect ratio.
 function drawClub(ctx,side,x,y,height,{index,time=0,run=0,kick=0,air=false,mood='idle'}){
-  const academyIndex=index-18, row=academy[academyIndex]
-  const img=sheets[row?3:2]
+  const atlas=index>=22?clubs:academy
+  const n=index-(atlas===clubs?22:18), row=atlas[n]
+  const img=sheets[index===26?5:index>=22?4:index>=18?3:2]
   if(!img.naturalWidth)return
   const running=Math.abs(run)>.09
   const happy=mood==='win',sad=mood==='lose'
@@ -88,9 +102,12 @@ function drawClub(ctx,side,x,y,height,{index,time=0,run=0,kick=0,air=false,mood=
   ctx.scale(dir,1)
   ctx.rotate(sad?-.1:pose===2?-.09*kick:step*.045)
   if(pose===0&&!sad)ctx.translate(0,-height*.006*(1+Math.sin(t*3.2)))
-  if(row){
+  if(index===26){
+    const frame=nanamiFrames[pose],scale=height/534
+    ctx.drawImage(img,frame.x,frame.y,627,627,-frame.cx*scale,-frame.base*scale,627*scale,627*scale)
+  }else if(row){
     const scale=height/300
-    const h=(academy[academyIndex+1]?.top??img.naturalHeight)-row.top
+    const h=(atlas[n+1]?.top??img.naturalHeight)-row.top
     ctx.drawImage(img,row.centres[pose]-140,row.top,280,h,-140*scale,(row.top-row.base)*scale,280*scale,h*scale)
   }else ctx.drawImage(img,256*pose,256*(index-2),256,256,-size/2,-size*252/256,size,size)
   ctx.restore()

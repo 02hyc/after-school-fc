@@ -1,8 +1,8 @@
-import {Match} from './match.js?v=squad22'
-import {drawPlayer} from './sprites.js?v=squad22'
+import {Match} from './match.js?v=clubs27'
+import {drawPlayer} from './sprites.js?v=clubs27'
 import {ballArt} from './art.js'
 import {effect, pickup, breakIce} from './effects.js?v=items'
-import {kickReach, pickupRadius, talents} from './talents.js?v=squad22'
+import {kickReach, pickupRadius, talents} from './talents.js?v=clubs27'
 import {itemProfile, itemStats} from './items.js'
 
 // Both lanes use the same player art and club. Only the lower lane has the
@@ -70,13 +70,16 @@ const tracks={
   12:['灵巧折返','起步和制动都提高 32%，看她何时先折返。'],
   15:['己方半场','在己方半场，跑速提高 16%，起步加速度提高 36%。'],
   16:['高速压迫','向前跑速提高 14%，起步加速度提高 36%。'],
-  20:['追球加速','球在前方超过 90 时，向前追球跑速提高 20%，起步加速度提高 30%。']
+  20:['追球加速','球在前方超过 90 时，向前追球跑速提高 20%，起步加速度提高 30%。'],
+  23:['快速后撤','按住后退，实玖瑠的加速度提高 50%，跑速提高 12%。'],
+  24:['越线加速','越过中线后，栞那的前进跑速提高 15%。'],
+  26:['急停','跑到虚线时松开方向键，七海的制动力提高 85%。']
 }
 
 function race(id,m){
-  const p=m.players[0],back=id===4,turn=id===12,brake=id===0,air=id===7,start=id===11
+  const p=m.players[0],back=id===4||id===23,turn=id===12,brake=id===0||id===26,air=id===7,start=id===11
   const limit=start ? .1 : turn ? .34 : brake ? .14 : air ? .55 : .95
-  const origin=back?780:108
+  const origin=back?780:id===24?384:108
   let reverseMs
   p.x=origin
   const chase=id===20
@@ -108,6 +111,11 @@ function race(id,m){
     }
     line(c,base,ground+7,x,ground+7,ink[+on],5)
     if(chase)orb(c,base+(m.ball.x-origin)*.75,80)
+    if(id===24){
+      const halfway=base+(480-origin)*.88
+      c.setLineDash([5,5]);line(c,halfway,26,halfway,106,'#718a9c',2);c.setLineDash([])
+      text(c,'中线',halfway,15,18,'#45576a')
+    }
     if(brake||turn||start){
       c.setLineDash([5,5]);line(c,base,12,base,ground+11,'#8ca5b7',3);c.setLineDash([])
     }
@@ -117,7 +125,7 @@ function race(id,m){
 }
 
 function leap(id,m){
-  const p=m.players[0],recover=id===5||id===19
+  const p=m.players[0],recover=id!==14
   p.jumpBuffer=.14
   let apex=0,rest=0
   const path=sample(1.27,k=>{
@@ -174,7 +182,7 @@ function repeatKick(id,m){
 // Place the ball just outside the ordinary boot range. Keep the skill on
 // cooldown to isolate the passive's extra reach from its shot modifiers.
 function reachDrill(id,m){
-  const p=m.players[0],b=m.ball,forward=id===18
+  const p=m.players[0],b=m.ball,forward=id===18||id===22
   const range=kickReach(m,0,forward?1:0,false)
   const offset=forward?76:72,limit=forward ? .125 : .175
   const origin=p.x,scale=1.72,xOf=x=>165+(x-origin)*scale
@@ -297,9 +305,9 @@ export function passiveClip(id,option=0){
       title='落点预判';caption='红莉栖能提前看见预计落点，下落球触距额外增加 10。'
       scene=landing
       break
-    case 5:case 14:case 19:
+    case 5:case 14:case 19:case 25:
       title=id===14?'腾空高度':'落地恢复'
-      caption=id===14?'同时起跳，爱德华能触到更高的球。':id===19?'持续尝试起跳，虎杖落地后恢复时间缩短 30%。':'持续尝试起跳，真由理落地后恢复时间缩短 42%。'
+      caption=id===14?'同时起跳，爱德华能触到更高的球。':'持续尝试起跳，'+talents[id].passive+'。'
       scene=m=>leap(id,m);duration=4
       break
     case 6:
@@ -322,9 +330,9 @@ export function passiveClip(id,option=0){
       scene=m=>option===2?magnet(id,m):timed(id,m,option===1?'strike':'speed',false)
       duration=option===2?3.65:6
       break
-    case 18:case 21:
+    case 18:case 21:case 22:
       title=id===18?'地面拦截':'远距起脚'
-      caption=id===18?'在己方半场，五条悟站在地面出脚时触距增加 16。':'在己方半场单按射门，触球距离增加 12。'
+      caption=talents[id].passive+'。'
       scene=m=>reachDrill(id,m)
       break
   }

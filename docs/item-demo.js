@@ -1,5 +1,5 @@
 import {iconSVG,effect,breakIce} from './effects.js?v=items'
-import {drawPlayer} from './sprites.js?v=squad22'
+import {drawPlayer} from './sprites.js?v=clubs27'
 import {ballArt} from './art.js'
 import {itemProfile,itemRadius,itemStats} from './items.js'
 

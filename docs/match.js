@@ -1,6 +1,6 @@
-import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=squad22'
+import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=clubs27'
 import {hostileItem, itemProfile, itemRadius, itemStats} from './items.js'
-import {climates} from './grounds.js?v=squad22'
+import {climates} from './grounds.js?v=clubs27'
 import {awakening,rhythmState,charge,tickRhythm} from './rhythm.js?v=items'
 import {adjustJump, adjustTarget, observeShot, readPattern, shotHistory} from './reading.js'
 
@@ -8,6 +8,7 @@ import {adjustJump, adjustTarget, observeShot, readPattern, shotHistory} from '.
 const WIDTH = 960, FLOOR = 445, MOUTH = 74, BAR = 297, R = 19
 const MIN_X = 33, MAX_X = WIDTH - MIN_X, HEAD = 59, HEAD_R = 31
 const RECOVERY = .30, AIM_MEMORY = .14
+const LANDING_FACTOR = {mayuri:.58, yuji:.70, nozomi:.75}
 const STEP = 1 / 180, G = 1260, RUN = 292, JUMP = 476, PLAYER_G = 1580
 const BALL_DRAG = .99952
 // A shot still moves less than half a ball radius per physics step.
@@ -76,7 +77,7 @@ function shotVector(kind, i, p, b) {
 
 // Launch and the set-piece preview share the same bounds and modifiers.
 // Keep a lob's intended landing spot rather than multiplying its range.
-function finishShot(match,i,kind,vector,preview=false) {
+function finishShot(match,i,kind,vector,preview=false,cpu=false) {
   const actual=specialShot(match,i,kind,vector,preview)
   if(actual!=='lob'){
     // A skill can replace the original vector. Apply Strong Shot exactly
@@ -93,16 +94,37 @@ function finishShot(match,i,kind,vector,preview=false) {
     delete vector.targetY
   }
   vector.vy=bound(vector.vy,-790,790)
+  if(cpu && match.cpu.power<1){
+    vector.vx*=match.cpu.power
+    if(vector.vy<0)vector.vy*=Math.sqrt(match.cpu.power)
+  }
+  if(vector.bounceX!==undefined){
+    // Solve once at contact after every speed modifier. A clearance from the
+    // deepest corner on coach difficulty can otherwise require vy below -790.
+    const distance=Math.abs(vector.bounceX-match.ball.x)
+    const maxSteps=Math.floor(2*790/(G*STEP)-1)
+    const minSpeed=distance*(1-BALL_DRAG)/(STEP*(1-BALL_DRAG**maxSteps))
+    // A running kick can occur a fraction below the turf before boundaries()
+    // applies its normal ground friction later in this same physics tick.
+    const grip=match.ball.y>FLOOR-R ? .954 : 1
+    const speed=Math.max(minSpeed,Math.abs(vector.vx)*grip)
+    if(speed===minSpeed)vector.vx=side(i)*speed/grip
+    const steps=Math.log1p((BALL_DRAG-1)*distance/(STEP*speed))/Math.log(BALL_DRAG)
+    const flight=STEP*Math.round(steps)
+    // The floor test is strict (>), so land just through it on the closest tick.
+    const drop=Math.max(0,FLOOR-R-match.ball.y)+1e-6
+    vector.vy=bound(drop/flight-G*(flight+STEP)/2,-790,790)
+    delete vector.bounceX
+  }
   return actual
 }
 
-// Keep old save IDs, including 2 for expert. The new tier fits between
-// normal and expert without taking the two-player mode's ID (3).
+// Saved IDs are stable. 3 is reserved for two human controllers.
 const mix = (low, high, t) => low + (high - low) * t
 function competitive(level, pressure) {
   const blend = (a,b) => mix(a,b,pressure)
   return {
-    level, pressure, anticipate:level===2,
+    level, pressure, anticipate:level>=2, master:level===2.5,
     delay:blend(.265,.091), speed:blend(.70,.97), error:blend(55,10),
     jump:blend(.42,.91), shot:blend(.54,.97), power:blend(.82,1),
     loft:blend(.45,1), finish:blend(.17,1)
@@ -113,7 +135,8 @@ const SKILL = [
   {level: 0, delay:.43, speed:.54, error:82, jump:.19, shot:.32, power:.68, loft:.06, finish:0},
   competitive(1, .07),
   competitive(1.5, .30),
-  competitive(2, .52)
+  competitive(2, .52),
+  competitive(2.5, .92)
 ]
 const skillIds = SKILL.map(s=>s.level)
 const cpuSkill = level => SKILL.find(s => s.level === level)
@@ -129,7 +152,7 @@ function attempt(cadence, action, chance) {
   return total >= 1
 }
 function expertState(match) {
-  if (!match.plan || match.cpu.level !== 2) return null
+  if (!match.plan || !match.cpu.anticipate) return null
   match.ai.cadence ??= {...initialCadence, lastHigh:false}
   return match.ai.cadence
 }
@@ -166,24 +189,25 @@ function tactics(team, skill) {
     }
   }
   // Blend the *actual* club-specific decisions, not just the generic
-  // controller defaults. Every club keeps its own style at all three levels.
+  // controller defaults. Every club keeps its own style across levels.
   const blend = (a,b) => mix(a,b,pressure)
   const topRead = bound(.42 * quality + .61, 0, 1)
   const shot = rating(team.shot), air = rating(team.air)
   const speed = blend(.70+.12*edge,.70+.30*topRead)
   const delay = blend(.265-.085*edge,.262-.20*topRead)
-  const expert = level === 2
+  const expert = skill.anticipate
+  const jump = blend(bound(.42+.12*(air-.5)+style.jump*.4,.06,.70),
+                     bound(.25+topRead*.54+.17*air+style.jump,.15,.98))
   // Teams already differ in physical pace. A narrower band for the CPU
   // controller limits compounding team, weather and player modifiers.
   return {
     style:expert ? {...style, line:mix(590,style.line,.55), space:mix(135,style.space,.55)} : style,
     reading:blend(.19+.42*quality,topRead),
-    speed:expert ? mix(.86,speed,.4) : speed,
-    delay:expert ? mix(.152,delay,.4) : delay,
+    speed:skill.master ? mix(.965,speed,.4) : expert ? mix(.86,speed,.4) : speed,
+    delay:skill.master ? mix(.10,delay,.35) : expert ? mix(.152,delay,.4) : delay,
     error:blend(55-24*edge,61-55*topRead),
     shoot:blend(.54+.14*(shot-.5),bound(.41+topRead*.46+.14*shot,.44,.99)),
-    jump:blend(bound(.42+.12*(air-.5)+style.jump*.4,.06,.70),
-               bound(.25+topRead*.54+.17*air+style.jump,.15,.98))
+    jump:skill.master ? mix(.92,jump,.55) : jump
   }
 }
 
@@ -615,7 +639,7 @@ export class Match {
       this.ai.think = .12
     }
     this.restart = null
-    if (inputs.length === 1 && expertState(this)) this.ai.think = .16
+    if (inputs.length === 1 && expertState(this)) this.ai.think = this.cpu.master ? this.plan.delay : .16
     else this.ai.think = this.plan ? this.plan.delay * random(.91, 1.31)
       : i ? .17 : this.cpu.anticipate ? .26 : random(.40, .73)
     this.move(i, dir, true)
@@ -723,6 +747,7 @@ export class Match {
   readPlay() {
     const {ai, ball: b, plan} = this
     const {reading, style} = plan
+    const {master} = this.cpu
     const [rival, p] = this.players
     const cadence = expertState(this)
     ai.think = plan.delay * (cadence ? random(.988,1.012) : random(.84,1.16))
@@ -751,6 +776,13 @@ export class Match {
       // Retreat as the lob rises. Hold the inside shoulder of the landing
       // point; don't drift under a high ball or chase it onto the net roof.
       target = bound(landing + 36, b.x + 30, 883)
+      // Leave room to jump outside the crossbar. Meet deep lobs earlier
+      // at full heading height, before the ball reaches the goal line.
+      if (master && landing > WIDTH - MOUTH - 82) {
+        const peak = FLOOR - HEAD - (JUMP * factor(p,'jump'))**2 / (2 * PLAYER_G)
+        const t = descent(b, peak - HEAD_R)
+        if (t > 0) target = Math.min(WIDTH - MOUTH - HEAD_R - 16, travel(b,t) + 24)
+      }
     } else if (gap < -18) {
       target = b.x + 66
     } else if (!contested && (atOpponent || b.vx < -185)) {
@@ -770,10 +802,11 @@ export class Match {
 
     // Start the swing just before contact, allowing for a moving ball and
     // the finite duration of the kick. Avoid wasting it as a high lob passes.
+    const reachTime = master ? plan.delay + .035 : .16
     const meet = bound((gap - 60) / Math.max(closing, 1), 0, .18)
     const ballY = Math.min(FLOOR - R, b.y + meet * (b.vy + G * meet / 2))
     const footY = Math.min(FLOOR, p.y + meet * (p.vy + PLAYER_G * meet / 2))
-    ai.shoot = gap > -22 && gap < 81 + closing * .16 && ballY > footY - 72 &&
+    ai.shoot = gap > -22 && gap < 81 + closing * reachTime && ballY > footY - 72 &&
       attempt(cadence, 'kick', plan.shoot * (cadence ? .96 : 1))
     const above = rival.y < FLOOR - 25
     const inBox = rival.x < 192 && b.x > 212 && b.x < 490
@@ -784,6 +817,19 @@ export class Match {
     const drive = cadence ? mix(.30, style.drive, .55) : style.drive
     ai.lob = canAim && open && !above && attempt(cadence, 'lob', cadence ? Math.min(.48,lift) : lift)
     ai.drive = canAim && !ai.lob && attempt(cadence, 'drive', above ? plan.shoot : drive)
+    if (master && ai.shoot) {
+      // A low drive can slip beneath a jumping keeper only before landing.
+      // A keeper rushing out on the ground leaves room behind for a lob.
+      const flight = space / (920 * factor(p,'strike'))
+      const landingTime = (Math.sqrt(rival.vy**2 + 2*PLAYER_G*(FLOOR-rival.y)) - rival.vy) / PLAYER_G
+      if (space > 0 && above && landingTime > flight + .065) {
+        ai.drive = true
+        ai.lob = false
+      } else if (open && rival.x > 199 && space < 385 && !above && !cadence.lastHigh) {
+        ai.drive = false
+        ai.lob = true
+      }
+    }
 
     if (p.y !== FLOOR || p.recovery || ai.jumpWait > 0) return
     const jumpTime = JUMP * factor(p, 'jump') / PLAYER_G
@@ -803,7 +849,11 @@ export class Match {
       cross < 338 && cross > 268 && b.vy + G * eta < 260
     if (risingShot) ai.dir = 0
     const recover = gap < -45 && gap > -161 && b.y > 377 && b.vx < speed
-    if (canHead || recover || risingShot) {
+    // Cover the descending side too. A ball above jumping reach must pass
+    // overhead first, so don't spend the jump on the rising side of a lob.
+    const drop = master && high && arriving && arc > .04 && arc < jumpTime + .04 &&
+      Math.abs(landing - headX + 18) < HEAD_R + R - 3
+    if (canHead || recover || risingShot || drop) {
       ai.jumpWait = .21
       const chance = adjustJump(pattern, plan.jump, context)
       if (attempt(cadence, 'jump', chance * (cadence ? .94 : 1))) p.jumpBuffer = .10
@@ -817,7 +867,7 @@ export class Match {
     if (p.y >= FLOOR) {
       p.y = FLOOR
       p.vy = 0
-      if (air) p.recovery = (p.attributes?.recovery ?? RECOVERY) * (p.hero === 'mayuri' ? .58 : p.hero === 'yuji' ? .70 : 1)
+      if (air) p.recovery = (p.attributes?.recovery ?? RECOVERY) * (LANDING_FACTOR[p.hero] ?? 1)
     }
   }
 
@@ -923,7 +973,8 @@ export class Match {
     const keeper = this.players[1 - i]
     const cpu = single && i === 1
     const cadence = cpu ? expertState(this) : null
-    const aimCorner = cpu && !restart && !cadence?.lastHigh && this.cpu.finish
+    const aimCorner = cpu && !restart && !cadence?.lastHigh && this.cpu.finish &&
+      !(this.cpu.master && this.ai.drive && keeper.y < FLOOR - 25)
     const chip = aimCorner && keeper.x < MOUTH + 8 && keeper.y === FLOOR &&
       b.x > 222 && b.x < 650 && attempt(cadence, 'corner', this.cpu.finish * Math.max(.70, this.cpu.shot))
     const dip = aimCorner && this.plan && keeper.x < 194 && keeper.x > MOUTH &&
@@ -942,12 +993,8 @@ export class Match {
       const t = -Math.log(1 - .0864 * (b.x - MOUTH) / -v.vx) / .0864
       v.vy = (325 - b.y) / t - G * (t + STEP) / 2
     }
-    const actual = finishShot(this, i, kind, v)
+    const actual = finishShot(this, i, kind, v, false, cpu)
     if (cadence) cadence.lastHigh = actual === 'lob' || (!air && !!(chip || dip))
-    if(cpu && this.cpu.power<1){
-      v.vx*=this.cpu.power
-      if(v.vy<0)v.vy*=Math.sqrt(this.cpu.power)
-    }
     this.deflected(1-i)
     this.formState.bounce = 0
     b.vx = v.vx

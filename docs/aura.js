@@ -47,6 +47,22 @@ function mote(c, symbol, x, y, scale, angle, color, light) {
     c.arc(0, 0, 5.5, 0, TAU)
     stroke(c, color, 4)
     stroke(c, light, 2)
+  } else if (symbol === 'clock') {
+    c.arc(0, 0, 8, 0, TAU)
+    stroke(c, color, 3)
+    c.fillStyle=light; c.fill()
+    c.beginPath(); c.moveTo(0,-5); c.lineTo(0,0); c.lineTo(4,2)
+    stroke(c, color, 2.2)
+  } else if (symbol === 'cup') {
+    c.arc(4,0,4,-PI/2,PI/2)
+    c.moveTo(-5,8); c.lineTo(3,8)
+    stroke(c, color, 2.8)
+    c.beginPath(); c.moveTo(-8,-5); c.lineTo(5,-5)
+    c.bezierCurveTo(5,10,-8,10,-8,-5)
+    stroke(c, color, 2.7)
+    c.fillStyle=light; c.fill()
+    c.beginPath(); c.moveTo(-2,-8); c.lineTo(-1,-10)
+    stroke(c, light, 2.2)
   } else {
     if (symbol === 'note') {
       c.moveTo(0, 4); c.lineTo(0, -9)
@@ -62,6 +78,19 @@ function mote(c, symbol, x, y, scale, angle, color, light) {
     } else if (symbol === 'nail') {
       c.moveTo(-6,-9);c.lineTo(6,-9);c.lineTo(6,-5);c.lineTo(2,-5)
       c.lineTo(1.5,6);c.lineTo(0,11);c.lineTo(-1.5,6);c.lineTo(-2,-5);c.lineTo(-6,-5)
+    } else if (symbol === 'heart') {
+      c.moveTo(0,8)
+      c.bezierCurveTo(-17,-3,-5,-12,0,-5)
+      c.bezierCurveTo(5,-12,17,-3,0,8)
+    } else if (symbol === 'butterfly') {
+      for (const side of [-1,1]) {
+        c.moveTo(0,-1)
+        c.bezierCurveTo(9*side,-15,13*side,-4,6*side,1)
+        c.bezierCurveTo(11*side,7,3*side,12,0,2)
+      }
+    } else if (symbol === 'ratio') {
+      c.moveTo(-5,11); c.lineTo(-2,1); c.lineTo(-8,-1); c.lineTo(0,-2)
+      c.lineTo(5,-11); c.lineTo(2,-1); c.lineTo(8,1); c.lineTo(0,2)
     } else {
       c.moveTo(0, -10); c.quadraticCurveTo(1, -1, 7, 0)
       c.quadraticCurveTo(1, 1, 0, 10); c.quadraticCurveTo(-1, 1, -7, 0)
@@ -85,6 +114,21 @@ function groundRing(c, y, phase, color, light) {
     c.beginPath(); c.ellipse(0, y, radius + 8, 10, 0, a, a + 1.7)
     stroke(c, light, 2.5)
   }
+}
+
+// A ten-part scale at the feet, read in the attacker's direction.
+function ratioScale(c, side, y, phase, color, light) {
+  c.save()
+  c.translate(0,y+7); c.scale(side,1)
+  c.beginPath(); c.moveTo(-45,0); c.lineTo(45,0)
+  for (let k=0;k<=10;k++) {
+    const x=(k-5)*9, h=k===7?9:k%5===0?5:3
+    c.moveTo(x,-h); c.lineTo(x,h)
+  }
+  stroke(c,'#3e2e23',4)
+  stroke(c,light,1.8)
+  mote(c,'ratio',18,0,1.05+.17*cos(phase*2),0,color,'#fffce8')
+  c.restore()
 }
 
 function launch(c, elapsed, color, light) {
@@ -121,6 +165,7 @@ export function drawAura(c, game, i, t, profile, reduced = false) {
     c.clip('evenodd')
   }
   groundRing(c, 443 - p.y, phase, color, light)
+  if (symbol==='ratio') ratioScale(c,i?-1:1,443-p.y,phase,color,light)
   if (reduced) {
     mote(c, symbol, i ? 48 : -48, -68, 1.2, 0, color, light)
     c.restore()

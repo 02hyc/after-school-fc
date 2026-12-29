@@ -118,6 +118,77 @@ close(sprint(chase)/base,1.30)
 chase.players[0].power={type:'slow',life:2}
 close(sprint(chase)/base,.4)
 
+// The new passives apply only to the intended direction and type of shot.
+for(const hot of [false,true]){
+  const yui=scenario(22,hot)
+  assert.equal(kickReach(yui,0,1,false),hot?96:78)
+  assert.equal(kickReach(yui,0,0,false),66)
+  assert.equal(kickReach(yui,0,1,true),66)
+  close(shoot(yui)/shoot(scenario(6,hot)),1.12)
+  assert.equal(yui.ball.vy,420)
+  const mikuru=scenario(23,hot)
+  close(shoot(mikuru,52,40,0,250)/speed,(1080/920)*(hot?awakening.shot:1))
+  assert.equal(mikuru.ball.vy,-55)
+  const kanna=scenario(24,hot),plain=scenario(6,hot)
+  for(const m of [kanna,plain]){
+    m.players[0].y-=20
+    shoot(m,52,22,-250)
+  }
+  close(kanna.ball.vx/plain.ball.vx,1.08)
+  assert(kanna.ball.vy < -400 && plain.ball.vy > -300)
+  const nozomi=scenario(25,hot)
+  nozomi.players[0].x=550
+  shoot(nozomi,52,22,0,0,0)
+  const limit=hot?.045:.09
+  close(nozomi.players[0].ready,limit)
+  for(let n=1;n<Math.ceil(limit/dt);n++){
+    nozomi.move(0,0,true)
+    assert(nozomi.players[0].struck)
+  }
+  nozomi.move(0,0,true)
+  assert(!nozomi.players[0].struck)
+}
+for(const i of [0,1]){
+  const dir=i?-1:1
+  const run=(id,sign=1,front=false,steps=36)=>{
+    const m=scenario().setRoster(i?[6,id]:[id,6])
+    const p=m.players[i]
+    p.x=480+(front?110:-110)*dir
+    for(let j=0;j<steps;j++)m.move(i,dir*sign,false)
+    return p.vx
+  }
+  close(run(23)/run(6),1)
+  close(run(23,-1)/run(6,-1),1.12)
+  close(run(23,-1,false,1)/run(6,-1,false,1),1.5)
+  close(run(24)/run(6),1)
+  close(run(24,1,true)/run(6,1,true),1.15)
+  close(run(24,-1,true)/run(6,-1,true),1)
+  const brake=(id,input)=>{
+    const m=scenario().setRoster([id,id]),p=m.players[i]
+    p.vx=dir*250
+    m.move(i,dir*input,false)
+    return 250-dir*p.vx
+  }
+  close(brake(26,0)/brake(6,0),1.85)
+  close(brake(26,-1)/brake(6,-1),1)
+  close(brake(26,1)/brake(6,1),1)
+  const m=scenario().setRoster([25,25]),p=m.players[i]
+  p.y=444.999
+  m.gravity(p)
+  close(p.recovery/m.attributes[i].recovery,.75)
+}
+
+for(const hot of [false,true]){
+  const unit=dir=>shoot(scenario(26,hot),52,22,0,0,dir)/shoot(scenario(6,hot),52,22,0,0,dir)
+  close(unit(0),1.12)
+  close(unit(1),hot?1.25:1)
+  close(unit(-1),1)
+  const air=scenario(26,hot)
+  air.players[0].y-=25
+  shoot(air,52,22,0,0,0)
+  assert.equal(air.rhythm[0].skills,0)
+}
+
 const current=courses('power','chain','sprint','brake')
 const preview=trainingGains(current,'finish')
 assert.equal(current.training.length,4)

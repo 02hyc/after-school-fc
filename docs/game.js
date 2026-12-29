@@ -1,30 +1,30 @@
-import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=squad22'
-import {cupTeams,matchTeams} from './strength.js?v=squad22'
-import {quickReport} from './report.js?v=squad22'
-import { Match } from './match.js?v=squad22'
-import {drawAura,drawShotTrail} from './aura.js?v=squad22'
-import {talents,pickupRadius} from './talents.js?v=squad22'
+import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=clubs27'
+import {cupTeams,matchTeams} from './strength.js?v=clubs27'
+import {quickReport} from './report.js?v=clubs27'
+import { Match } from './match.js?v=clubs27'
+import {drawAura,drawShotTrail} from './aura.js?v=clubs27'
+import {talents,pickupRadius} from './talents.js?v=clubs27'
 import {awakening,awakeningText} from './rhythm.js?v=items'
-import { drawPlayer,ready } from './sprites.js?v=squad22'
-import {coast,scenery,fetchScene} from './coast.js?v=squad22'
-import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=squad22'
+import { drawPlayer,ready } from './sprites.js?v=clubs27'
+import {coast,scenery,fetchScene} from './coast.js?v=clubs27'
+import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=clubs27'
 import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=motion'
-import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=squad22'
-import {makeLobby} from './friend-lobby.js?v=squad22'
-import {friendVenue} from './friend-rules.js?v=squad22'
-import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=squad22'
-import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js?v=squad22'
-import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js?v=squad22'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=squad22'
-import {showShootout,showFriendShootout} from './shootout.js?v=squad22'
+import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=clubs27'
+import {makeLobby} from './friend-lobby.js?v=clubs27'
+import {friendVenue} from './friend-rules.js?v=clubs27'
+import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=clubs27'
+import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js?v=clubs27'
+import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js?v=clubs27'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=clubs27'
+import {showShootout,showFriendShootout} from './shootout.js?v=clubs27'
 import {combo,pickup,effect,aim,breakIce} from './effects.js?v=items'
-import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=squad22'
+import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=clubs27'
 import {itemProfile} from './items.js'
 import { ballArt, goal } from './art.js?v=motion'
-import {career,loadCareer,award,levelOf} from './career.js?v=squad22'
+import {career,loadCareer,award,levelOf} from './career.js?v=clubs27'
 import {readPattern} from './reading.js'
 import {lanes,offer,counts,train,trainingDue,restoreCourses,applyTraining,trainingGains} from './training.js?v=impact'
-import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=squad22'
+import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=clubs27'
 
 const $=id=>document.getElementById(id)
 const canvas=$('screen'), ctx=canvas.getContext('2d',{alpha:false})
@@ -44,11 +44,12 @@ function exhibitionTeams(){
 }
 let practice=false,resetAfter=0,stopDemo=null
 const aiOptions=[
-  [-1,'陪练','出脚慢，不主动挑射，不预判你的习惯'],
-  [0,'新手','反应较慢，少抢球，适合刚上手'],
-  [1,'普通','主动争球，识别重复的射门套路'],
-  [1.5,'进阶','回防更快，会抓住空当打反击'],
-  [2,'高手','紧逼抢断，擅长预判和精准挑射']
+  [-1,'陪练','出脚慢，不预判球路'],
+  [0,'新手','较少上抢，适合入门'],
+  [1,'普通','主动争球，识别惯用球路'],
+  [1.5,'进阶','快速回防，伺机反击'],
+  [2,'高手','紧逼抢断，擅长挑射'],
+  [2.5,'大师','抢高点，趁你起跳打低射']
 ]
 const levelName=id=>aiOptions.find(([key])=>key===id)[1]
 const aiLevels=aiOptions.map(([id])=>id)
@@ -1071,7 +1072,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.9.0#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.10.0#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')

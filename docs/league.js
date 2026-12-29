@@ -1,18 +1,18 @@
-import {playGround} from './sound.js?v=squad22'
-import {ratings,cupTeams} from './strength.js?v=squad22'
-import {clubCard,numberBadge,playerTrait,matchReport} from './report.js?v=squad22'
-import {venue,groundOf,cupVenue,venueText} from './grounds.js?v=squad22'
+import {playGround} from './sound.js?v=clubs27'
+import {ratings,cupTeams} from './strength.js?v=clubs27'
+import {clubCard,numberBadge,playerTrait,matchReport} from './report.js?v=clubs27'
+import {venue,groundOf,cupVenue,venueText} from './grounds.js?v=clubs27'
 import {gameRect} from './viewport.js?v=friends'
-import {clipMarkup,mountClip} from './clip.js?v=squad22'
-import {squads,names,badge,teamLabel as team,shortName} from './roster.js?v=squad22'
-import {titles,standings,aggregate,winner,nextOpponent} from './cup.js?v=squad22'
-import {profiles} from './profiles.js?v=squad22'
-import {drawPlayer} from './sprites.js?v=squad22'
-import {talents} from './talents.js?v=squad22'
+import {clipMarkup,mountClip} from './clip.js?v=clubs27'
+import {squads,names,badge,teamLabel as team,shortName} from './roster.js?v=clubs27'
+import {titles,standings,aggregate,winner,nextOpponent} from './cup.js?v=clubs27'
+import {profiles} from './profiles.js?v=clubs27'
+import {drawPlayer} from './sprites.js?v=clubs27'
+import {talents} from './talents.js?v=clubs27'
 import {awakeningText} from './rhythm.js?v=items'
-import {levelOf,titleOf,progressOf} from './career.js?v=squad22'
+import {levelOf,titleOf,progressOf} from './career.js?v=clubs27'
 import {trainingDue,gamesPlayed} from './training.js?v=impact'
-import {pairing,statText,awakeText,sharedAwakening,trainingNotes,rosterIds,rosterPages,rosterTurn,bindRoster} from './journal.js?v=squad22'
+import {pairing,statText,awakeText,sharedAwakening,trainingNotes,rosterIds,rosterPages,rosterTurn,bindRoster} from './journal.js?v=clubs27'
 
 export const cupIcon=`<svg class="champCup" viewBox="0 0 130 110" aria-hidden="true">
   <g fill="none" stroke="#b67228" stroke-width="6" stroke-linecap="round">
@@ -30,7 +30,7 @@ const find=query=>panel.querySelector(query)
 const scoreText=score=>score?score.join(' – '):'VS'
 const player=id=>'<canvas class="portrait" width="260" height="280" data-avatar="'+id+'" aria-label="'+names[id]+'"></canvas>'
 // Tiny tiles show the given name. The preview and accessible label keep the full name.
-const tileName=name=>name.replace(/^(雪之下|冬马|小木曾|牧濑|冈部|椎名|凉宫|长门|散华|御剑|鉴|四季|宫水|比企谷|虎杖|钉崎)/,'<span class="surname">$1</span>')
+const tileName=name=>name.replace(/^(雪之下|冬马|小木曾|牧濑|冈部|椎名|凉宫|长门|散华|御剑|鉴|四季|宫水|比企谷|虎杖|钉崎|由比滨|朝比奈|明月|墨染|七海)/,'<span class="surname">$1</span>')
 const workLabels=new Map(rosterIds.map(id=>[profiles[id].world,profiles[id].work]))
 function workFilter(work){
   const options=[['','全部作品'],...workLabels].map(([key,label])=>

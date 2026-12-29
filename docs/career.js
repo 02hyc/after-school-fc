@@ -1,6 +1,6 @@
 // Local mastery is cosmetic. Both keyboard players always have the same rules.
-import {profiles} from './profiles.js?v=squad22'
-const titles=['冰上指挥官','黑键独奏','舞台之星','时空观测者','凤凰院凶真','星屑裁缝','团长大人','无声的观察者','紫阳花少女','雨中飞燕','剑之继承者','元气先锋','星光咖啡师','结绳巫女','钢之前锋','孤高的王牌','闪光剑士','黑衣剑士','最强教师','黑闪前锋','影之使者','蔷薇射手']
+import {profiles} from './profiles.js?v=clubs27'
+const titles=['冰上指挥官','黑键独奏','舞台之星','时空观测者','凤凰院凶真','星屑裁缝','团长大人','无声的观察者','紫阳花少女','雨中飞燕','剑之继承者','元气先锋','星光咖啡师','结绳巫女','钢之前锋','孤高的王牌','闪光剑士','黑衣剑士','最强教师','黑闪前锋','影之使者','蔷薇射手','团子快攻手','未来传信人','月下引路人','元气补射王','七三射手']
 export const career=profiles.map(()=>({xp:0,games:0,wins:0,goals:0,skills:0,cups:0,upsets:0}))
 export function loadCareer(data){
   for(const [id,row] of career.entries()){

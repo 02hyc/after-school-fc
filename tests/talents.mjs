@@ -1,7 +1,7 @@
 // Deterministic practice situations exercise both sides of the pitch.
 import assert from 'node:assert/strict'
 import {Match} from '../docs/match.js'
-import {talents} from '../docs/talents.js'
+import {talents,ratioTarget} from '../docs/talents.js'
 import {profiles} from '../docs/profiles.js'
 import {matchTeams} from '../docs/strength.js'
 
@@ -82,6 +82,15 @@ for(let i=0; i<2; ++i){
       case 19: place(m,i,52,22,0);break
       case 20: m.lastTouch=1-i;break
       case 21: place(m,i,74,22);keys={kick:true};break
+      case 22: place(m,i,76,22);break
+      case 23: place(m,i,52,40,0,200);break
+      case 24: keys.jump=true;break
+      case 25:
+        p.x+=dir*320
+        place(m,i,52,22)
+        keys={kick:true}
+        break
+      case 26: keys={kick:true};break
     }
     const events=step(m,i,keys),f=m.formState.players[i]
     assert.deepEqual(skills(events).map(e=>[e.player,e.name]),[[i,talent.skill]],talent.skill)
@@ -98,6 +107,10 @@ for(let i=0; i<2; ++i){
       if(id===19)assert(m.ball.vx*dir>1150)
       if(id===20)assert.equal(f.dash,.75)
       if(id===21)assert(m.ball.vy < -475)
+      if(id===22)assert.equal(m.ball.vy,420)
+      if(id===23)assert.equal(m.ball.vy,-55)
+      if(id===24)assert(m.ball.vy < -450)
+      if(id===25)assert.equal(p.ready,.09)
       if(![7,14].includes(id))assert(events.some(e=>e.type==='kick'))
     }
     const snap=JSON.parse(JSON.stringify(m.snapshot()))
@@ -114,7 +127,7 @@ for(let i=0; i<2; ++i){
 
 // Game effects are conditional: no low counter on a stationary ball, no
 // deficit boost when tied, no bonus after a mistimed bounce or failed sprint.
-for(const id of [0,1,2,3,4,7,8,9,10,11,12,13,14,15,16,17,18,20,21]){
+for(const id of [0,1,2,3,4,7,8,9,10,11,12,13,14,15,16,17,18,20,21,23,24,25,26]){
   const m=setup(id)
   place(m,0,52,22)
   assert.equal(skills(step(m,0,{kick:true,right:true})).length,0)
@@ -139,15 +152,95 @@ for(const i of [0,1])for(const awake of [false,true])for(const strong of [false,
   assert(Math.abs(m.ball.y-336)<2)
 }
 
-for(const i of [0,1])for(const id of [18,19,20,21]){
+// Sample the *first* contact with the pitch, not a predicted landing hint.
+function checkRatio(m,i){
+  const b=m.ball,start=b.x,post=i?74:886
+  const target=start+(post-start)*.7, tolerance=Math.abs(b.vx)*tick/2+.001
+  assert.equal(ratioTarget(start,i),target)
+  m.players[1-i].x=i?33:927
+  for(let n=0;n<240;n++){
+    m.advanceBall(false)
+    if(b.y===floor-19){
+      assert(b.vy<=0)
+      assert(Math.abs(b.x-target)<=tolerance,'ratio mark '+target+', first bounce '+b.x)
+      return
+    }
+  }
+  assert.fail('Expected a bounce before the goal')
+}
+for(const i of [0,1])for(const awake of [false,true])for(const drive of [false,true])for(const strong of [false,true]){
+  const m=setup(26,i)
+  m.serve(1-i)
+  if(awake)Object.assign(m.rhythm[i],{used:true,seconds:8})
+  if(strong)m.players[i].power={type:'strike',life:3}
+  const keys={kick:true,[i?'left':'right']:drive}
+  const before=m.snapshot(),v=m.previewShot(drive?'drive':'normal')
+  assert.deepEqual(before,m.snapshot())
+  assert.deepEqual(Object.keys(v).sort(),['vx','vy'])
+  assert.equal(skills(step(m,i,keys)).length,Number(awake||!drive))
+  assert.deepEqual({vx:m.ball.vx,vy:m.ball.vy},v)
+  if(awake||!drive)checkRatio(m,i)
+}
+for(const i of [0,1])for(const distance of [119,120,340,785])for(const up of [19,45]){
+  const m=setup(26,i)
+  m.players[i].x=(i?74:886)+(i?1:-1)*(distance+52)
+  m.players[1-i].x=i?33:927
+  place(m,i,52,up)
+  assert.equal(skills(step(m,i,{kick:true})).length,Number(distance>=120))
+  if(distance>=120)checkRatio(m,i)
+}
+for(const level of [-1,0,1,1.5,2,2.5])for(const drive of [false,true]){
+  const m=setup(26,1)
+  m.setDifficulty(level)
+  m.players[1].x=915
+  if(drive)Object.assign(m.rhythm[1],{used:true,seconds:8})
+  m.ai.drive=drive
+  place(m,1,52,19)
+  m.move(1,drive?-1:0,true)
+  assert(m.shot(1,true))
+  assert.equal(skills(m.events).length,1)
+  checkRatio(m,1)
+}
+
+for(const i of [0,1])for(const id of [18,19,20,21,22,23,24,25,26]){
   const m=setup(id,i)
   m.formState.players[i].cooldown=1
   m.lastTouch=1-i
-  place(m,i,52,22,-250)
-  const keys=id===21?{kick:true}:{kick:true,[i?'left':'right']:true}
+  if(id===25)m.players[i].x=i?360:600
+  place(m,i,52,22,-250,id===23?230:0)
+  const keys=id===21||id===25||id===26?{kick:true}:{kick:true,[i?'left':'right']:true}
+  if(id===24)keys.jump=true
   const events=step(m,i,keys)
   assert.equal(skills(events).length,0)
   assert(events.some(e=>e.type==='kick'))
+  if(id===25)assert(m.players[i].ready>.2)
+}
+
+// Mirror the four awakening-only situations: long reach, rising ball,
+// unopposed volley, and a neutral shot in the player's own half.
+for(const i of [0,1])for(const awake of [false,true])for(const id of [22,23,24,25]){
+  const m=setup(id,i), dir=i?-1:1
+  if(awake)Object.assign(m.rhythm[i],{used:true,seconds:8})
+  place(m,i,id===22?88:52,25,0,id===23?-240:0)
+  const keys={kick:true}
+  if(id===22)keys[i?'left':'right']=true
+  if(id===24)keys.jump=true
+  const events=step(m,i,keys)
+  assert.equal(skills(events).length,Number(awake),talents[id].awake.tag)
+  if(id===22 && awake){
+    assert(step(m,i,{}).every(e=>e.type!=='skill'))
+    for(let n=0;n<6 && m.ball.vy>0;n++)step(m,i,{})
+    assert(m.ball.vy < -270 && m.ball.vx*dir>900)
+    assert(m.formState.bounce>0)
+  }
+  if(id===24 && awake){
+    m.players[1-i].x=i?33:927
+    const post=i?74:886
+    for(let n=0;n<270&&(m.ball.x-post)*dir<0;n++)m.step(tick,{},{})
+    assert((m.ball.x-post)*dir>=0)
+    assert(Math.abs(m.ball.y-342)<2)
+  }
+  if(id===25)assert(awake?m.players[i].ready===.045:m.players[i].ready>.2)
 }
 function getItem(id, type, dx=0){
   const m=setup(id)

@@ -1,18 +1,20 @@
-import {names,teamLabel} from './roster.js?v=squad22'
-import {profiles} from './profiles.js?v=squad22'
-import {drawPlayer} from './sprites.js?v=squad22'
-import {titleOf,progressOf,career} from './career.js?v=squad22'
-import {talents} from './talents.js?v=squad22'
+import {names,teamLabel} from './roster.js?v=clubs27'
+import {profiles} from './profiles.js?v=clubs27'
+import {drawPlayer} from './sprites.js?v=clubs27'
+import {titleOf,progressOf,career} from './career.js?v=clubs27'
+import {talents} from './talents.js?v=clubs27'
 import {lanes,gamesPlayed,offer,taken,counts,trainingSummary,trainingGains} from './training.js?v=impact'
 import {readPattern} from './reading.js'
 import {awakening,awakeningText} from './rhythm.js?v=items'
 
 const portraitMarkup=(id,mood='intro')=>`<canvas width="180" height="204" data-star="${id}" data-pose="${mood}" aria-hidden="true"></canvas>`
 // Display groups can move without changing any saved player or network ID.
-const featured=['academy','youth','album','sao']
+const featured=['youth','haruhi','cafe','academy','sao','album','gate']
 const works=[...new Set([...featured,...profiles.map(p=>p.world)])]
-export const rosterIds=works.flatMap(work=>profiles.flatMap((p,i)=>p.world===work?[i]:[]))
-const rosterSize=12
+const firstPageStars=new Set([22,23,24,25])
+export const rosterIds=works.flatMap(work=>profiles.flatMap((p,i)=>p.world===work?[i]:[])
+  .sort((a,b)=>Number(firstPageStars.has(b))-Number(firstPageStars.has(a))))
+const rosterSize=9
 export function rosterPages(ids,render){
   let html=''
   for(let i=0;i<ids.length;i+=rosterSize){
@@ -117,7 +119,12 @@ export const encounters=[
   [[6,7],'放学后的异常事件','春日宣布下次换一颗会消失的球。有希默默记下了规则。','clear'],
   [[10,11],'明天仍在这里','训练结束后，两人约好了明天再在同一块草地见面。','fog'],
   [[18,19],'老师，接招！','虎杖盯着球门蓄了半天力。五条悟把眼罩往上推了一点，终于从门柱旁站直了。','clear'],
-  [[20,21],'放学前的最后一球','钉崎说进了这球就去逛街。伏黑没说话，先把悄悄叼走足球的玉犬叫了回来。','petals']
+  [[20,21],'放学前的最后一球','钉崎说进了这球就去逛街。伏黑没说话，先把悄悄叼走足球的玉犬叫了回来。','petals'],
+  [[22,0],'曲奇的秘密','结衣答应赢球的人可以先挑一块。雪乃低头看了看，盒里每一块都是猫的形状。','petals'],
+  [[22,15],'海边的约定','八幡说只陪她练到最后一班车。结衣指着栏杆旁的自行车，笑眯眯地又摆了一颗球。','breeze'],
+  [[23,6],'禁止事项','春日追问明天的比分。实玖瑠捧着茶杯摇了摇头，却悄悄把球往左挪了半步。','clear'],
+  [[24,25],'打烊后的加时赛','希提议输的人负责洗杯子。栞那正准备挽袖子，忽然想起店里新装了洗碗机。','fog'],
+  [[26,19],'六点零一分','「七海海，再教我一次吧！」七海看了眼表，松开领带，重新在草地上画了十道刻度。','breeze']
 ]
 export const pairing=ids=>encounters.find(([pair])=>pair.every(n=>ids.includes(n)))
 const seconds=n=>(Math.ceil(n*10)/10).toFixed(1)+' 秒'

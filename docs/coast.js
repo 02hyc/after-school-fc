@@ -1,5 +1,5 @@
-import {venue} from './grounds.js?v=squad22'
-import {weather} from './weather.js?v=squad22'
+import {venue} from './grounds.js?v=clubs27'
+import {weather} from './weather.js?v=clubs27'
 
 const cache=new Map()
 const school=venue('school')

@@ -256,6 +256,6 @@
     grid-area:2/1/3/3;font-size:14px;
   }
   #field[data-compact] #box[data-view=difficulty] .levelList {gap:2px}
-  #field[data-compact] #box[data-view=difficulty] .levelList button {height:26px;min-height:0;padding-block:1px}
+  #field[data-compact] #box[data-view=difficulty] .levelList button {height:21cqh;min-height:39px;padding-block:1px}
   #field[data-compact] #box.mixer #copy {gap:1px}
 }

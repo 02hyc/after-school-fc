@@ -187,27 +187,34 @@ test('private room, synchronized game, pause, end, explicit rematch and leave', 
 const guests=[pick,{team:7,person:1}]
 const configured={...create,rulesVersion:1}
 
-test('new roster reaches both players, while an old client cannot load an unknown sprite',{timeout:5000},async t=>{
-  const {connect}=await harness(t)
-  const host=await connect(),guest=await connect(),old=await connect()
-  host.send({...configured,rosterSize:22,person:18})
-  const {code}=await host.next('room')
-  old.send({...configured,t:'join',code})
-  assert.match((await old.next('error')).message,/名单版本不同/)
-  guest.send({...configured,t:'join',code,team:7,rosterSize:22,person:19})
-  for(const client of [host,guest])assert.deepEqual((await client.next('room')).players.map(p=>p.person),[18,19])
-  host.send({t:'edit',team:2,person:20})
-  for(const client of [host,guest])await client.next('room')
-  guest.send({t:'edit',team:7,person:21})
-  for(const client of [host,guest])assert.deepEqual((await client.next('room')).players.map(p=>p.person),[20,21])
-  host.send({t:'ready',revision:2,ready:true})
-  for(const client of [host,guest])await client.next('room')
-  guest.send({t:'ready',revision:2,ready:true})
-  for(const client of [host,guest]){
-    assert.equal((await client.next('start')).key,'academy')
-    assert.deepEqual((await client.next('frame')).state.roster,[20,21])
-  }
-})
+for(const [size,oldSize,roster,ground] of [
+  [22,undefined,[20,21],'academy'],
+  [26,22,[24,25],'cafe'],
+  [27,26,[26,19],'academy']
+]){
+  test('roster '+size+' reaches both players and rejects older clients',{timeout:5000},async t=>{
+    const {connect}=await harness(t)
+    const host=await connect(),guest=await connect(),old=await connect()
+    const first=size===22?18:22
+    host.send({...configured,rosterSize:size,person:first})
+    const {code}=await host.next('room')
+    old.send({...configured,t:'join',code,rosterSize:oldSize})
+    assert.match((await old.next('error')).message,/名单版本不同/)
+    guest.send({...configured,t:'join',code,team:7,rosterSize:size,person:first+1})
+    for(const client of [host,guest])assert.deepEqual((await client.next('room')).players.map(p=>p.person),[first,first+1])
+    host.send({t:'edit',team:2,person:roster[0]})
+    for(const client of [host,guest])await client.next('room')
+    guest.send({t:'edit',team:7,person:roster[1]})
+    for(const client of [host,guest])assert.deepEqual((await client.next('room')).players.map(p=>p.person),roster)
+    host.send({t:'ready',revision:2,ready:true})
+    for(const client of [host,guest])await client.next('room')
+    guest.send({t:'ready',revision:2,ready:true})
+    for(const client of [host,guest]){
+      assert.equal((await client.next('start')).key,ground)
+      assert.deepEqual((await client.next('frame')).state.roster,roster)
+    }
+  })
+}
 
 test('shootout-only round goes straight to kicks, ends once and needs no match clock',()=>{
   const round=new ShootoutRound(guests,{...defaultRules,venue:'guest'},7,0)
