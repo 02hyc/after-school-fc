@@ -1,6 +1,6 @@
-import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=clubs27'
+import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=spirits31'
 import {hostileItem, itemProfile, itemRadius, itemStats} from './items.js'
-import {climates} from './grounds.js?v=clubs27'
+import {climates} from './grounds.js?v=spirits31'
 import {awakening,rhythmState,charge,tickRhythm} from './rhythm.js?v=items'
 import {adjustJump, adjustTarget, observeShot, readPattern, shotHistory} from './reading.js'
 
@@ -242,7 +242,12 @@ function pair(values) {
 }
 function power(item) {
   if (item === null) return null
-  return {type: choice(item.type, POWERS), life: number(item.life, 0, 6)}
+  const effect={type: choice(item.type, POWERS), life: number(item.life, 0, 6)}
+  if (item.total !== undefined) {
+    check(hostileItem(effect.type))
+    effect.total=number(item.total,Math.max(.01,effect.life),1)
+  }
+  return effect
 }
 
 // All the timers use live ball time; a goal stops the clock and breaks combos.
@@ -476,6 +481,25 @@ export class Match {
     this.players[i].ready = 0
   }
 
+  // Both ground items and Yoshino's short effects respect the same resistances
+  // and input lock. Only a real pickup grants the collector item energy.
+  applyPower(target,type,duration) {
+    const p=this.players[target]
+    const profile=itemProfile(type,p.hero,p.attributes?.resistant,this.rhythm[target].seconds>0)
+    if (profile.immune) {
+      this.emit('immune',target,p,{kind:type})
+      return null
+    }
+    const life=duration===undefined?profile.seconds:duration*profile.seconds/profile.base
+    p.power={type,life}
+    if (duration!==undefined) p.power.total=life
+    if (type==='freeze') {
+      p.vx = p.vy = p.dir = p.swing = p.kick = p.ready = 0
+      p.jumpBuffer = p.shotBuffer = p.immunity = 0
+    }
+    return profile
+  }
+
   // Use live match time across serves so frequent goals cannot starve the pitch.
   updatePowers() {
     for (let i=0;i<2;i++) {
@@ -504,21 +528,11 @@ export class Match {
       this.pickup = null
     } else if (this.lastTouch !== null && Math.hypot(b.x - item.x, b.y - item.y) <= pickupRadius(this,this.lastTouch)) {
       const target = hostileItem(item.type) ? 1 - this.lastTouch : this.lastTouch
-      const p = this.players[target]
-      const profile=itemProfile(item.type,p.hero,p.attributes?.resistant,this.rhythm[target].seconds>0)
-      if(profile.immune){
-        this.pickup=null
-        this.emit('immune',target,p,{kind:item.type})
-        return
-      }
-      p.power = {type: item.type, life:profile.seconds}
-      if (item.type === 'freeze') {
-        p.vx = p.vy = p.dir = p.swing = p.kick = p.ready = 0
-        p.jumpBuffer = p.shotBuffer = p.immunity = 0
-      }
+      const profile=this.applyPower(target,item.type)
+      this.pickup=null
+      if (!profile) return
       const extended=Math.hypot(b.x-item.x,b.y-item.y)>itemRadius.standard
       this.emit('power', target, item, {...profile,source:this.lastTouch,extended})
-      this.pickup = null
     }
   }
 

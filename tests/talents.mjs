@@ -91,6 +91,12 @@ for(let i=0; i<2; ++i){
         keys={kick:true}
         break
       case 26: keys={kick:true};break
+      case 27:
+        p.y-=50
+        place(m,i,78,24)
+        break
+      case 28: keys={kick:true,[back]:true};break
+      case 29: keys={kick:true};place(m,i,78,24,-195);break
     }
     const events=step(m,i,keys),f=m.formState.players[i]
     assert.deepEqual(skills(events).map(e=>[e.player,e.name]),[[i,talent.skill]],talent.skill)
@@ -111,6 +117,10 @@ for(let i=0; i<2; ++i){
       if(id===23)assert.equal(m.ball.vy,-55)
       if(id===24)assert(m.ball.vy < -450)
       if(id===25)assert.equal(p.ready,.09)
+      if(id===27)assert.equal(m.ball.vy,490)
+      if(id===28)assert.equal(f.dash,.70)
+      if(id===29)assert.equal(r.power?.type,'slow')
+      if(id===30)assert(m.ball.vy < -340)
       if(![7,14].includes(id))assert(events.some(e=>e.type==='kick'))
     }
     const snap=JSON.parse(JSON.stringify(m.snapshot()))
@@ -127,7 +137,7 @@ for(let i=0; i<2; ++i){
 
 // Game effects are conditional: no low counter on a stationary ball, no
 // deficit boost when tied, no bonus after a mistimed bounce or failed sprint.
-for(const id of [0,1,2,3,4,7,8,9,10,11,12,13,14,15,16,17,18,20,21,23,24,25,26]){
+for(const id of [0,1,2,3,4,7,8,9,10,11,12,13,14,15,16,17,18,20,21,23,24,25,26,27,28,29]){
   const m=setup(id)
   place(m,0,52,22)
   assert.equal(skills(step(m,0,{kick:true,right:true})).length,0)
@@ -202,17 +212,22 @@ for(const level of [-1,0,1,1.5,2,2.5])for(const drive of [false,true]){
   checkRatio(m,1)
 }
 
-for(const i of [0,1])for(const id of [18,19,20,21,22,23,24,25,26]){
+for(const i of [0,1])for(const id of [18,19,20,21,22,23,24,25,26,27,28,29,30]){
   const m=setup(id,i)
   m.formState.players[i].cooldown=1
   m.lastTouch=1-i
   if(id===25)m.players[i].x=i?360:600
+  if(id===27)m.players[i].y-=50
   place(m,i,52,22,-250,id===23?230:0)
-  const keys=id===21||id===25||id===26?{kick:true}:{kick:true,[i?'left':'right']:true}
+  const keys={kick:true}
+  if(id===28)keys[i?'right':'left']=true
+  else if(![21,25,26,29].includes(id))keys[i?'left':'right']=true
   if(id===24)keys.jump=true
   const events=step(m,i,keys)
   assert.equal(skills(events).length,0)
   assert(events.some(e=>e.type==='kick'))
+  if(id===28)assert.equal(m.formState.players[i].dash,0)
+  if(id===29)assert.equal(m.players[1-i].power,null)
   if(id===25)assert(m.players[i].ready>.2)
 }
 
@@ -241,6 +256,44 @@ for(const i of [0,1])for(const awake of [false,true])for(const id of [22,23,24,2
     assert(Math.abs(m.ball.y-342)<2)
   }
   if(id===25)assert(awake?m.players[i].ready===.045:m.players[i].ready>.2)
+}
+// Practice must forecast the same ball without starting a live dash or
+// debuff. The first frame of the actual restart should carry the effect.
+for(const i of [0,1])for(const hot of [false,true])for(const id of [28,29,30]){
+  const m=setup(id,i),dir=i?-1:1
+  m.serve(1-i)
+  if(hot)Object.assign(m.rhythm[i],{used:true,seconds:8})
+  const before=m.snapshot()
+  const forecast=m.previewShot(id===30?'drive':id===28&&!hot?'lob':'normal')
+  assert.deepEqual(m.snapshot(),before)
+  const keys={kick:true}
+  if(id===30)keys[i?'left':'right']=true
+  if(id===28&&!hot)keys[i?'right':'left']=true
+  const events=step(m,i,keys)
+  assert.equal(skills(events).length,1)
+  assert.deepEqual({vx:m.ball.vx,vy:m.ball.vy},forecast)
+  if(id===28)assert.equal(m.formState.players[i].dash,hot ? .85 : .70)
+  if(id===29)assert.equal(m.players[1-i].power.type,hot?'freeze':'slow')
+  if(id===30){
+    m.players[1-i].x=i?33:927
+    const post=i?74:886
+    for(let n=0;n<270&&(m.ball.x-post)*dir<0;n++)m.step(tick,{},{})
+    assert((m.ball.x-post)*dir>=0)
+    assert(Math.abs(m.ball.y-335)<3)
+  }
+}
+for(const i of [0,1])for(const hot of [false,true]){
+  const dir=i?-1:1
+  const smash=setup(27,i)
+  if(hot)Object.assign(smash.rhythm[i],{used:true,seconds:8})
+  smash.players[i].y=floor-16
+  place(smash,i,52,18)
+  assert.equal(skills(step(smash,i,{kick:true})).length,Number(hot))
+  const fire=setup(30,i)
+  if(hot)Object.assign(fire.rhythm[i],{used:true,seconds:8})
+  fire.players[i].x=480+70*dir
+  place(fire,i,52,22)
+  assert.equal(skills(step(fire,i,{kick:true,[i?'left':'right']:true})).length,Number(hot))
 }
 function getItem(id, type, dx=0){
   const m=setup(id)

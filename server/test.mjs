@@ -190,12 +190,13 @@ const configured={...create,rulesVersion:1}
 for(const [size,oldSize,roster,ground] of [
   [22,undefined,[20,21],'academy'],
   [26,22,[24,25],'cafe'],
-  [27,26,[26,19],'academy']
+  [27,26,[26,19],'academy'],
+  [31,27,[29,30],'spirits']
 ]){
   test('roster '+size+' reaches both players and rejects older clients',{timeout:5000},async t=>{
     const {connect}=await harness(t)
     const host=await connect(),guest=await connect(),old=await connect()
-    const first=size===22?18:22
+    const first=size===31?27:size===22?18:22
     host.send({...configured,rosterSize:size,person:first})
     const {code}=await host.next('room')
     old.send({...configured,t:'join',code,rosterSize:oldSize})

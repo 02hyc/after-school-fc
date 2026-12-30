@@ -98,4 +98,52 @@ for(const id of [0,8,6]){
   close(strong.vy,plain.vy)
 }
 assert.deepEqual(shot(6,true,-1),shot(6,false,-1),'lob landing remains predictable')
+// A short skill debuff differs from a full pickup in duration only. No bonus
+// item energy, duplicate pickups or overwritten powers.
+for(const i of [0,1])for(const hot of [false,true]){
+  const dir=i?-1:1, target=1-i
+  function cast(receiver,trained=false,defendingAwake=false,power=null){
+    const m=setup(receiver,target)
+    m.setRoster(i?[receiver,29]:[29,receiver])
+    const caster=m.players[i],r=m.players[target]
+    r.attributes.resistant=trained
+    if(hot)Object.assign(m.rhythm[i],{seconds:8,used:true})
+    if(defendingAwake)Object.assign(m.rhythm[target],{seconds:8,used:true})
+    Object.assign(r,{power,vx:-dir*240,swing:.16,kick:.45,shotBuffer:.12,jumpBuffer:.09})
+    Object.assign(m.ball,{x:caster.x+52*dir,y:423,vx:0,vy:0})
+    caster.swing=.18
+    assert(m.shot(i))
+    assert(!m.events.some(e=>e.type==='power'))
+    return m
+  }
+  for(const [id,trained,multiplier] of [[1,false,1],[1,true,.6],[8,false,.45],[8,true,.27]]){
+    const m=cast(id,trained),r=m.players[target],effect=r.power
+    assert.equal(m.rhythm[i].skills,1)
+    close(m.rhythm[i].energy,hot?0:16)
+    assert.equal(effect.type,hot?'freeze':'slow')
+    const seconds=(hot ? .55 : 1)*multiplier
+    close(effect.life,seconds)
+    close(effect.total,seconds)
+    if(hot)for(const key of ['vx','swing','kick','shotBuffer','jumpBuffer'])close(r[key],0)
+    const snapshot=JSON.parse(JSON.stringify(m.snapshot()))
+    const resumed=Match.restore(snapshot).setTeams(fixture)
+    assert.deepEqual(resumed.players[target].power,effect)
+    snapshot.players[target].power.total=0
+    assert.throws(()=>Match.restore(snapshot))
+    for(let n=1;n<Math.ceil(seconds*180-1e-7);n++)resumed.updatePowers()
+    assert(resumed.players[target].power)
+    resumed.updatePowers()
+    assert.equal(resumed.players[target].power,null)
+    assert.equal(resumed.events.filter(e=>e.type==='expired').length,1)
+  }
+  const blocked=cast(8,false,true)
+  assert.equal(blocked.players[target].power,null)
+  assert(blocked.events.some(e=>e.type==='immune'&&e.player===target))
+  for(const type of ['speed','strike','freeze','slow']){
+    const m=cast(1,false,false,{type,life:1.25})
+    assert.deepEqual(m.players[target].power,{type,life:1.25})
+    assert.equal(m.rhythm[i].skills,0)
+    assert.equal(m.formState.players[i].cooldown,0)
+  }
+}
 console.log('PASS debuff stacking, immunity, 288 thaw cases and single application of strong shot')

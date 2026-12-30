@@ -1,4 +1,4 @@
-import {legacyTrait} from './strength.js?v=clubs27'
+import {legacyTrait} from './strength.js?v=spirits31'
 import {shields1} from './shields1.js'
 import {shields2} from './shields2.js'
 import {shields3} from './shields3.js'

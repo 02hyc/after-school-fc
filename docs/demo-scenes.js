@@ -1,7 +1,7 @@
 // Short isolated practice situations. Both lanes start with identical club
 // ratings, score, ball and controls. No live match or saved career is touched.
-import {Match} from './match.js?v=clubs27'
-import {talents,kickReach,pickupRadius,ratioTarget} from './talents.js?v=clubs27'
+import {Match} from './match.js?v=spirits31'
+import {talents,kickReach,pickupRadius,ratioTarget} from './talents.js?v=spirits31'
 import {awakening} from './rhythm.js?v=items'
 
 const neutral={pace:80,shot:80,air:80,defense:80,overall:80,style:'control'}
@@ -39,7 +39,11 @@ const tips=[
   '等球落到脚边再射门，打出贴地的快速平射。',
   '跳起迎着来球射门，用上挑弧线越过防守。',
   '越过中线后，松开方向长按射门，更早踢出第二脚。',
-  '在地面单按射门，球飞过七格后触地，弹向球门。'
+  '在地面单按射门，球飞过七格后触地，弹向球门。',
+  '跳到高处再射门，球砸向草地后高高弹起。',
+  '后退挑射后，按住前进，获得 0.7 秒追击加速。',
+  '己方半场单按射门，无道具效果的对手减速 1 秒。',
+  '在己方半场前进射门，弧线球绕过门将。'
 ]
 
 function scene(id,awake,option){
@@ -76,6 +80,12 @@ function scene(id,awake,option){
     case 'kanna':set({aerial:true,up:8,vx:awake?0:-220,vy:awake?150:0,defender:495,goal:true,seconds:.94});break
     case 'nozomi':set({mode:'reload',x:awake?190:540,seconds:.32,pair:true});break
     case 'nanami':set({x:awake?128:265,up:20,dir:awake?1:0,seconds:awake ? .50 : .775,metric:'ratio'});break
+    case 'tohka':set({aerial:true,lowJump:awake,up:awake?18:28,offset:awake?90:55,
+      seconds:awake ? .21 : .54,metric:awake?'reach':'rebound'});break
+    case 'kurumi':set({dir:awake?0:-1,chase:true,seconds:awake ? .85 : .70,metric:'advance'});break
+    // Keep the ball clear of the frozen player's label even at the last frame.
+    case 'yoshino':set({x:125,defender:565,seconds:.53,metric:'retreat'});break
+    case 'kotori':set({x:awake?515:180,dir:1,defender:awake?365:700,goal:true,seconds:awake ? .49 : .92});break
   }
   return setup
 }
@@ -99,6 +109,7 @@ function record(id,s,awake,bottom){
   if(s.running)p.vx=288
   if(s.head)Object.assign(p,{y:401,vy:s.descending?126:-228})
   if(s.aerial)Object.assign(p,{y:401,vy:-236})
+  if(s.lowJump)Object.assign(p,{y:433,vy:-415})
   if(s.jumping)Object.assign(r,{y:391,vy:-165})
   if(s.buff)p.power={type:'speed',life:4}
   Object.assign(b,{x:p.x+s.offset,y:p.y-s.up,vx:s.vx,vy:s.vy})
@@ -119,7 +130,15 @@ function record(id,s,awake,bottom){
       m.lastTouch=1;m.updatePowers()
     }
   }
-  const still=()=>hold(m,p,b)
+  const still=()=>{
+    const frame=hold(m,p,b)
+    if(s.metric==='retreat'){
+      frame.opponentX=r.x
+      frame.opponentVx=r.vx
+      frame.opponentPower=r.power&&{...r.power}
+    }
+    return frame
+  }
   for(let k=0;k<=steps;k++){
     if(k===focus&&s.wind&&!s.bounce){
       b.x=p.x+s.offset;b.y=p.y-s.up
@@ -142,7 +161,8 @@ function record(id,s,awake,bottom){
       Object.assign(b,{x:p.x+53,y:424,vx:0,vy:0,angle:0})
     }
     frames.push(still())
-    const events=m.step(1/hz,keys,{})
+    // In the ice drill both opponents try to retreat from the same instant.
+    const events=m.step(1/hz,keys,s.metric==='retreat'?{right:true}:{})
     if(k>=focus)peak=Math.max(peak,426-b.y)
     for(const e of events){
       if(e.type==='skill'&&e.player===0&&special<0)special=k+1

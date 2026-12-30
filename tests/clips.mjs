@@ -89,4 +89,29 @@ for(const awake of [false,true]){
   assert(Math.abs(split.frames[split.ground].bx-split.mark)<=split.kicks[0].speed/(2*hz))
   assert(split.frames[split.ground+1].by<426)
 }
+// The four spirit drills use the same trajectory and effect timing as a match.
+const [volley,slam]=shots(27)
+assert(slam.special>0&&slam.kicks[0].vy>volley.kicks[0].vy)
+assert(slam.ground>0&&slam.ground<volley.ground&&slam.rebound>volley.rebound)
+const [lowMiss,lowSlam]=shots(27,true)
+assert(lowSlam.frames[0].y>410&&lowSlam.reach===lowMiss.reach+16)
+assert(!lowMiss.kicks.length&&lowSlam.special>0&&lowSlam.kicks[0].vy>0)
+for(const awake of [false,true]){
+  const {setup:dash,lanes:[jog,haste]}=makeComparison(28,awake)
+  assert.equal(dash.dir,awake?0:-1)
+  assert(jog.special<0&&haste.special>0)
+  assert(haste.frames.at(-1).x-jog.frames.at(-1).x>70)
+  const {lanes:[before,after]}=makeComparison(29,awake)
+  assert.equal(before.frames[0].opponentX,after.frames[0].opponentX)
+  assert.equal(before.frames.at(-1).opponentPower?.type,awake?'slow':undefined)
+  assert.equal(after.frames.at(-1).opponentPower.type,awake?'freeze':'slow')
+  assert(after.special>0&&before.frames.at(-1).opponentX>after.frames.at(-1).opponentX)
+  // The first simulation tick moves both players before the kick connects.
+  if(awake)assert.equal(after.frames.at(-1).opponentX,after.frames[after.special].opponentX)
+  const {setup:fire,lanes:[ground,cannon]}=makeComparison(30,awake)
+  assert(awake?fire.x>480:fire.x<480)
+  assert(ground.special<0&&cannon.special>0&&cannon.peak>ground.peak)
+  assert.equal(ground.outcome,'被挡')
+  assert.equal(cannon.outcome,'进球')
+}
 console.log('PASS '+talents.length+' skill and awakening comparisons, including timing, immunity and rebounds')

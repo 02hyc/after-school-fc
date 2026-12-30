@@ -1,8 +1,8 @@
-import {Match} from './match.js?v=clubs27'
-import {drawPlayer} from './sprites.js?v=duet1101'
+import {Match} from './match.js?v=spirits31'
+import {drawPlayer} from './sprites.js?v=spirits31'
 import {ballArt} from './art.js'
 import {effect, pickup, breakIce} from './effects.js?v=items'
-import {kickReach, pickupRadius, talents} from './talents.js?v=clubs27'
+import {kickReach, pickupRadius, talents} from './talents.js?v=spirits31'
 import {itemProfile, itemStats} from './items.js'
 
 // Both lanes use the same player art and club. Only the lower lane has the
@@ -73,11 +73,13 @@ const tracks={
   20:['追球加速','球在前方超过 90 时，向前追球跑速提高 20%，起步加速度提高 30%。'],
   23:['快速后撤','按住后退，实玖瑠的加速度提高 50%，跑速提高 12%。'],
   24:['越线加速','越过中线后，栞那的前进跑速提高 15%。'],
-  26:['急停','跑到虚线时松开方向键，七海的制动力提高 85%。']
+  26:['急停','跑到虚线时松开方向键，七海的制动力提高 85%。'],
+  28:['瞬间折返','冲刺中按反方向，制动力提高 90%，更早折返。'],
+  30:['前进起步','地面前进加速度提高 50%，慢放起步的前 0.1 秒。']
 }
 
 function race(id,m){
-  const p=m.players[0],back=id===4||id===23,turn=id===12,brake=id===0||id===26,air=id===7,start=id===11
+  const p=m.players[0],back=id===4||id===23,turn=id===12||id===28,brake=id===0||id===26,air=id===7,start=id===11||id===30
   const limit=start ? .1 : turn ? .34 : brake ? .14 : air ? .55 : .95
   const origin=back?780:id===24?384:108
   let reverseMs
@@ -100,9 +102,10 @@ function race(id,m){
     lane(c,on,String(value),unit)
     const f=clamp((t-(brake ? .85 : .35))/(brake?1.55:2.5))
     const frame=path(limit*f)
-    const x=brake?236+Math.min(0,t-.85)*110+frame.x*14:
-      start?169+frame.x*13:turn?302+frame.x*5:air?315+frame.x*1.32:back?481+frame.x*.88:155+frame.x*(chase ? .75 : .88)
-    const base=brake?236:turn?302:air?315:back?481:155
+    // Leave space for a full running pose between the turn and the result.
+    const base=brake?236:turn?233:air?315:back?481:155
+    const x=brake?base+Math.min(0,t-.85)*110+frame.x*14:
+      start?169+frame.x*13:turn?base+frame.x*5:air?base+frame.x*1.32:back?base+frame.x*.88:base+frame.x*(chase ? .75 : .88)
     if(id===9){
       for(let i=0;i<21;i++){
         const dx=139+(73*i)%366,dy=(i*39+(reduced?0:t*115))%96
@@ -183,14 +186,16 @@ function repeatKick(id,m){
 // cooldown to isolate the passive's extra reach from its shot modifiers.
 function reachDrill(id,m){
   const p=m.players[0],b=m.ball,forward=id===18||id===22
-  const range=kickReach(m,0,forward?1:0,false)
-  const offset=forward?76:72,limit=forward ? .125 : .175
+  const aerial=id===27,incoming=id===29
+  if(aerial)Object.assign(p,{y:399,vy:-115})
+  const offset=forward||aerial||incoming?76:72,limit=forward||aerial||incoming ? .125 : .175
   const origin=p.x,scale=1.72,xOf=x=>165+(x-origin)*scale
-  Object.assign(b,{x:origin+offset,y:425,vx:0,vy:0,angle:0,spin:0})
+  Object.assign(b,{x:origin+offset,y:p.y-20,vx:incoming?-148:0,vy:0,angle:0,spin:0})
+  const range=kickReach(m,0,forward?1:0,aerial)
   m.formState.players[0].cooldown=1
   const path=sample(limit,k=>{
     if(k)m.step(1/hz,{kick:k===1,right:forward&&k===1},{})
-    return {x:p.x,kick:p.kick,bx:b.x,by:b.y,angle:b.angle}
+    return {x:p.x,y:p.y,vy:p.vy,kick:p.kick,bx:b.x,by:b.y,angle:b.angle}
   })
   return (c,t,on)=>{
     lane(c,on,range,'触球距离')
@@ -200,8 +205,9 @@ function reachDrill(id,m){
     c.setLineDash([])
     line(c,start,101,end,101,ink[+on],5)
     line(c,end,94,end,108,ink[+on],3)
-    actor(c,id,start,t,{kick:f.kick})
-    orb(c,xOf(f.bx),80-(426-f.by)*.8,f.angle)
+    const lift=aerial ? .46 : .8
+    actor(c,id,start,t,{kick:f.kick,size:aerial?60:79,y:ground-(445-f.y)*lift,vy:f.vy})
+    orb(c,xOf(f.bx),80-(426-f.by)*lift,f.angle)
   }
 }
 
@@ -330,8 +336,8 @@ export function passiveClip(id,option=0){
       scene=m=>option===2?magnet(id,m):timed(id,m,option===1?'strike':'speed',false)
       duration=option===2?3.65:6
       break
-    case 18:case 21:case 22:
-      title=id===18?'地面拦截':'远距起脚'
+    case 18:case 21:case 22:case 27:case 29:
+      title=id===27?'空中截球':id===29?'迎球拦截':id===18?'地面拦截':'远距起脚'
       caption=talents[id].passive+'。'
       scene=m=>reachDrill(id,m)
       break

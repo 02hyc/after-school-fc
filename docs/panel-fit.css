@@ -37,6 +37,8 @@
   .tourPaper .parkList [data-park=rain]{font-size:10px}
 }
 @container (max-width:470px){
+  .tourPaper .parkList [data-park=academy]{grid-column:auto}
+  .tourPaper .parkList [data-park=spirits] span::after{display:none}
   .tourPaper .parkList{grid-template:repeat(5,minmax(22px,1fr))/repeat(3,minmax(0,1fr));gap:4px}
   .tourPaper .hosts{gap:5px}
   .tourPaper .hosts button{font-size:12px}

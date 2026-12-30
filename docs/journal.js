@@ -1,15 +1,16 @@
-import {names,teamLabel} from './roster.js?v=clubs27'
-import {profiles} from './profiles.js?v=clubs27'
-import {drawPlayer} from './sprites.js?v=duet1101'
-import {titleOf,progressOf,career} from './career.js?v=clubs27'
-import {talents} from './talents.js?v=clubs27'
+import {names,teamLabel} from './roster.js?v=spirits31'
+import {profiles} from './profiles.js?v=spirits31'
+import {drawPlayer} from './sprites.js?v=spirits31'
+import {titleOf,progressOf,career} from './career.js?v=spirits31'
+import {talents} from './talents.js?v=spirits31'
 import {lanes,gamesPlayed,offer,taken,counts,trainingSummary,trainingGains} from './training.js?v=impact'
 import {readPattern} from './reading.js'
 import {awakening,awakeningText} from './rhythm.js?v=items'
 
 const portraitMarkup=(id,mood='intro')=>`<canvas width="180" height="204" data-star="${id}" data-pose="${mood}" aria-hidden="true"></canvas>`
 // Display groups can move without changing any saved player or network ID.
-const featured=['youth','haruhi','cafe','academy','sao','album','gate']
+// Keep each series together on a page, including the original two starters.
+const featured=['spirits','youth','album','academy','sao','muv','cafe','haruhi','gate']
 const works=[...new Set([...featured,...profiles.map(p=>p.world)])]
 const firstPageStars=new Set([22,23,24,25])
 export const rosterIds=works.flatMap(work=>profiles.flatMap((p,i)=>p.world===work?[i]:[])
@@ -124,7 +125,9 @@ export const encounters=[
   [[22,15],'海边的约定','八幡说只陪她练到最后一班车。结衣指着栏杆旁的自行车，笑眯眯地又摆了一颗球。','breeze'],
   [[23,6],'禁止事项','春日追问明天的比分。实玖瑠捧着茶杯摇了摇头，却悄悄把球往左挪了半步。','clear'],
   [[24,25],'打烊后的加时赛','希提议输的人负责洗杯子。栞那正准备挽袖子，忽然想起店里新装了洗碗机。','fog'],
-  [[26,19],'六点零一分','「七海海，再教我一次吧！」七海看了眼表，松开领带，重新在草地上画了十道刻度。','breeze']
+  [[26,19],'六点零一分','「七海海，再教我一次吧！」七海看了眼表，松开领带，重新在草地上画了十道刻度。','breeze'],
+  [[27,28],'多借一秒','钟楼刚敲过六下，狂三就追上了自己的挑射。十香已经跳了起来，手里还攥着没吃完的面包。','stars'],
+  [[29,30],'冰火练习赛','琴里说输家要请客。四糸乃还没来得及点头，四糸奈已经把冰淇淋的口味报完了。','snow']
 ]
 export const pairing=ids=>encounters.find(([pair])=>pair.every(n=>ids.includes(n)))
 const seconds=n=>(Math.ceil(n*10)/10).toFixed(1)+' 秒'

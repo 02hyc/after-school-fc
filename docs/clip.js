@@ -1,11 +1,11 @@
-import {drawPlayer} from './sprites.js?v=duet1101'
+import {drawPlayer} from './sprites.js?v=spirits31'
 import {ballArt} from './art.js'
 import {effect,pickup} from './effects.js?v=items'
-import {drawAura} from './aura.js?v=clubs27'
-import {passiveClip} from './passive-demo.js?v=duet1101'
-import {makeComparison} from './demo-scenes.js?v=clubs27'
-import {talents} from './talents.js?v=clubs27'
-import {abilities} from './roster.js?v=clubs27'
+import {drawAura} from './aura.js?v=spirits31'
+import {passiveClip} from './passive-demo.js?v=spirits31'
+import {makeComparison} from './demo-scenes.js?v=spirits31'
+import {talents} from './talents.js?v=spirits31'
+import {abilities} from './roster.js?v=spirits31'
 import {awakening} from './rhythm.js?v=items'
 import {itemProfile} from './items.js'
 
@@ -52,6 +52,7 @@ function result(s,row){
   if(s.metric==='reach')return [row.reach,'触球距离']
   if(s.metric==='peak')return [row.peak,'弧顶高度']
   if(s.metric==='rebound')return [row.rebound,'反弹高度']
+  if(s.metric==='retreat')return [Math.round(last.opponentX-first.opponentX),'回防距离']
   if(s.metric==='finish'&&row.goalAt)return [Math.round((row.goalAt-row.kicks[0].tick)*1000/hz)+' ms','入网用时']
   if(s.goal)return [row.kicks[0].speed,'球速 · '+row.outcome]
   if(s.mode==='race'||s.metric==='advance')return [Math.round(last.x-first.x),'前进距离']
@@ -71,7 +72,7 @@ function actionClip(id,awake,option){
   const profile=talents[id].awake
   const noBall=s.mode==='race'||s.mode==='resist'
   const ratio=s.metric==='ratio'
-  const range=lanes.flatMap(l=>l.frames.map(f=>noBall?f.x:Math.max(f.x,f.bx)))
+  const range=lanes.flatMap(l=>l.frames.map(f=>noBall?f.x:Math.max(f.x,f.bx,f.opponentX??0)))
   if(ratio)range.push(886)
   // A second feed replaces the first ball in the simulation. Leave space
   // for both balls while comparing the exact interval between the two kicks.
@@ -106,7 +107,7 @@ function actionClip(id,awake,option){
     if(s.metric==='reach'){
       segment(c,156,101,156+row.reach*stretch,101,5,color)
       segment(c,156+row.reach*stretch,93,156+row.reach*stretch,106,3,color)
-      if(s.kind==='yui'){
+      if(s.kind==='yui'||s.kind==='tohka'){
         const mark=xOf(row.frames[0].bx)
         c.setLineDash([4,4]);segment(c,mark,42,mark,106,2,'#718a9c');c.setLineDash([])
       }
@@ -163,7 +164,17 @@ function actionClip(id,awake,option){
       segment(c,514,bar,514,94,'#fffefa',4)
     }
     // The second sprite is a neutral blocker for close-range and rebound drills.
-    if(s.defender){
+    if(s.metric==='retreat'){
+      const start=xOf(row.frames[0].opponentX),end=xOf(a.opponentX)
+      segment(c,start,103,end,103,5,color)
+      segment(c,start,96,start,110,3,color)
+      const power=a.opponentPower
+      c.save();c.translate(end,94);c.scale(.65,.65)
+      drawPlayer(c,1,0,0,92,{time:reduced?0:t,index:0,run:a.opponentVx/292})
+      effect(c,{x:0,y:0,vx:a.opponentVx,power},1,reduced?0:t)
+      c.restore()
+      if(power)label(c,abilities[power.type][2],end,16,20,abilities[power.type][1],78)
+    }else if(s.defender){
       c.save();c.globalAlpha=.74
       drawPlayer(c,1,xOf(s.x+s.defender),94-(445-a.opponent)*.4,s.goal?40:72,{time:t,index:0,air:a.opponent<443})
       c.restore()

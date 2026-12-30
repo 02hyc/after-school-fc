@@ -42,7 +42,7 @@ assert.equal(titles.size,4)
 const alumni=profiles.slice(0,22).map((_,i)=>({xp:i*23+1}))
 loadCareer(alumni)
 assert.deepEqual(career.slice(0,22).map(c=>c.xp),alumni.map(c=>c.xp))
-assert.equal(profiles.length,27)
+assert.equal(profiles.length,31)
 assert.equal(talents.length,profiles.length)
 for(const [id,key,world] of [[22,'yui','youth'],[23,'mikuru','haruhi'],[24,'kanna','cafe'],[25,'nozomi','cafe'],[26,'nanami','academy']]){
   assert.equal(talents[id].key,key)
@@ -59,4 +59,30 @@ for(const [id,key,world] of [[22,'yui','youth'],[23,'mikuru','haruhi'],[24,'kann
   titles.add(titleOf(id))
 }
 assert.equal(titles.size,9)
-console.log('PASS 27 players, old IDs and career saves, lineups, venues, cups and master match snapshots')
+
+const previous=profiles.slice(0,27).map((_,id)=>({xp:77+id,goals:5*id}))
+loadCareer(previous)
+assert.deepEqual(career.slice(0,27).map(c=>c.xp),previous.map(c=>c.xp))
+const spirits=['tohka','kurumi','yoshino','kotori']
+assert.deepEqual(talents.slice(27).map(t=>t.key),spirits)
+assert.equal(parks.length,14)
+for(const [offset,key] of spirits.entries()){
+  const id=27+offset
+  assert.equal(career[id].xp,0)
+  assert.equal(profiles[id].work,'约会大作战')
+  assert.equal(groundOf(id),'spirits')
+  const players=[{team:2,person:id},{team:7,person:19}]
+  assert.equal(friendVenue(players,defaultRules).title,'天宫市')
+  assert.equal(friendVenue(players,{venue:'guest'}).key,'academy')
+  assert.equal(friendVenue(players,{venue:'neutral',ground:'spirits'}).key,'spirits')
+  const cup=createCup(2,id)
+  assert(validCup(JSON.parse(JSON.stringify(cup))))
+  assert.equal(cup.avatars[cup.team],id)
+  const game=new Match(2.5).setRoster([id,19],'stars')
+  assert.equal(Match.restore(game.snapshot()).players[0].hero,key)
+  career[id].xp=100
+  assert(titleOf(id))
+  titles.add(titleOf(id))
+}
+assert.equal(titles.size,13)
+console.log('PASS 31 players, old IDs and career saves, 14 venues, four spirits in friend and cup lineups')

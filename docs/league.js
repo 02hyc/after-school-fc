@@ -1,19 +1,19 @@
-import {playGround} from './sound.js?v=clubs27'
-import {ratings,cupTeams} from './strength.js?v=clubs27'
-import {clubCard,numberBadge,playerTrait,matchReport} from './report.js?v=clubs27'
-import {venue,groundOf,cupVenue,venueText,thumb} from './grounds.js?v=clubs27'
+import {playGround} from './sound.js?v=spirits31'
+import {ratings,cupTeams} from './strength.js?v=spirits31'
+import {clubCard,numberBadge,playerTrait,matchReport} from './report.js?v=spirits31'
+import {venue,groundOf,cupVenue,venueText,thumb} from './grounds.js?v=spirits31'
 import {gameRect} from './viewport.js?v=layout1111'
-import {clipMarkup,mountClip} from './clip.js?v=duet1101'
-import {squads,names,badge,teamLabel as team,shortName} from './roster.js?v=clubs27'
-import {fixtures,tree,reviewState} from './results.js?v=cup1110'
-import {titles,standings,nextOpponent} from './cup.js?v=clubs27'
-import {profiles} from './profiles.js?v=clubs27'
-import {drawPlayer} from './sprites.js?v=duet1101'
-import {talents} from './talents.js?v=clubs27'
+import {clipMarkup,mountClip} from './clip.js?v=spirits31'
+import {squads,names,badge,teamLabel as team,shortName} from './roster.js?v=spirits31'
+import {fixtures,tree,reviewState} from './results.js?v=spirits31'
+import {titles,standings,nextOpponent} from './cup.js?v=spirits31'
+import {profiles} from './profiles.js?v=spirits31'
+import {drawPlayer} from './sprites.js?v=spirits31'
+import {talents} from './talents.js?v=spirits31'
 import {awakeningText} from './rhythm.js?v=items'
-import {levelOf,titleOf,progressOf} from './career.js?v=clubs27'
+import {levelOf,titleOf,progressOf} from './career.js?v=spirits31'
 import {trainingDue} from './training.js?v=impact'
-import {pairing,statText,awakeText,sharedAwakening,trainingNotes,rosterIds,rosterPages,rosterTurn,bindRoster} from './journal.js?v=duet1101'
+import {pairing,statText,awakeText,sharedAwakening,trainingNotes,rosterIds,rosterPages,rosterTurn,bindRoster} from './journal.js?v=spirits31'
 
 export const cupIcon=`<svg class="champCup" viewBox="0 0 130 110" aria-hidden="true">
   <g fill="none" stroke="#b67228" stroke-width="6" stroke-linecap="round">
@@ -31,7 +31,7 @@ const find=query=>panel.querySelector(query)
 const scoreText=score=>score?score.join(' – '):'VS'
 const player=id=>'<canvas class="portrait" width="260" height="280" data-avatar="'+id+'" aria-label="'+names[id]+'"></canvas>'
 // Tiny tiles show the given name. The preview and accessible label keep the full name.
-const tileName=name=>name.replace(/^(雪之下|冬马|小木曾|牧濑|冈部|椎名|凉宫|长门|散华|御剑|鉴|四季|宫水|比企谷|虎杖|钉崎|由比滨|朝比奈|明月|墨染|七海)/,'<span class="surname">$1</span>')
+const tileName=name=>name.replace(/^(雪之下|冬马|小木曾|牧濑|冈部|椎名|凉宫|长门|散华|御剑|鉴|四季|宫水|比企谷|虎杖|钉崎|由比滨|朝比奈|明月|墨染|七海|夜刀神|时崎|五河)/,'<span class="surname">$1</span>')
 const works=new Map()
 for(const id of rosterIds){
   const key=profiles[id].world
@@ -54,7 +54,7 @@ function showWorks(work,tap,select){
   const check='<svg class="workCheck" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10l4 4 8-9"/></svg>'
   const rows=Array.from(works,([key,{label,ids}])=>
     `<button type="button" data-work="${key}" aria-pressed="${key===work}">
-      <span class="workScene"><img alt="" src="${thumb(key)}"><canvas width="180" height="150" aria-hidden="true"></canvas></span>
+      <span class="workScene"><img alt="" src="${thumb(key)}"><canvas width="${key==='spirits'?696:180}" height="150" aria-hidden="true"></canvas></span>
       <span class="workText"><b>${label}</b><small><span>${venue(key).title}</span>${ids.length} 人</small></span>
       ${check}
     </button>`).join('')
@@ -83,7 +83,12 @@ function showWorks(work,tap,select){
   for(const button of options){
     const key=button.dataset.work
     button.onclick=()=>dismiss(key)
-    if(key)drawPlayer(button.querySelector('canvas').getContext('2d'),0,90,226,222,{index:works.get(key).ids[0]})
+    if(key){
+      const canvas=button.querySelector('canvas'),ctx=canvas.getContext('2d')
+      const ids=key==='spirits'?works.get(key).ids:works.get(key).ids.slice(0,1)
+      const step=canvas.width/ids.length
+      ids.forEach((index,j)=>drawPlayer(ctx,0,(j+.5)*step,218,211,{index}))
+    }
   }
   const current=options.find(b=>b.getAttribute('aria-pressed')==='true')
   current.focus({preventScroll:true})
@@ -98,7 +103,7 @@ function showWorks(work,tap,select){
     }else if(i>=0&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
       e.preventDefault()
       const cols=getComputedStyle(find('.workList')).gridTemplateColumns.split(' ').length
-      const move={ArrowUp:-cols,ArrowDown:i?cols:1,ArrowLeft:-1,ArrowRight:1,Home:-i,End:options.length}
+      const move={ArrowUp:i<=2?-1:-cols,ArrowDown:i<=1?1:cols,ArrowLeft:-1,ArrowRight:1,Home:-i,End:options.length}
       options[Math.max(0,Math.min(i+move[e.key],options.length-1))].focus()
     }
   }

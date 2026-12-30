@@ -81,6 +81,7 @@
 .sixStats b{color:var(--ink);display:block;font-size:1.5em}
 .lineupStrip{display:grid;align-items:center;gap:.52em;grid-template-columns:auto 1fr auto;margin-top:1em}
 .lineupStrip .rosterPage{display:grid;gap:5px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.lineupStrip .rosterPage[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
 .lineupStrip button[data-log]{border:2px solid transparent;border-radius:8px;background:#eaebe5;padding:2px;min-width:0}
 .lineupStrip [data-roster-turn]{height:100%}
 .lineupStrip canvas{width:100%;height:clamp(40px,7vh,65px)}

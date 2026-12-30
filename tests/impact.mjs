@@ -163,6 +163,9 @@ for(const i of [0,1]){
   close(run(24)/run(6),1)
   close(run(24,1,true)/run(6,1,true),1.15)
   close(run(24,-1,true)/run(6,-1,true),1)
+  close(run(30,1,false,1)/run(6,1,false,1),1.5)
+  close(run(30,-1,false,1)/run(6,-1,false,1),1)
+  close(run(30)/run(6),1)
   const brake=(id,input)=>{
     const m=scenario().setRoster([id,id]),p=m.players[i]
     p.vx=dir*250
@@ -172,10 +175,62 @@ for(const i of [0,1]){
   close(brake(26,0)/brake(6,0),1.85)
   close(brake(26,-1)/brake(6,-1),1)
   close(brake(26,1)/brake(6,1),1)
+  close(brake(28,-1)/brake(6,-1),1.9)
+  close(brake(28,0)/brake(6,0),1)
   const m=scenario().setRoster([25,25]),p=m.players[i]
   p.y=444.999
   m.gravity(p)
   close(p.recovery/m.attributes[i].recovery,.75)
+}
+
+for(const i of [0,1])for(const hot of [false,true]){
+  const dir=i?-1:1
+  const game=id=>scenario(id,hot).setRoster([id,id])
+  const heavy=game(27),frost=game(29)
+  for(const m of [heavy,frost]) {
+    if(hot)Object.assign(m.rhythm[i],{used:true,seconds:8})
+    m.ball.vx=-dir*109
+  }
+  close(kickReach(heavy,i,0,true),hot?96:80)
+  close(kickReach(heavy,i,0,false),66)
+  close(kickReach(frost,i,0,true),66)
+  close(kickReach(frost,i,0,false),81)
+  frost.ball.vx=dir*109
+  close(kickReach(frost,i,0,false),66)
+
+  const volley=id=>{
+    const m=game(id),p=m.players[i]
+    if(hot)Object.assign(m.rhythm[i],{used:true,seconds:8})
+    p.y=400
+    Object.assign(m.ball,{x:p.x+dir*52,y:p.y-22,vx:0,vy:0})
+    m.move(i,0,true)
+    assert(m.shot(i))
+    return m.ball
+  }
+  close(volley(27).vx/volley(6).vx,1.18)
+  close(volley(27).vy,490)
+
+  // Chase begins on switching back to forward. A speed or slow pickup takes
+  // priority, then the same timed boost resumes if it hasn't expired.
+  const chase=(id,effect,steps,back=false)=>{
+    const m=game(id),p=m.players[i]
+    if(hot)Object.assign(m.rhythm[i],{used:true,seconds:8})
+    if(effect)p.power={type:effect,life:3}
+    Object.assign(m.ball,{x:p.x+dir*52,y:p.y-22,vx:0,vy:0})
+    m.move(i,-dir,true)
+    assert(m.shot(i))
+    p.vx=0
+    for(let n=0;n<steps;n++)m.move(i,back?-dir:dir,false)
+    return p.vx
+  }
+  const ratio=(...args)=>chase(28,...args)/chase(6,...args)
+  close(ratio(null,1),1.6)
+  close(ratio(null,45),1.45)
+  close(ratio(null,45,true),1)
+  close(ratio('speed',45),1)
+  close(ratio('slow',45),1)
+  close(ratio(null,145),hot?1.45:1)
+  close(ratio(null,170),1)
 }
 
 for(const hot of [false,true]){

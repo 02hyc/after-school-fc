@@ -58,6 +58,9 @@
 }
 .workScene img{width:100%;height:100%;object-fit:cover}
 .workScene canvas{position:absolute;height:95%;width:auto;left:50%;bottom:0;transform:translateX(-50%)}
+.workList [data-work=spirits]{grid-column:1/-1}
+.workList [data-work=spirits] .workScene{width:min(calc(var(--row)*3.6),46cqw)}
+.workList [data-work=spirits] canvas{max-width:100%;object-position:center bottom;object-fit:contain}
 .workText{flex:1;min-width:0;display:grid;gap:.26em;white-space:normal}
 .workText b{font-weight:700;text-wrap:balance}
 .workText small{font-size:max(12px,.82em);color:#586e7d;font-weight:500}
@@ -94,7 +97,7 @@
   .workList button{gap:7px}
 }
 @container (max-height:500px){
-  .workBook{--row:clamp(38px,14.2cqh,66px);padding-bottom:4px;border-radius:10px}
+  .workBook{--row:clamp(38px,11.9cqh,66px);padding-bottom:4px;border-radius:10px}
   .workBook header{height:clamp(40px,12cqh,52px)}
   .workBook h2{font-size:1.13em}
   .workList button{padding:.2em .4em}
@@ -108,7 +111,7 @@
 }
 @container (max-width:534px) and (min-height:501px){
   .workList{grid-template-columns:minmax(0,1fr)}
-  .workBook{--row:clamp(44px,calc((100cqh - 70px)/12),75px)}
+  .workBook{--row:clamp(44px,calc((100cqh - 70px)/13),75px)}
   .workBook header{height:54px}
   .workList button{padding-block:3px}
   .workScene{width:72px}
@@ -129,7 +132,7 @@
   .workScene{width:min(10cqw,48px)}
 }
 @container (max-height:280px){
-  .workBook{--row:clamp(33px,calc((100cqh - 38px)/6),40px);padding-bottom:2px}
+  .workBook{--row:clamp(33px,calc((100cqh - 38px)/7),40px);padding-bottom:2px}
   .workBook header{height:36px}
   .workList button{padding-block:1px}
   .workText,.workText b{line-height:1.1}

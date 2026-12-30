@@ -1,31 +1,31 @@
-import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=clubs27'
-import {cupTeams,matchTeams} from './strength.js?v=clubs27'
-import {quickReport} from './report.js?v=clubs27'
-import { Match } from './match.js?v=clubs27'
-import {drawAura,drawShotTrail} from './aura.js?v=clubs27'
-import {talents,pickupRadius} from './talents.js?v=clubs27'
+import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=spirits31'
+import {cupTeams,matchTeams} from './strength.js?v=spirits31'
+import {quickReport} from './report.js?v=spirits31'
+import { Match } from './match.js?v=spirits31'
+import {drawAura,drawShotTrail} from './aura.js?v=spirits31'
+import {talents,pickupRadius} from './talents.js?v=spirits31'
 import {awakening,awakeningText} from './rhythm.js?v=items'
-import { drawPlayer,ready } from './sprites.js?v=duet1101'
-import {coast,scenery,fetchScene} from './coast.js?v=clubs27'
-import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=clubs27'
+import { drawPlayer,ready } from './sprites.js?v=spirits31'
+import {coast,scenery,fetchScene} from './coast.js?v=spirits31'
+import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=spirits31'
 import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=layout1111'
 import {sizeMatch,pitchFit} from './match-layout.js?v=layout1111'
-import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=clubs27'
-import {makeLobby} from './friend-lobby.js?v=duet1101'
-import {friendVenue} from './friend-rules.js?v=clubs27'
-import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=clubs27'
-import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js?v=clubs27'
-import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js?v=clubs27'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=layout1111'
-import {showShootout,showFriendShootout} from './shootout.js?v=layout1111'
+import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=spirits31'
+import {makeLobby} from './friend-lobby.js?v=spirits31'
+import {friendVenue} from './friend-rules.js?v=spirits31'
+import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=spirits31'
+import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js?v=spirits31'
+import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js?v=spirits31'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=spirits31'
+import {showShootout,showFriendShootout} from './shootout.js?v=spirits31'
 import {combo,pickup,effect,aim,breakIce} from './effects.js?v=layout1111'
-import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=duet1101'
+import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=spirits31'
 import {itemProfile} from './items.js'
 import { ballArt, goal } from './art.js?v=motion'
-import {career,loadCareer,award,levelOf} from './career.js?v=clubs27'
+import {career,loadCareer,award,levelOf} from './career.js?v=spirits31'
 import {readPattern} from './reading.js'
 import {lanes,offer,counts,train,trainingDue,restoreCourses,applyTraining,trainingGains} from './training.js?v=impact'
-import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=duet1101'
+import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=spirits31'
 
 const $=id=>document.getElementById(id)
 const canvas=$('screen'), ctx=canvas.getContext('2d',{alpha:false})
@@ -482,7 +482,7 @@ function hud(){
       const freeze=perk.type==='freeze',scale=freeze?100:10
       const left=(Math.max(1,Math.ceil(perk.life*scale-1e-8))/scale).toFixed(freeze?2:1)
       txt=abilities[perk.type][2]+' '+left+'s'
-      const total=itemProfile(perk.type,game.players[i].hero,game.players[i].attributes?.resistant).seconds
+      const total=perk.total??itemProfile(perk.type,game.players[i].hero,game.players[i].attributes?.resistant).seconds
       badge.style.setProperty('--remaining',min(1,perk.life/total))
     }
     const freeze=perk?.type==='freeze'
@@ -1091,7 +1091,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.11.2#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.12.0#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')

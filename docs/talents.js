@@ -81,7 +81,19 @@ export const talents = [
     {tag:'再来一杯',detail:'全场地面单按射门，补射冷却缩至 0.045 秒',symbol:'cup',color:'#328978',light:'#fff7cf'}],
   // 七海建人
   ['nanami','七三弹射', '松开方向键，制动力 +85%', '十划咒法', '距门线至少 120 时，地面单按射门，水平球速 +12%，球在全程七成处落地', '盯住七三分界，贴地挡住反弹前的球',
-    {tag:'时间外劳动',detail:'前进低射也能打出七三弹射，低射水平球速 +25%',symbol:'ratio',color:'#9b681e',light:'#fff294'}]
+    {tag:'时间外劳动',detail:'前进低射也能打出七三弹射，低射水平球速 +25%',symbol:'ratio',color:'#9b681e',light:'#fff294'}],
+  // 夜刀神十香
+  ['tohka','凌空重砸', '凌空射门触距 +14', '鏖杀公', '跳至半空再射门，水平球速 +18%，球砸地后高高弹起', '让过第一落点，在反弹后争顶',
+    {tag:'最后之剑',detail:'刚离地也能发动鏖杀公，凌空触距再加 16',symbol:'sword',color:'#7152be',light:'#ffe6a3'}],
+  // 时崎狂三
+  ['kurumi','挑射追击', '反向折返时制动力 +90%', '刻刻帝', '后退挑射后，0.7 秒内前进跑速 +45%，加速度 +60%', '提前回防，别让她追上自己的挑射',
+    {tag:'一之弹',detail:'所有地面射门都能加速追击，持续 0.85 秒',symbol:'dial',color:'#9c293d',light:'#ffda83'}],
+  // 四糸乃
+  ['yoshino','冰雪牵制', '地面迎球触距 +15', '冰结傀儡', '己方半场单按射门，让无道具效果的对手减速 1 秒', '趁道具生效时压上，或把她逼出后场',
+    {tag:'冰结铠甲',detail:'冰结傀儡改为冰封对手 0.55 秒，仍受抗性影响',symbol:'rabbit',color:'#2582ac',light:'#d7fffa'}],
+  // 五河琴里
+  ['kotori','后场重炮', '地面前进加速度 +50%', '灼烂歼鬼', '己方半场前进低射，水平球速 +16%，弧线直扑球门上角', '在球门前留出起跳空间，抢先顶出高球',
+    {tag:'炮击模式',detail:'越过中线后，前进低射也能发动灼烂歼鬼',symbol:'flame',color:'#c84325',light:'#ffdc82'}]
 ].map(([key,style,passive,skill,trigger,counter,awake])=>({key,style,passive,skill,trigger,counter,awake}))
 
 // Each skill has a short lockout. One continuous contact or repeated jump
@@ -148,6 +160,16 @@ export function adjustRun(match, i, dir, speed, grip, step) {
     case 'nanami':
       if (!dir) grip *= 1.85
       break
+    case 'kurumi':
+      if (dir * p.vx < 0) grip *= 1.90
+      if (state.dash > 0 && dir === forward && !['speed','slow'].includes(p.power?.type)) {
+        speed *= 1.45
+        if (!braking || !p.vx) grip *= 1.60
+      }
+      break
+    case 'kotori':
+      if (dir === forward && p.y === 445 && p.vx * forward >= 0) grip *= 1.50
+      break
   }
   return {speed, grip}
 }
@@ -163,6 +185,8 @@ export function kickReach(match,i,aim,air) {
   if(p.hero==='meiya'&&air)reach+=awake?28:8
   if(p.hero==='natsume'&&aim<0&&awake)reach+=20
   if(p.hero==='yui'&&!air&&aim>0)reach+=awake?30:12
+  if(p.hero==='tohka'&&air)reach+=awake?30:14
+  if(p.hero==='yoshino'&&!air&&b.vx*dir < -105)reach+=15
   if(!air&&(p.x-480)*dir<0){
     if(p.hero==='gojo')reach+=awake?32:16
     if(p.hero==='nobara'&&aim===0)reach+=12
@@ -308,6 +332,27 @@ export function specialShot(match, i, kind, vector, preview = false) {
         if (target === null) break
         vector.bounceX = target
         return kick(speed * (kind === 'drive' ? 1.25 : 1.12), vector.vy)
+      }
+      break
+    case 'tohka':
+      if (kind === 'volley' && (awake || p.y <= 410)) return kick(speed * 1.18, 490)
+      break
+    case 'kurumi':
+      if (kind === 'lob' || (awake && ground)) {
+        if (!preview) state.dash = awake ? .85 : .70
+        return kick(speed, vector.vy)
+      }
+      break
+    case 'yoshino':
+      if (kind === 'normal' && ownHalf && !match.players[1-i].power) {
+        if (!preview) match.applyPower(1-i, awake ? 'freeze' : 'slow', awake ? .55 : 1)
+        return kick(speed, vector.vy)
+      }
+      break
+    case 'kotori':
+      if (kind === 'drive' && (ownHalf || awake)) {
+        vector.targetY = 335
+        return kick(speed * 1.16, vector.vy)
       }
       break
   }

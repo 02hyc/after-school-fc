@@ -53,6 +53,36 @@ function mote(c, symbol, x, y, scale, angle, color, light) {
     c.fillStyle=light; c.fill()
     c.beginPath(); c.moveTo(0,-5); c.lineTo(0,0); c.lineTo(4,2)
     stroke(c, color, 2.2)
+  } else if (symbol === 'dial') {
+    c.arc(0,0,8,0,TAU)
+    c.fillStyle=color; c.fill()
+    stroke(c,light,1.6)
+    c.beginPath()
+    for(let n=0;n<4;n++){
+      c.moveTo(0,-5.5);c.lineTo(0,-7.5);c.rotate(PI/2)
+    }
+    c.moveTo(-3,-2);c.lineTo(0,0);c.lineTo(3,-5)
+    stroke(c,light,1.75)
+  } else if (symbol === 'rabbit') {
+    c.moveTo(-5,-2)
+    c.bezierCurveTo(-11,-15,-3,-16,-2,-3)
+    c.lineTo(2,-3)
+    c.bezierCurveTo(3,-16,11,-15,5,-2)
+    c.bezierCurveTo(12,9,-12,9,-5,-2)
+    stroke(c,color,2.6)
+    c.fillStyle=light;c.fill()
+    c.beginPath();c.moveTo(-2.6,1);c.lineTo(-2.6,2)
+    c.moveTo(2.6,1);c.lineTo(2.6,2);stroke(c,color,2)
+  } else if (symbol === 'flame') {
+    c.moveTo(-1,-11)
+    c.quadraticCurveTo(6,-6,4,0);c.lineTo(7,-3)
+    c.bezierCurveTo(13,13,-13,12,-6,-2)
+    c.quadraticCurveTo(-6,1,-4,1);c.quadraticCurveTo(0,-3,-1,-11)
+    c.fillStyle=color;c.fill()
+    stroke(c,light,1.6)
+    c.beginPath();c.moveTo(0,-3)
+    c.bezierCurveTo(11,9,-8,11,0,-3)
+    c.fillStyle=light;c.fill()
   } else if (symbol === 'cup') {
     c.arc(4,0,4,-PI/2,PI/2)
     c.moveTo(-5,8); c.lineTo(3,8)
@@ -72,6 +102,11 @@ function mote(c, symbol, x, y, scale, angle, color, light) {
       c.quadraticCurveTo(-5, 2, 0, 3)
     } else if (symbol === 'blade') {
       c.moveTo(4, -10); c.lineTo(2, 2); c.lineTo(-5, 10); c.lineTo(-2, -2)
+    } else if (symbol === 'sword') {
+      c.moveTo(0,-12);c.lineTo(3,-6);c.lineTo(2,3)
+      c.lineTo(7,2);c.lineTo(5,6);c.lineTo(1.5,6)
+      c.lineTo(1.5,10);c.lineTo(-1.5,10);c.lineTo(-1.5,6)
+      c.lineTo(-5,6);c.lineTo(-7,2);c.lineTo(-2,3);c.lineTo(-3,-6)
     } else if (symbol === 'bolt') {
       c.moveTo(0,-10);c.lineTo(6,-10);c.lineTo(1,-2)
       c.lineTo(7,-2);c.lineTo(-5,11);c.lineTo(-2,2);c.lineTo(-7,2)
@@ -166,6 +201,17 @@ export function drawAura(c, game, i, t, profile, reduced = false) {
   }
   groundRing(c, 443 - p.y, phase, color, light)
   if (symbol==='ratio') ratioScale(c,i?-1:1,443-p.y,phase,color,light)
+  if (symbol==='dial') {
+    // Each hand follows the match timer so pausing or freezing stops it.
+    c.save(); c.translate(0,443-p.y); c.scale(1,.24)
+    c.beginPath()
+    for(let n=0;n<12;n++){
+      c.moveTo(0,-41);c.lineTo(0,-53);c.rotate(PI/6)
+    }
+    c.rotate(elapsed*TAU/awakening.duration)
+    c.moveTo(0,0);c.lineTo(0,-43)
+    stroke(c,light,3.4);c.restore()
+  }
   if (reduced) {
     mote(c, symbol, i ? 48 : -48, -68, 1.2, 0, color, light)
     c.restore()

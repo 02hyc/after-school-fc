@@ -26,7 +26,7 @@
 .filmTime{height:1.42em;display:flex;align-items:center;flex:none;padding:0 3px;gap:.82em}
 .filmTime small{white-space:nowrap;color:#536a77;font-size:max(12px,.83em)}
 .filmTime input{
-  appearance:none;-webkit-appearance:none;display:block;width:100%;height:2em;
+  appearance:none;-webkit-appearance:none;display:block;width:100%;height:100%;
   background:linear-gradient(to right,#397b89 var(--done,0%),#d7e0df var(--done,0%)) center/100% 4px no-repeat;
   cursor:pointer;touch-action:none;outline-offset:2px;
 }

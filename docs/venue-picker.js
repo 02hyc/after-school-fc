@@ -1,7 +1,7 @@
-import {playGround,soundtrack} from './sound.js?v=clubs27'
-import {parks,climates,thumb,localVenue,glyph} from './grounds.js?v=clubs27'
-import {coast} from './coast.js?v=clubs27'
-import {profiles} from './profiles.js?v=clubs27'
+import {playGround,soundtrack} from './sound.js?v=spirits31'
+import {parks,climates,thumb,localVenue,glyph} from './grounds.js?v=spirits31'
+import {coast} from './coast.js?v=spirits31'
+import {profiles} from './profiles.js?v=spirits31'
 
 const panel=document.getElementById('grounds')
 const el=selector=>panel.querySelector(selector)
