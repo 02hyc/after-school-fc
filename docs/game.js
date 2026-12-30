@@ -10,7 +10,7 @@ import {coast,scenery,fetchScene} from './coast.js?v=spirits31'
 import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=spirits31'
 import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=layout1111'
 import {sizeMatch,pitchFit} from './match-layout.js?v=layout1111'
-import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=spirits31'
+import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=link1121'
 import {makeLobby} from './friend-lobby.js?v=spirits31'
 import {friendVenue} from './friend-rules.js?v=spirits31'
 import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=spirits31'
@@ -603,7 +603,7 @@ function loop(now){
   const dt=min(.05,max(0,(now-lastFrame)/1000))
   lastFrame=now
   if(dialog==='grounds')drawPreview(now/1000)
-  if(!dialog&&pitch){
+  if(!dialog&&pitch&&!reconnecting){
     const t=now/1000
     if(game)advance(dt)
     pitch(ctx,t)
@@ -651,7 +651,7 @@ function read(side){
 }
 function light(){
   for(const btn of padButtons)btn.classList.toggle('held',pressed(btn.dataset.bind))
-  if(online&&game&&!dialog&&!remaining&&game.phase!=='end')online.playback.input(read(0))
+  if(online&&game&&!dialog&&!reconnecting&&!remaining&&game.phase!=='end')online.playback.input(read(0))
 }
 const thumbs=new Map()
 function release(){held.clear();keys.clear();taps.clear();thumbs.clear();light()}
@@ -702,6 +702,11 @@ function binding(code){
   return key&&!duo()?'0'+key.slice(1):key
 }
 window.addEventListener('keydown',e=>{
+  if(reconnecting){
+    if(e.target!==$('linkLeave')||e.repeat||!['Tab','Enter','Space'].includes(e.code))e.preventDefault()
+    e.stopImmediatePropagation()
+    return
+  }
   if(e.metaKey||e.altKey||e.ctrlKey)return
   unlock()
   if(dialog){
@@ -1035,7 +1040,26 @@ function trainingRoom(){
 // Online friendlies have a separate lineup and lifecycle. They never overwrite
 // a saved cup, record single-player wins or grant career rewards.
 let room=null,ping=null,editing=false
-const link=makeLink(friendPacket,friendLost)
+let reconnecting=false, recoveryTimer
+const link=makeLink(friendPacket,friendLost,connectionStatus)
+function connectionStatus(status){
+  clearInterval(recoveryTimer)
+  reconnecting=!!status
+  $('reconnect').hidden=!status
+  if(!status)return
+  if(online?.shootout){
+    online.shootout.stop()
+    online.shootout=null
+  }
+  release()
+  ping=null
+  $('linkTitle').textContent=status.local?'正在重新连接':'等待好友重连'
+  $('linkDetail').textContent=online&&dialog!=='end'?'对局已暂停，请保留当前页面。':'房间已保留，请保留当前页面。'
+  const update=()=>setText($('linkTime'),Math.max(0,Math.ceil((status.until-Date.now())/1000))+' 秒')
+  update()
+  recoveryTimer=setInterval(update,500)
+}
+$('linkLeave').onclick=leaveFriend
 const lobby=makeLobby({
   create:mode=>connectFriend('create',undefined,mode),
   join:code=>connectFriend('join',code),
@@ -1068,7 +1092,7 @@ function clearInvite(){
 }
 function leaveFriend(){
   online?.shootout?.stop()
-  link.close();room=null;online=null;editing=false
+  link.leave();room=null;online=null;editing=false
   lobby.hide();clearInvite();home()
 }
 function friendLost(message){
@@ -1091,7 +1115,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.12.0#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.12.1#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')
@@ -1167,16 +1191,22 @@ function friendPacket(msg){
       break
     }
     case 'start':
+      if(msg.recovered){
+        online?.shootout?.stop()
+        game=null
+        clearPops();setCall();trail=[];fx=[]
+        $('match').hidden=true
+      }
       lobby.hide();closeBox()
       online={mode:msg.mode,side:room.side,matchId:msg.matchId,period:0,teams:msg.players.map(p=>p.team),
-        ids:msg.players.map(p=>p.person),park:venue(msg.key,msg.climate),count:0}
+        ids:msg.players.map(p=>p.person),park:venue(msg.key,msg.climate),count:0,recovered:msg.recovered}
       if(msg.mode==='shootout'){
         dialog='friendPens'
         $('safe').inert=true
         $('field').classList.add('pkOnly')
         resize()
       }else online.playback=makePlayback(msg,room.side,link.send)
-      sound('ready')
+      if(!msg.recovered)sound('ready')
       break
     case 'penalty':
       friendPenalties(msg)
@@ -1194,7 +1224,10 @@ function friendPacket(msg){
       }
       const first=!game
       game=online.playback.sync(msg,ping)
-      if(first)displayMatch()
+      if(first){
+        displayMatch()
+        if(online.recovered)setCall()
+      }
       remaining=msg.wait/1000
       if(msg.period&&msg.period!==online.period){
         online.period=msg.period
@@ -1233,7 +1266,11 @@ $('friends').onclick=()=>{clickTone();openFriends()}
 window.addEventListener('hashchange',()=>{
   if(loaded&&!room&&!game&&!dialog&&inviteCode())openFriends()
 })
-window.addEventListener('pagehide',()=>{if(room||online||dialog==='friends')leaveFriend()})
+// Navigating into the back/forward cache is not a request to leave the room.
+window.addEventListener('pagehide',link.suspend)
+window.addEventListener('pageshow',link.wake)
+window.addEventListener('offline',link.suspend)
+window.addEventListener('online',link.wake)
 
 function home(){
   $('field').classList.remove('pkOnly')
@@ -1291,7 +1328,7 @@ function pauseStandings(){
   showStandings(cup,mid,{resume:closeBox,backToPause:returnGuide,tap:clickTone})
 }
 function pause(){
-  if(!game||dialog||game.phase==='end')return
+  if(reconnecting||!game||dialog||game.phase==='end')return
   if(online){link.send({t:'pause'});return}
   checkpoint()
   pauseMusic(true)
@@ -1421,7 +1458,10 @@ function settleCup(pens=null){
   const buttons=cup.status==='active'?[['查看对局',hub]]:[['查看赛果',hub],['返回主菜单',home]]
   box('end',headline,(champion?cupIcon:'')+'<strong>'+score.join(' : ')+'</strong><p><em>'+detail+'</em></p>'+winners+earned,buttons)
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){release();pause()}})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){release();pause()}
+  else link.wake()
+})
 window.addEventListener('pagehide',checkpoint)
 window.addEventListener('blur',()=>{release();pause()})
 setupViewport(()=>{

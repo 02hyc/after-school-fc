@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="./mobile-cup.css">
   <link rel="stylesheet" href="./work-picker.css?v=spirits31">
   <link rel="stylesheet" href="./results.css?v=cup1110">
-  <link rel="stylesheet" href="./friend-lobby.css?v=spirits31">
+  <link rel="stylesheet" href="./friend-lobby.css?v=link1121">
   <link rel="stylesheet" href="./viewport.css">
   <link rel="stylesheet" href="./panel-fit.css?v=spirits31">
   <link rel="stylesheet" href="./book-fit.css?v=layout1111">
@@ -100,6 +100,13 @@
   <section id="shootout" hidden aria-label="点球大战"></section>
   <section id="clubPanel" role="dialog" aria-modal="true" aria-label="欧冠之路" hidden></section>
   <section id="friendRoom" role="dialog" aria-modal="true" aria-label="好友对战" hidden></section>
+  <section id="reconnect" role="dialog" aria-modal="true" aria-labelledby="linkTitle" hidden>
+    <div>
+      <div class="linkHeading"><strong id="linkTitle"></strong><time id="linkTime"></time></div>
+      <p id="linkDetail"></p>
+      <button type="button" id="linkLeave">退出房间</button>
+    </div>
+  </section>
   <section id="grounds" role="dialog" aria-modal="true" aria-label="选择球场与天气" hidden></section>
   <div id="veil" hidden>
     <section id="box" class="chunk" role="dialog" aria-modal="true" aria-labelledby="heading">
@@ -109,6 +116,6 @@
     </section>
   </div>
 </main>
-<script type="module" src="./game.js?v=spirits31"></script>
+<script type="module" src="./game.js?v=link1121"></script>
 </body>
 </html>

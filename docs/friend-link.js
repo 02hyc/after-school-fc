@@ -9,53 +9,134 @@ const controls=mask=>({left:!!(mask&1),right:!!(mask&2),jump:!!(mask&4),kick:!!(
 const encode=k=>Number(k.left)+2*Number(k.right)+4*Number(k.jump)+8*Number(k.kick)
 export const inviteCode=()=>location.hash.match(/^#room=([A-HJ-NP-Z2-9]{8})$/i)?.[1].toUpperCase()
 
-export function makeLink(onPacket,onLost){
-  let socket,heartbeat,deadline
-  function close(){
-    clearInterval(heartbeat);clearTimeout(deadline)
+// A recovery ticket stays inside this tab's link. It never enters an invite,
+// a saved season or the opponent's room packet.
+export function makeLink(onPacket,onLost,onStatus=()=>{}){
+  let socket,heartbeat,deadline,retry,expiry
+  let ticket=null,until=0,attempt=0,waiting=false,suspended=false
+  let lastSeen=0,lastCheck=0
+  const grace=30000
+  const timeout='重连超时，未能恢复对局。请重新建房。'
+  function disconnect(){
+    clearTimeout(deadline);clearInterval(heartbeat);clearTimeout(retry)
     const old=socket
     socket=null
     old?.close()
   }
+  function close(){
+    ticket=null;attempt=0;until=0;waiting=suspended=false
+    clearTimeout(expiry)
+    disconnect()
+    onStatus(null)
+  }
   function fail(message){close();onLost(message)}
+  function leave(){
+    if(ticket&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({t:'leave'}))
+    close()
+  }
+  function dropped(){
+    disconnect()
+    if(!ticket)return fail('与服务器的连接已断开，请重新连接。')
+    if(!until){
+      until=Date.now()+grace
+      expiry=setTimeout(()=>{if(until)fail(timeout)},grace)
+    }
+    if(Date.now()>=until)return fail(timeout)
+    waiting=false
+    onStatus({local:true,until})
+    if(!suspended){
+      retry=setTimeout(rejoin,Math.min(3000,250*2**Math.min(attempt++,4)))
+    }
+  }
+  function rejoin(){
+    if(!ticket||suspended||!until)return
+    if(Date.now()>=until)return fail(timeout)
+    open({t:'rejoin',...ticket})
+  }
   function send(data){
-    if(socket?.readyState!==WebSocket.OPEN)return
-    if(socket.bufferedAmount>65536)return fail('网络拥堵，请重新连接。')
+    if(socket?.readyState!==WebSocket.OPEN||((until||waiting)&&data.t!=='ping'))return
+    if(socket.bufferedAmount>65536)return dropped()
     socket.send(JSON.stringify(data))
   }
-  function connect(request){
-    close()
+  function ping(){send({t:'ping',n:performance.now()})}
+  function check(){
+    const now=performance.now()
+    // A late timer can run before messages already queued by WebKit. Allow a
+    // fresh round trip after a scheduling gap instead of closing a healthy socket.
+    if(now-lastCheck>4000)lastSeen=now
+    lastCheck=now
+    if(now-lastSeen>8000)return dropped()
+    ping()
+  }
+  function open(request){
+    disconnect()
     let ws
     try{ws=socket=new WebSocket(endpoint)}
-    catch{return fail('当前网络无法连接，请稍后重试。')}
-    let seen=performance.now()
-    deadline=setTimeout(()=>fail('连接超时，请检查网络。'),10000)
-    const ping=()=>send({t:'ping',n:performance.now()})
+    catch{return ticket?dropped():fail('当前网络无法连接，请稍后重试。')}
+    deadline=setTimeout(()=>{
+      if(socket===ws)ticket?dropped():fail('连接超时，请检查网络。')
+    },ticket?4500:10000)
     ws.onopen=()=>{
       if(socket!==ws)return
-      send(request);ping()
-      heartbeat=setInterval(()=>{
-        if(performance.now()-seen>11000)return fail('网络连接中断，房间已关闭。')
-        ping()
-      },2000)
+      lastCheck=lastSeen=performance.now()
+      ws.send(JSON.stringify(request));ping()
+      heartbeat=setInterval(check,2000)
     }
     ws.onmessage=({data})=>{
       if(socket!==ws)return
-      seen=performance.now()
+      lastSeen=performance.now()
       try{
         const msg=JSON.parse(data)
-        if(msg.t==='room')clearTimeout(deadline)
-        if(msg.t==='left')return fail('好友已离开，房间已关闭。')
+        if(msg.t==='room'){
+          clearTimeout(deadline)
+          if(msg.token)ticket={code:msg.code,token:msg.token}
+          delete msg.token
+        }
+        if(msg.t==='left')return fail(ticket?'好友主动退出了房间。':'好友的连接已断开，房间已关闭。')
         if(msg.t==='error')return fail(msg.message)
+        if(msg.t==='restored'){
+          clearTimeout(deadline);clearTimeout(expiry)
+          attempt=0;until=0
+          return
+        }
+        if(msg.t==='waiting'){
+          waiting=true
+          onStatus({local:false,until:Date.now()+msg.remaining})
+          return
+        }
+        if(msg.t==='connected'){
+          waiting=false
+          onStatus(null)
+          return
+        }
         onPacket(msg)
       }catch(err){
         console.error(err)
         fail('本局同步失败，请重新创建房间。')
       }
     }
-    ws.onclose=()=>{if(socket===ws)fail('与服务器的连接已断开。')}
+    ws.onclose=()=>{if(socket===ws)dropped()}
   }
-  return {connect,send,close}
+  function connect(request){
+    close()
+    open({...request,recover:1})
+  }
+  function suspend(){
+    if(!ticket||suspended)return
+    suspended=true
+    dropped()
+  }
+  function wake(){
+    suspended=false
+    if(!ticket)return
+    if(until){
+      if(!socket)rejoin()
+    }else if(socket?.readyState===WebSocket.OPEN){
+      lastSeen=lastCheck=performance.now()
+      ping()
+    }
+  }
+  return {connect,send,close,leave,suspend,wake}
 }
 
 // Snapshots are generated on a 60 Hz server clock, usually every other tick.
@@ -147,7 +228,7 @@ export function makePlayback(start,side,send){
     const next=encode(keys),now=performance.now()
     if(mask===next&&now-sent<100)return
     mask=next;sent=now
-    const packet={t:'input',n:++n,mask}
+    const packet={t:'input',n:++n,mask,epoch:start.epoch}
     queue.push({n,mask,at:now})
     if(queue.length>120)queue.shift()
     send(packet)

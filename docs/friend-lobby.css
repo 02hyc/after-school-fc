@@ -357,3 +357,26 @@
   #field[data-compact] #menu .homeOptions #friends span{display:none}
   #field[data-compact] #menu .homeOptions #friends svg{display:block}
 }
+
+/* Transport interruptions sit above the entire safe area, including penalties.
+   Keep the underlying room and its forms mounted without clickable controls. */
+#field:has(#reconnect:not([hidden])) :is(#friendRoom,#match,#shootout,#veil,#clubPanel){
+  visibility:hidden
+}
+#reconnect{
+  position:absolute;inset:0;z-index:20;
+  display:grid;place-items:center;grid-template-columns:minmax(0,1fr);
+  padding:calc(var(--top) + 8px) calc(var(--right) + 14px) calc(var(--bottom) + 8px) calc(var(--left) + 14px);
+  background:#14283fa6;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  font-size:clamp(13px,min(3.6vw,4.3vh),18px);color:var(--ink)
+}
+#reconnect>div{
+  width:min(100%,23em);padding:1.1em 1.25em;border-radius:14px;
+  background:#faf9f4;box-shadow:0 8px 34px #13293b2b;
+}
+.linkHeading{display:flex;align-items:center;justify-content:space-between;gap:1em}
+#linkTitle{font-size:1.28em}
+#linkTime{color:#316085;font-weight:700;font-variant-numeric:tabular-nums}
+#linkDetail{color:#465f71;margin:.7em 0 1em;font-weight:500}
+#linkLeave{width:100%;min-height:2.65em;color:#284964;background:#e3ebed;border-radius:8px}
+#linkLeave:focus-visible{outline:2px solid #254968;outline-offset:2px}
