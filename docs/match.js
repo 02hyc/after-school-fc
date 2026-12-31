@@ -1,8 +1,9 @@
-import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=bands42'
+import {beatReady,adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=1.14.0'
 import {hostileItem, itemProfile, itemRadius, itemStats} from './items.js'
 import {climates} from './grounds.js?v=bands42'
 import {awakening,rhythmState,charge,tickRhythm} from './rhythm.js?v=items'
 import {adjustJump, adjustTarget, observeShot, readPattern, shotHistory} from './reading.js'
+import {rules,groundEffect,variantShot,rebound,afterKick,intercept,beforeContact,beforeFlight,pulse,onRestart,midline,early,wall,atWall} from './variants.js?v=1.14.0'
 
 // Coordinates are in stadium units. The simulation runs independently of the display.
 const WIDTH = 960, FLOOR = 445, MOUTH = 74, BAR = 297, R = 19
@@ -79,7 +80,7 @@ function shotVector(kind, i, p, b) {
 // Launch and the set-piece preview share the same bounds and modifiers.
 // Keep a lob's intended landing spot rather than multiplying its range.
 function finishShot(match,i,kind,vector,preview=false,cpu=false) {
-  const actual=specialShot(match,i,kind,vector,preview)
+  const actual=variantShot(match,i,kind,vector,preview,shotVector)??specialShot(match,i,kind,vector,preview)
   if(actual!=='lob'){
     // A skill can replace the original vector. Apply Strong Shot exactly
     // once, to the resulting shot, before the shared safety cap.
@@ -98,24 +99,6 @@ function finishShot(match,i,kind,vector,preview=false,cpu=false) {
   if(cpu && match.cpu.power<1){
     vector.vx*=match.cpu.power
     if(vector.vy<0)vector.vy*=Math.sqrt(match.cpu.power)
-  }
-  if(vector.bounceX!==undefined){
-    // Solve once at contact after every speed modifier. A clearance from the
-    // deepest corner on coach difficulty can otherwise require vy below -790.
-    const distance=Math.abs(vector.bounceX-match.ball.x)
-    const maxSteps=Math.floor(2*790/(G*STEP)-1)
-    const minSpeed=distance*(1-BALL_DRAG)/(STEP*(1-BALL_DRAG**maxSteps))
-    // A running kick can occur a fraction below the turf before boundaries()
-    // applies its normal ground friction later in this same physics tick.
-    const grip=match.ball.y>FLOOR-R ? .954 : 1
-    const speed=Math.max(minSpeed,Math.abs(vector.vx)*grip)
-    if(speed===minSpeed)vector.vx=side(i)*speed/grip
-    const steps=Math.log1p((BALL_DRAG-1)*distance/(STEP*speed))/Math.log(BALL_DRAG)
-    const flight=STEP*Math.round(steps)
-    // The floor test is strict (>), so land just through it on the closest tick.
-    const drop=Math.max(0,FLOOR-R-match.ball.y)+1e-6
-    vector.vy=bound(drop/flight-G*(flight+STEP)/2,-790,790)
-    delete vector.bounceX
   }
   return actual
 }
@@ -251,18 +234,61 @@ function power(item) {
   return effect
 }
 
+// Match snapshots are used by both local saves and authoritative room frames.
+// Copy only known fields. A pre-1.14 save simply has none of these effects.
+function flightEffect(effect) {
+  if (effect == null) return null
+  const i = choice(effect.i, [0, 1])
+  const type = effect.type
+  switch (type) {
+    case 'sevenths': case 'flip':
+      return {type, i, x:number(effect.x, 0, WIDTH)}
+    case 'pause':
+      return {type, i, time:number(effect.time, 0, rules.delay),
+        vx:number(effect.vx, -BALL_LIMIT, BALL_LIMIT), vy:number(effect.vy, -790, 790)}
+    case 'pierce':
+      return effect.used === true ? {type,i,used:true,time:number(effect.time,0,.28)}
+        : {type,i,used:flag(effect.used)}
+    case 'trap':
+      return {type,i,time:number(effect.time,0,.18),release:flag(effect.release),aim:direction(effect.aim)}
+    case 'dango':
+      return {type,i,beat:choice(effect.beat,[0,1])}
+    case 'slam':
+      return {type,i}
+    default:
+      throw new Error('Invalid ball effect')
+  }
+}
+
+const timers = {listen:1.12, phrase:rules.phrase, encore:rules.encoreTime,
+  flashWindow:rules.grace, barrier:rules.wallTime+.3, clock:rules.anchorLife+.35,
+  firstBeat:rules.anonWindow, reprise:rules.reprise+.8}
+const extraTimers = Object.keys(timers)
+
+// Only transmit additional fields once a move uses them.
+function skillState(p) {
+  const s = {
+    cooldown: number(p.cooldown ?? 0, 0, 6),
+    rush: number(p.rush ?? 0, 0, .5),
+    dash: number(p.dash ?? 0, 0, .85),
+    watch: number(p.watch ?? 0, 0, .96),
+    follow: number(p.follow ?? 0, 0, .72)
+  }
+  for (const key of extraTimers) {
+    if (p[key] !== undefined) s[key]=number(p[key],0,timers[key])
+  }
+  if (s.clock || p.anchor !== undefined) s.anchor=number(p.anchor,MIN_X,MAX_X)
+  if (s.barrier || p.wallX !== undefined) s.wallX=number(p.wallX,0,WIDTH)
+  if (s.listen || s.encore || p.beats !== undefined) s.beats=choice(p.beats,[0,1,2])
+  return s
+}
+
 // All the timers use live ball time; a goal stops the clock and breaks combos.
 function formState(state) {
   const old = state ? pair(state.players) : [{}, {}]
   return {
     bounce: number(state?.bounce ?? 0, 0, .4),
-    players: old.map(p => ({
-      cooldown: number(p.cooldown ?? 0, 0, 6),
-      rush: number(p.rush ?? 0, 0, .5),
-      dash: number(p.dash ?? 0, 0, .85),
-      watch: number(p.watch ?? 0, 0, .96),
-      follow: number(p.follow ?? 0, 0, .72)
-    }))
+    players: old.map(skillState)
   }
 }
 function rosterIds(ids) {
@@ -307,6 +333,7 @@ function matchState(s) {
       ...power(s.pickup), x: number(s.pickup.x, 0, WIDTH), y: number(s.pickup.y, 0, FLOOR)
     },
     ball: {
+      ...(b.effect == null ? {} : {effect:flightEffect(b.effect)}),
       x: number(b.x, 0, WIDTH), y: number(b.y, 0, FLOOR), vx: number(b.vx, -1600, 1600),
       vy: number(b.vy, -1600, 1600), angle: number(b.angle), spin: number(b.spin)
     },
@@ -475,6 +502,7 @@ export class Match {
   // A deflection releases Kirito's second swing; only a real follow-up
   // strike during the window spends the skill and triggers the UI.
   deflected(i) {
+    rebound(this,i)
     const f = this.formState.players[i]
     if (f.watch <= 0) return
     f.watch = 0
@@ -611,12 +639,17 @@ export class Match {
     return !aim ? 'normal' : aim === side(i) ? 'drive' : 'lob'
   }
 
-  previewShot(kind) {
+  previewLaunch(kind) {
     if (!this.restart) return null
     const i = this.restart.player
     const vector = shotVector(kind, i, this.players[i], this.ball)
     finishShot(this, i, kind, vector, true)
     return vector
+  }
+
+  previewShot(kind) {
+    const launch=this.previewLaunch(kind)
+    return launch && {vx:launch.vx,vy:launch.vy}
   }
 
   takeRestart(inputs) {
@@ -657,6 +690,7 @@ export class Match {
     if (inputs.length === 1 && expertState(this)) this.ai.think = this.cpu.master ? this.plan.delay : .16
     else this.ai.think = this.plan ? this.plan.delay * random(.91, 1.31)
       : i ? .17 : this.cpu.anticipate ? .26 : random(.40, .73)
+    onRestart(this,i)
     this.move(i, dir, true)
     this.shot(i, inputs.length === 1, true)
   }
@@ -907,14 +941,28 @@ export class Match {
     state.dash = Math.max(0, state.dash - STEP)
     state.watch = Math.max(0, state.watch - STEP)
     state.follow = Math.max(0, state.follow - STEP)
+    if(state.listen>0)state.listen=Math.max(0,state.listen-STEP)
+    if(state.encore>0)state.encore=Math.max(0,state.encore-STEP)
+    if(state.phrase>0)state.phrase=Math.max(0,state.phrase-STEP)
+    if(state.barrier>0)state.barrier=Math.max(0,state.barrier-STEP)
+    if(state.clock>0)state.clock=Math.max(0,state.clock-STEP)
+    if(state.firstBeat>0)state.firstBeat=Math.max(0,state.firstBeat-STEP)
+    if(state.reprise>0)state.reprise=Math.max(0,state.reprise-STEP)
     p.recovery = Math.max(0, p.recovery - STEP)
     p.aimLife = Math.max(0, p.aimLife - STEP)
     if (p.power?.type === 'freeze') {
-      state.rush = state.dash = 0
+      state.rush = state.dash = state.flashWindow = state.clock = state.firstBeat = 0
       // The ice falls with its player. No extra landing lock after thaw.
       this.gravity(p)
       if(p.y===FLOOR)p.recovery=0
       return
+    }
+    if(state.clock>0 && this.lastTouch===1-i && this.ball.vx*side(i)<-105 &&
+        (p.x-state.anchor)*side(i)>=rules.anchorDistance){
+      p.x=state.anchor
+      p.vx=0
+      state.clock=state.dash=0
+      p.ready=0
     }
     p.dir = dir
     const baseGrip = p.attributes ? (dir * p.vx <= 0 ? p.attributes.braking : p.attributes.acceleration) : 1
@@ -927,6 +975,7 @@ export class Match {
       p.vy = -JUMP * factor(p, 'jump') * (p.hero === 'ed' ? 1.09 : 1)
       p.jumpBuffer = 0
       this.emit('jump', i, p)
+      if(p.hero==='ed')wall(this,i)
       if (p.hero === 'haruhi' && this.pickup && useTalent(this, i, 5)) {
         const other = POWERS.filter(type => type !== this.pickup.type)
         this.pickup.type = other[Math.floor(Math.random() * other.length)]
@@ -938,10 +987,19 @@ export class Match {
     this.keepUnderBar(p)
     p.ready -= STEP
     p.immunity -= STEP
+    if(p.hero==='kazusa'&&state.cooldown<=0&&p.ready>0&&(shoot||p.shotBuffer>0)&&beatReady(this,i)){
+      const x=(this.ball.x-p.x)*side(i),y=p.y-this.ball.y
+      if(x>=-8&&x<=66+rules.firstReach&&y>=0&&y<=54)p.ready=0
+    }
+    if(p.ready>0 && (shoot || p.shotBuffer>0) && state.firstBeat>0 && early(this,i)){
+      const dx=(this.ball.x-p.x)*side(i), dy=p.y-this.ball.y
+      if(dx>=-8&&dx<=66+rules.anonReach && dy>=0 && dy<=54)p.ready=0
+    }
     if ((shoot || p.shotBuffer > 0) && p.ready <= 0) {
       p.strikeDir = dir || (p.shotBuffer > 0 ? p.strikeDir : p.aimLife > 0 ? p.aim : 0)
       p.swing = .235
       p.ready = (p.attributes?.reload ?? .275) * (RELOAD_FACTOR[p.hero] ?? 1)
+      if(state.reprise>0)p.ready*=rules.repriseReload
       if (awake) p.ready *= awakening.reload * (p.hero === 'kirito' ? .70 : 1)
       p.struck = false
       p.shotBuffer = 0
@@ -984,6 +1042,7 @@ export class Match {
     const aim = dir * p.strikeDir
     const air = p.y < FLOOR - 6 || p.vy < -80
     if (ahead < -8 || ahead > kickReach(this,i,aim,air) || up < -1 || up > 54) return false
+    if(intercept(this,i,air))return true
     // Against a keeper planted behind the line, aim in the gap below the bar.
     const keeper = this.players[1 - i]
     const cpu = single && i === 1
@@ -1015,6 +1074,7 @@ export class Match {
     b.vx = v.vx
     b.vy = v.vy
     b.spin = dir * (actual === 'lob' ? -17 : 20)
+    afterKick(this,i,v)
     p.struck = true
     p.immunity = .10
     this.lastTouch = i
@@ -1028,6 +1088,8 @@ export class Match {
     const dx = b.x - cx, dy = b.y - cy
     const d = Math.hypot(dx, dy)
     if (d >= R + r) return false
+    const effect=beforeContact(this,i)
+    if(effect!==undefined)return effect
     this.lastTouch = i
     const nx = d ? dx / d : side(i), ny = d ? dy / d : 0
     b.x = cx + nx * (R + r)
@@ -1055,9 +1117,6 @@ export class Match {
         if (p.hero === 'yuki' && (awake||incoming) && useTalent(this, i)) {
           b.vx = side(i) * Math.max(531, Math.abs(b.vx))
           b.vy = -160
-        } else if (p.hero === 'ed' && (awake||p.vy < -80) && useTalent(this, i)) {
-          b.vx = side(i) * Math.max(632, Math.abs(b.vx))
-          b.vy = 117
         }
       }
       if (!head && b.y > FLOOR - R - 8 && Math.abs(b.vx) > 80)
@@ -1074,16 +1133,21 @@ export class Match {
   advanceBall(single) {
     const b = this.ball
     if (this.crossedLine()) return
+    if(beforeFlight(this,single))return
+    const oldX=b.x
     b.vy += G * STEP
     b.x += b.vx * STEP
     b.y += b.vy * STEP
     b.angle += b.spin * STEP
     b.vx *= BALL_DRAG
+    midline(this,oldX)
+    atWall(this,oldX)
     // Check the line before any defender can pull an already scored ball back.
     if (this.crossedLine()) return
     // In a 50/50 challenge, whoever is closer gets the first chance to shoot.
     const first = b.x <= (this.players[0].x + this.players[1].x) / 2 ? 0 : 1
-    this.shot(first, single) || this.shot(1 - first, single)
+    pulse(this) || this.shot(first, single) || this.shot(1 - first, single)
+    if(b.effect?.type==='trap')return
     this.pop -= STEP
     let touches = 0
     for (let order = 0; order < 2; order++) {
@@ -1093,6 +1157,7 @@ export class Match {
       const head = this.collide(i, p.x, p.y - HEAD, HEAD_R, true)
       const torso = this.collide(i, p.x, p.y - 28, 21, false)
       const foot = this.collide(i, p.x + side(i) * 6, p.y - 11, 15, false)
+      if(b.effect?.type==='trap')return
       if (head || torso || foot) {
         if (this.crossedLine()) return
         touches++
@@ -1104,6 +1169,7 @@ export class Match {
     const [a, c] = this.players
     this.duel = c.x - a.x < 114 && b.x > a.x && b.x < c.x && b.y > FLOOR - 89 ? this.duel + STEP : 0
     if (this.crowded > .044 || this.duel > .46) {
+      b.effect=null
       this.duel = 0
       b.x = (a.x + c.x) / 2
       b.y = Math.min(a.y, c.y) - 69
@@ -1129,6 +1195,7 @@ export class Match {
       }
       if (b.vy > 0) b.vy = b.vy < 64 ? 0 : -b.vy * .715
       b.vx *= b.vy ? .954 : .993
+      groundEffect(b)
       b.spin = approach(b.spin, b.vx / R, 5)
     }
     if (b.y < R) {
@@ -1153,6 +1220,7 @@ export class Match {
       b.y += ny * (R + 5 - d)
       const speed = nx * b.vx + ny * b.vy
       if (speed < 0) {
+        b.effect=null
         b.vx -= nx * speed * 1.8
         b.vy -= ny * speed * 1.8
         // A glancing rebound can rotate the vertical impulse into vx.

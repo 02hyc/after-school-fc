@@ -1,4 +1,4 @@
-import {iconSVG,effect,breakIce} from './effects.js?v=items'
+import {iconSVG,effect,breakIce} from './effects.js?v=1.14.0'
 import {drawPlayer} from './sprites.js?v=bands42'
 import {ballArt} from './art.js'
 import {itemProfile,itemRadius,itemStats} from './items.js'

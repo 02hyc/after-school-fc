@@ -1,8 +1,8 @@
-import {Match} from './match.js?v=bands42'
+import {Match} from './match.js?v=1.14.0'
 import {drawPlayer} from './sprites.js?v=bands42'
 import {ballArt} from './art.js'
-import {effect, pickup, breakIce} from './effects.js?v=items'
-import {kickReach, pickupRadius, talents} from './talents.js?v=bands42'
+import {effect, pickup, breakIce} from './effects.js?v=1.14.0'
+import {kickReach, pickupRadius, talents} from './talents.js?v=1.14.0'
 import {itemProfile, itemStats} from './items.js'
 
 // Both lanes use the same player art and club. Only the lower lane has the
@@ -62,14 +62,14 @@ function lane(c,on,value,unit){
 
 const tracks={
   0:['急停制动','同速冲线后松开方向，制动力提高 65%，刹得更近。'],
-  2:['逆境追分','比分落后，雪菜的最高跑速提高 22%。'],
+  2:['逆境追分','比分落后时，雪菜的跑速提高 10%，后退再提速 24%。'],
   4:['后撤反击','按住后退，冈部的后退跑速提高 24%。'],
   7:['空中变向','跃起后反向跑，空中变向加快 55%，跑速提高 15%。'],
   9:['雨中快攻','雨中跑速提高 22%，急停制动力提高 45%。'],
   11:['起步抢位','起步加速度提高 45%，放慢镜头比较最初 0.1 秒。'],
   12:['灵巧折返','起步和制动都提高 32%，看她何时先折返。'],
   15:['己方半场','在己方半场，跑速提高 16%，起步加速度提高 36%。'],
-  16:['高速压迫','向前跑速提高 14%，起步加速度提高 36%。'],
+  16:['高速压迫','向前跑速提高 6%，起步加速度提高 36%。'],
   20:['追球加速','球在前方超过 90 时，向前追球跑速提高 20%，起步加速度提高 30%。'],
   23:['快速后撤','按住后退，实玖瑠的加速度提高 50%，跑速提高 12%。'],
   24:['越线加速','越过中线后，栞那的前进跑速提高 15%。'],

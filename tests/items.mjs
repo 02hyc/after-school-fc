@@ -90,6 +90,14 @@ function shot(id,strong,dir){
   if(strong)collect(m,0,'strike')
   p.swing=.18;p.strikeDir=dir
   assert(m.shot(0))
+  if(id===0){
+    assert.equal(m.ball.effect.type,'trap')
+    assert.equal(m.ball.vx,0)
+    for(let n=0;n<25&&m.ball.effect;n++)m.advanceBall(false)
+    assert.equal(m.rhythm[0].shots,1)
+    assert.equal(m.rhythm[0].skills,1)
+  }
+  assert(m.ball.vx>0)
   return m.ball
 }
 for(const id of [0,8,6]){

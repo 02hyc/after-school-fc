@@ -24,6 +24,10 @@
 - 原页面自动发送 `rejoin`，附房间码和自己的凭据。收到 `restored` 表示席位已恢复。双方都回到房间后，`connected` 后跟当前房间、比赛或赛果。重新同步按键序号时用 `epoch` 隔离过期输入。手动暂停需要玩家点继续。
 - 已连接的玩家主动发出 `leave` 才会向另一方发送 `left`。恢复超时、服务异常和旧版客户端掉线有各自的提示。未启用恢复的旧客户端掉线后无法重新加入。
 
+## 1.14.0 球技同步
+
+房间、匹配和重连协议保持不变。房间进程负责模拟比赛。更新球技时需同时部署同版的 `match.js`、`talents.js` 和 `variants.js`，再在没有活跃连接时切换进程。快照包含球路阶段、停球、连击、矮墙及回溯位置，旧存档缺省时按未触发处理。
+
 ## 运行
 
 从仓库根目录运行，使用受支持的 Node.js LTS。服务端的最低语法要求是 Node.js 18。Node.js 18 到 21 需要仓库根目录 package.json 含 `"type":"module"`。
@@ -43,6 +47,7 @@ ORIGINS=http://127.0.0.1:8000 node index.mjs
 dist/
   friend-rules.js
   match.js
+  variants.js
   items.js
   talents.js
   profiles.js

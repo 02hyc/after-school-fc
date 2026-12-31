@@ -1,4 +1,5 @@
 import {itemRadius} from './items.js'
+import {rules,groundEffect} from './variants.js?v=1.14.0'
 // The same pickup illustrations appear in the field and in the touch guide.
 const icons={
   freeze:['#2486ba','#074871','<path d="M24 8v32M10 16l28 16M10 32l28-16M19 12l5 5 5-5M19 36l5-5 5 5M11 22l7-1-2-7m21 12-7 1 2 7m-21-8 7 1-2 7m21-12-7-1 2-7" stroke-width="2.9"/>'],
@@ -109,18 +110,71 @@ export function breakIce(c,x,y,elapsed,immune){
   }
   c.restore()
 }
+// Draw obstacles and return positions from the same state as the simulation.
+// Keep the silhouette readable even when the pitch changes or motion is reduced.
+export function fieldSkills(c,match,t,reduced){
+  if(match.phase!=='play')return
+  for(const [i,s] of match.formState.players.entries()){
+    const p=match.players[i]
+    if(s.barrier>0 && p.power?.type!=='freeze'){
+      c.save()
+      c.translate(s.wallX,445)
+      c.globalAlpha=.72+.28*Math.min(1,s.barrier/.22)
+      oval(c,0,0,22,5,'#12243965')
+      const h=rules.wallHeight
+      path(c,[-12,0,-12,-h+5,-7,-h,7,-h,12,-h+5,12,0],'#485e74','#162f45',3)
+      for(let k=0;k<4;k++){
+        const y=-15-16*k
+        c.fillStyle=k%2?'#829aaa':'#698398'
+        c.fillRect(-10,y,20,13)
+        c.fillStyle='#c1dad9'
+        c.fillRect(-10,y,20,2)
+        c.fillStyle='#4a6076'
+        c.fillRect(k%2?3:-5,y,2,13)
+      }
+      const gold='#ffe296'
+      path(c,[-13,-h+6,-8,-h,8,-h,13,-h+6],gold,'#443932',2)
+      path(c,[0,-48,8,-34,0,-20,-8,-34],'#284359',gold,2)
+      path(c,[0,-41,4,-34,0,-27,-4,-34],gold)
+      c.restore()
+    }
+    if(s.clock>0){
+      c.save()
+      c.translate(s.anchor,437)
+      c.globalAlpha=.85
+      oval(c,0,0,18,11,'#4d193d')
+      c.scale(1,.62)
+      c.lineWidth=2.8;c.strokeStyle='#ffe6ac'
+      c.beginPath();c.arc(0,0,15,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,s.clock/rules.anchorLife));c.stroke()
+      c.beginPath();c.moveTo(0,-10);c.lineTo(0,0);c.lineTo(7,3);c.stroke()
+      c.restore()
+    }
+    if(s.reprise>0||s.encore>0||s.follow>0||s.flashWindow>0){
+      c.save()
+      c.translate(p.x,p.y-4)
+      c.globalAlpha=reduced?.90:.8+.18*Math.sin(10*t)
+      c.strokeStyle='#173451';c.lineWidth=6
+      c.beginPath();c.ellipse(0,0,33,8,0,0,Math.PI*2);c.stroke()
+      c.strokeStyle=s.reprise>0?'#ffb9d7':s.flashWindow>0?'#fff8ab':'#9df7ff'
+      c.lineWidth=3;c.stroke()
+      c.restore()
+    }
+  }
+}
+
 export function aim(c,match,kind,t,screenY=y=>y){
   const {x:sx,y:sy}=match.ball
-  let {vx,vy}=match.previewShot(kind)
-  let x=sx,y=sy
+  const b={x:sx,y:sy,...match.previewLaunch(kind)}
   const bright=kind==='lob'?'#fff6bb':'#fffdf1'
   const step=1/180
   c.save()
   for(let j=0;j<155;j++){
-    vy+=1260*step;x+=vx*step;y+=vy*step;vx*=.99952
-    if(y>426){
-      y=426;vy=vy<64?0:-vy*.715;vx*=vy?.954:.993
+    b.vy+=1260*step;b.x+=b.vx*step;b.y+=b.vy*step;b.vx*=.99952
+    if(b.y>426){
+      b.y=426;b.vy=b.vy<64?0:-b.vy*.715;b.vx*=b.vy?.954:.993
+      groundEffect(b)
     }
+    const {x,y}=b
     const dist=Math.abs(x-sx)
     if(dist>364||x>885||x<75)break
     if(dist<32||j%6!==0)continue

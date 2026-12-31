@@ -1,31 +1,31 @@
 import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=bands42'
 import {cupTeams,matchTeams} from './strength.js?v=bands42'
 import {quickReport} from './report.js?v=bands42'
-import { Match } from './match.js?v=bands42'
+import { Match } from './match.js?v=1.14.0'
 import {drawAura,drawShotTrail} from './aura.js?v=bands42'
-import {talents,pickupRadius} from './talents.js?v=bands42'
+import {talents,pickupRadius} from './talents.js?v=1.14.0'
 import {awakening,awakeningText} from './rhythm.js?v=items'
 import { drawPlayer,ready } from './sprites.js?v=bands42'
 import {coast,scenery,fetchScene} from './coast.js?v=bands42'
 import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=bands42'
 import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=layout1111'
 import {sizeMatch,pitchFit} from './match-layout.js?v=layout1111'
-import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=bands42'
+import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=1.14.0'
 import {makeLobby} from './friend-lobby.js?v=bands42'
 import {friendVenue} from './friend-rules.js?v=bands42'
 import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=bands42'
 import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js?v=bands42'
 import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js?v=bands42'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=bands42'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=1.14.0'
 import {showShootout,showFriendShootout} from './shootout.js?v=bands42'
-import {combo,pickup,effect,aim,breakIce} from './effects.js?v=layout1111'
-import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=bands42'
+import {combo,pickup,effect,aim,breakIce,fieldSkills} from './effects.js?v=1.14.0'
+import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=1.14.0'
 import {itemProfile} from './items.js'
 import { ballArt, goal } from './art.js?v=motion'
 import {career,loadCareer,award,levelOf} from './career.js?v=bands42'
 import {readPattern} from './reading.js'
 import {lanes,offer,counts,train,trainingDue,restoreCourses,applyTraining,trainingGains} from './training.js?v=impact'
-import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=bands42'
+import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=1.14.0'
 
 const $=id=>document.getElementById(id)
 const canvas=$('screen'), ctx=canvas.getContext('2d',{alpha:false})
@@ -318,6 +318,7 @@ function matchFrame(t,dt){
     ctx.restore()
   }
   for(let p of players)shadow(p.x,445,23+10*p.y/445)
+  fieldSkills(ctx,game,t,reducedMotion.matches)
   if(!reducedMotion.matches)for(const burst of iceBursts){
     if(burst)breakIce(ctx,burst.x,burst.y,burst.age,burst.immune)
   }
@@ -905,7 +906,7 @@ function openDuel(back){
 function development(back){
   returnPanel=back
   box('development','成长与觉醒',
-    '<div class="rulesList"><p><b>球技</b>选人时可查被动和触发条件。触距是能踢到球的距离，一个球直径为 38。除陪练外，电脑会针对重复射门调整防线。换两次球路可以打乱预判。</p>'+
+    '<div class="rulesList"><p><b>球技</b>选人时打开「球技与档案」查看演示。触距是能踢到球的距离，足球直径为 38。长按射门可连续补射。遇到黑闪要主动出脚解围，遇到矮墙就后退挑射。除陪练外，电脑会针对重复射门调整防线。</p>'+
     '<p><b>觉醒</b>射门、门前拦截、中框、球技、道具和失球会累积能量。队名下的能量条满后，自动觉醒，每队每场一次。'+awakeningText+'，并立即刷新球技。冻结、进球庆祝和等待定位球时不倒计时。暂停后打开「球员对位」可查看专属增益。</p>'+
     '<p><b>欧冠训练</b>每踢完两场且仍在参赛，就能三选一。同类训练两次额外解锁专长。新赛季清空训练，直通轮不计场次。百分比逐项相乘，触距按距离相加。球队评分单独计算。</p>'+
     '<p><b>球员生涯</b>踢完比赛获得经验，进球、胜利、球技等有额外奖励。等级跨届保留，只影响称号和庆祝。在首页的战绩里查看。</p></div>',
@@ -928,7 +929,7 @@ function showInfo(){
   const first=duo()?'朝对方球门移动就是前进。':'守左门，向右进攻。'
   const note=touchControls?'长按射门可连续出脚。':keyGuide(duo())
   const shots=[
-    ['前进','低平劲射，穿过脚下','M4 17 Q20 13 44 16'],
+    ['前进','趁对手跳起，贴地低射','M4 17 Q20 13 44 16'],
     ['后退','挑过头顶，落向门前','M4 17 Q22 -12 44 17'],
     ['跳跃','空中接球，凌空抽射','M4 6 L44 16'],
     ['单按','中等高度的弧线球','M4 17 Q20 1 44 10']
@@ -939,7 +940,7 @@ function showInfo(){
   ).join('')
   box('guide','射门技巧',
     '<p class="instructions"><em>'+first+'</em> '+note+'</p><div class="moveList">'+shots+'</div>'+
-    '<p class="note">丢球方发定位球，4 秒后自动开球。<span>练习时可切换常态和觉醒。</span></p>',
+    '<p class="note">丢球方发定位球，4 秒后自动开球。<span>球技会改变球路，练习可切换觉醒。</span></p>',
     [...(game?[]:[['定位球练习',drill]]),['球员对位',()=>openDuel(showInfo)],['成长与觉醒',()=>development(showInfo)],['场上道具',itemGuide],['欧冠赛制',rules],['球队实力',strengthGuide],['返回',returnGuide]])
   const links=$('actions').querySelectorAll('button')
   links.forEach((link,i)=>{
@@ -1115,7 +1116,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.13.0#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.14.0#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')

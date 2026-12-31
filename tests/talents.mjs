@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict'
 import {Match} from '../docs/match.js'
 import {talents,ratioTarget} from '../docs/talents.js'
+import {rules} from '../docs/variants.js'
+import {contestants,launch} from './variants.mjs'
 import {profiles} from '../docs/profiles.js'
 import {matchTeams} from '../docs/strength.js'
 
@@ -26,140 +28,98 @@ function step(m,i,keys) {
 function skills(events) {
   return events.filter(e=>e.type==='skill')
 }
-for(let i=0; i<2; ++i){
-  const dir=i?-1:1
-  const forward = i?'left':'right', back = i?'right':'left'
-  for(const [id,talent] of talents.entries()){
-    const m=setup(id,i),p=m.players[i],r=m.players[1-i]
-    let keys={kick:true,[forward]:true}
-    place(m,i,52,22,-272)
-    switch(id){
-      case 1:
-        place(m,i,52,18,-120,220)
-        m.boundaries()
-        break
-      case 2: m.score[1-i]=1;break
-      case 3:
-        place(m,i,52,48,0,245)
-        assert(m.landingHint(i)!==null)
-        break
-      case 4: keys={kick:true,[back]:true};break
-      case 5: keys={kick:true};break
-      case 6:
-        keys={jump:true}
-        m.pickup={type:'speed',x:480,y:260,life:3}
-        break
-      case 7: case 14:
-        p.y-=28;p.vy=-180
-        place(m,i,45,74,-240)
-        keys={}
-        break
-      case 9: p.vx=215*dir;break
-      case 10: keys.jump=true;break
-      case 11: r.x=p.x+dir*128;break
-      case 12:
-        keys={kick:true,[back]:true}
-        p.x+=dir*320
-        place(m,i,52,22)
-        break
-      case 13: p.power={type:'strike',life:3};break
-      case 15: r.y-=60;break
-      case 16:
-        place(m,i,55,320)
-        for(let n=0;n<95;n++)step(m,i,{[forward]:true})
-        place(m,i,55,22)
-        break
-      case 17:
-        assert.equal(skills(step(m,i,keys)).length,0)
-        assert(p.ready>0)
-        // A real collision with the opponent releases the second swing.
-        place(m,1-i,36,11,-547)
-        assert(m.collide(1-i,r.x-dir*6,r.y-11,15,false))
-        assert.equal(p.ready,0)
-        place(m,i,50,22,-342)
-        break
-      case 18: place(m,i,77,22,-300);keys={kick:true};break
-      case 19: place(m,i,52,22,0);break
-      case 20: m.lastTouch=1-i;break
-      case 21: place(m,i,74,22);keys={kick:true};break
-      case 22: place(m,i,76,22);break
-      case 23: place(m,i,52,40,0,200);break
-      case 24: keys.jump=true;break
-      case 25:
-        p.x+=dir*320
-        place(m,i,52,22)
-        keys={kick:true}
-        break
-      case 26: keys={kick:true};break
-      case 27:
-        p.y-=50
-        place(m,i,78,24)
-        break
-      case 28: keys={kick:true,[back]:true};break
-      case 29: keys={kick:true};place(m,i,78,24,-195);break
-      case 31: m.score[1-i]=1;keys={kick:true};break
-      case 32:
-        p.x+=dir*320
-        place(m,i,52,22)
-        break
-      case 33: Object.assign(p,{y:402,vy:-260});place(m,i,52,24);break
-      case 34: case 41: keys={kick:true,[back]:true};break
-      case 35: m.formState.bounce=.29;break
-      case 36: keys={kick:true};break
-      case 37: place(m,i,78,24,-218);keys={kick:true};break
-      case 38: m.lastTouch=1-i;keys={kick:true};break
-      case 40: r.y-=65;break
+// Use the real activation paths, including delayed release, passive interception
+// and the opponent's prior kick. Each player must account for one skill event.
+function trigger(id,i){
+  const dir=i?-1:1,forward=i?'left':'right',back=i?'right':'left'
+  if(contestants.includes(id)){
+    const sample=launch(id,i)
+    if(id===14){
+      sample.expectSkill(0)
+      for(let n=0;n<150&&!skills(sample.events).length;n++)sample.step({[back]:true})
     }
-    const events=step(m,i,keys),f=m.formState.players[i]
-    assert.deepEqual(skills(events).map(e=>[e.player,e.name]),[[i,talent.skill]],talent.skill)
-    assert(f.cooldown>0)
-    if(id===6)assert.notEqual(m.pickup.type,'speed')
-    else {
-      assert(m.ball.vx*dir>0,talent.skill)
-      if(id===1)assert(m.ball.vy>225)
-      if(id===4)assert(m.ball.vy < -500)
-      if(id===10)assert(m.ball.vy > 0)
-      if(id===13)assert(p.ready<.1)
-      if(id===16)assert(f.dash>.6)
-      if(id===18)assert.equal(m.ball.vy,-254)
-      if(id===19)assert(m.ball.vx*dir>1150)
-      if(id===20)assert.equal(f.dash,.75)
-      if(id===21)assert(m.ball.vy < -475)
-      if(id===22)assert.equal(m.ball.vy,420)
-      if(id===23)assert.equal(m.ball.vy,-55)
-      if(id===24)assert(m.ball.vy < -450)
-      if(id===25)assert.equal(p.ready,.09)
-      if(id===27)assert.equal(m.ball.vy,490)
-      if(id===28)assert.equal(f.dash,.70)
-      if(id===29)assert.equal(r.power?.type,'slow')
-      if(id===30)assert(m.ball.vy < -340)
-      if(id===31)assert(m.ball.vx*dir>800 && m.ball.vy < -300)
-      if(id===32)assert.equal(p.ready,.10)
-      if(id===33)assert.equal(m.ball.vy,-128)
-      if(id===34)assert.equal(r.power?.type,'slow')
-      if(id===35)assert.equal(m.ball.vy,458)
-      if(id===36)assert(m.ball.vy < -160 && m.ball.vy > -320)
-      if(id===37)assert.equal(m.ball.vy,-34)
-      if(id===38)assert.equal(f.dash,.8)
-      if(id===39)assert(m.ball.vy < -275)
-      if(id===40)assert.equal(m.ball.vy,-30)
-      if(id===41)assert.equal(f.dash,.39)
-      if(![7,14].includes(id))assert(events.some(e=>e.type==='kick'))
-    }
-    const snap=JSON.parse(JSON.stringify(m.snapshot()))
-    const replay=Match.restore(snap).setTeams(teams).setRoster(m.roster,m.climate)
-    assert.deepEqual(replay.formState,m.formState)
-    assert.equal(replay.players[i].hero,talent.key)
-    replay.serve(1-i)
-    assert.equal(replay.players[i].hero,talent.key)
-    assert.equal(replay.formState.players[i].cooldown,f.cooldown)
-    assert.equal(replay.formState.players[i].dash,0)
-    assert.equal(replay.formState.players[i].follow,0)
+    sample.expectSkill()
+    return sample
   }
+  const m=setup(id,i),p=m.players[i],r=m.players[1-i]
+  let keys={kick:true,[forward]:true}
+  place(m,i,52,22,-272)
+  switch(id){
+    case 4: keys={kick:true,[back]:true};break
+    case 5: keys={kick:true};break
+    case 6:
+      keys={jump:true}
+      m.pickup={type:'speed',x:480,y:260,life:3}
+      break
+    case 7:
+      p.y-=28;p.vy=-180
+      place(m,i,45,74,-240)
+      keys={}
+      break
+    case 9: p.vx=215*dir;break
+    case 12:
+      keys={kick:true,[back]:true}
+      p.x+=dir*320
+      place(m,i,52,22)
+      break
+    case 13: p.power={type:'strike',life:3};break
+    case 15: r.y-=60;break
+    case 20: m.lastTouch=1-i;break
+    case 21: place(m,i,74,22);keys={kick:true};break
+    case 25:
+      p.x+=dir*320
+      place(m,i,52,22)
+      keys={kick:true}
+      break
+    case 29: keys={kick:true};place(m,i,78,24,-195);break
+    case 31: m.score[1-i]=1;keys={kick:true};break
+    case 33: Object.assign(p,{y:402,vy:-260});place(m,i,52,24);break
+    case 34: keys={kick:true,[back]:true};break
+    case 35: m.formState.bounce=.29;break
+    case 38: m.lastTouch=1-i;keys={kick:true};break
+    case 40: r.y-=65;break
+  }
+  const events=step(m,i,keys)
+  if(id===6)assert.notEqual(m.pickup.type,'speed')
+  else{
+    assert(m.ball.vx*dir>0,talents[id].skill)
+    if(id===4)assert(m.ball.vy < -500)
+    if(id===13)assert(p.ready<.1)
+    if(id===20)assert.equal(m.formState.players[i].dash,.75)
+    if(id===21)assert(m.ball.vy < -475)
+    if(id===25)assert.equal(p.ready,.09)
+    if(id===29||id===34)assert.equal(r.power?.type,'slow')
+    if(id===30)assert(m.ball.vy < -340)
+    if(id===31)assert(m.ball.vx*dir>800 && m.ball.vy < -300)
+    if(id===33)assert.equal(m.ball.vy,-128)
+    if(id===35)assert.equal(m.ball.vy,458)
+    if(id===38)assert.equal(m.formState.players[i].dash,.8)
+    if(id===39)assert(m.ball.vy < -275)
+    if(id===40)assert.equal(m.ball.vy,-30)
+    if(id!==7)assert(events.some(e=>e.type==='kick'&&e.player===i))
+  }
+  return {m,events}
+}
+for(const i of [0,1])for(const [id,talent] of talents.entries()){
+  const {m,events}=trigger(id,i)
+  const f=m.formState.players[i]
+  assert.deepEqual(skills(events).map(e=>[e.player,e.name]),[[i,talent.skill]],talent.skill)
+  assert(f.cooldown>0)
+  const snap=JSON.parse(JSON.stringify(m.snapshot()))
+  const replay=Match.restore(snap).setTeams(teams).setRoster(m.roster,m.climate)
+  assert.deepEqual(replay.formState,m.formState,talent.key)
+  assert.deepEqual(replay.ball.effect??null,m.ball.effect??null,talent.key)
+  assert.equal(replay.players[i].hero,talent.key)
+  replay.serve(1-i)
+  assert.equal(replay.players[i].hero,talent.key)
+  assert.equal(replay.formState.players[i].cooldown,f.cooldown)
+  assert.equal(replay.formState.players[i].dash,0)
+  assert.equal(replay.formState.players[i].follow,0)
+  assert(!replay.ball.effect)
 }
 
-// Distinguish each band member's awakening from a normal shot. The same
-// setup must fail to activate when the skill timer is still counting down.
+// Check awakenings with the same controls and a separate cooldown control.
+// Automatic reception and midfield damping also work before awakening.
 for(const i of [0,1])for(const id of [31,32,33,34,35,36,37,38,39,40,41]){
   const dir=i?-1:1
   for(const state of ['normal','awake','cooldown']){
@@ -167,20 +127,39 @@ for(const i of [0,1])for(const id of [31,32,33,34,35,36,37,38,39,40,41]){
     if(state!=='normal')Object.assign(m.rhythm[i],{used:true,seconds:8})
     if(state==='cooldown')f.cooldown=1
     const keys={kick:true}
-    if([32,35,36,37,39,40].includes(id))keys[i?'left':'right']=true
+    if([32,35,39,40].includes(id))keys[i?'left':'right']=true
     if(id===33)Object.assign(p,{y:400,vy:160})
     if(id===34){p.x+=320*dir;keys[i?'right':'left']=true}
     if(id===35)m.formState.bounce=.17
-    if(id===37)p.vx=245*dir
     if(id===38)m.lastTouch=i
+    if(id===41)p.x=480-90*dir
     place(m,i,52,23)
-    const events=step(m,i,keys)
-    assert(events.some(e=>e.type==='kick'))
-    assert.equal(skills(events).length,Number(state==='awake'),talents[id].key+' '+state)
-    assert.equal(m.rhythm[i].skills,Number(state==='awake'))
-    if(id===32)assert(state==='awake'?p.ready===.055:p.ready>.15)
+    if(id===32){
+      // Win an early interception from the defensive half only while awakened.
+      m.players[1-i].x=p.x+(52+66+rules.anonReach-1)*dir
+      p.ready=.20;p.struck=true
+      place(m,1-i,52,22)
+      assert(step(m,1-i,{kick:true,[i?'right':'left']:true}).some(e=>e.type==='kick'))
+    }
+    if(id===36){
+      m.lastTouch=1-i
+      Object.assign(m.ball,{x:480+dir,y:340,vx:-dir*550,vy:0})
+    }
+    if(id===37)place(m,i,38,23,-330)
+    const passive=id===36||id===37
+    const events=step(m,i,passive?{}:keys)
+    const expected=Number(state==='awake'||(passive&&state==='normal'))
+    assert.equal(skills(events).length,expected,talents[id].key+' '+state)
+    assert.equal(m.rhythm[i].skills,expected)
+    if(!passive)assert.equal(events.some(e=>e.type==='kick'&&e.player===i),id!==32||!!expected)
+    if(id===32)assert(state==='awake'?p.ready<=.10:p.ready>.15)
     if(id===34)assert.equal(m.players[1-i].power?.type,state==='awake'?'slow':undefined)
-    if(id===38||id===41)assert.equal(f.dash,state==='awake' ? (id===38 ? .8 : .78) : 0)
+    if(id===36){
+      const factor=expected?rules.gateSpeed-(state==='awake'?.08:0):1
+      assert(Math.abs(m.ball.vx+dir*550*.99952*factor)<1e-6)
+    }
+    if(id===37)assert.equal(m.ball.effect?.type,expected?'trap':undefined)
+    if(id===38||id===41)assert.equal(f.dash,state==='awake' ? (id===38 ? .8 : rules.mikuDash*2) : 0)
   }
 }
 
@@ -202,21 +181,13 @@ for(const i of [0,1])for(const hot of [false,true])for(const id of [31,32,33,34,
   assert.deepEqual(m.snapshot(),before)
   const events=step(m,i,keys)
   assert.deepEqual({vx:m.ball.vx,vy:m.ball.vy},forecast,talents[id].key)
-  if(hot)assert.equal(skills(events).length,1,talents[id].key)
+  const restartEligible=![32,36,37,41].includes(id)
+  if(hot||!restartEligible)assert.equal(skills(events).length,Number(hot&&restartEligible),talents[id].key)
   if(id===34)assert.equal(m.players[1-i].power?.total,1.2)
-  if(id===41)assert.equal(m.formState.players[i].dash,hot ? .78 : .39)
-  // Even a keeper inside the net can block a mid-height shot before the line.
+  if(id===41)assert.equal(m.formState.players[i].dash,0,'restart lies outside casting range')
   m.players[1-i].y=180
   const post=i?74:886
-  if(id===36){
-    const middle=(m.ball.x+post)/2, tolerance=Math.abs(m.ball.vx)*tick/2+.01
-    for(let n=0;n<190;n++){
-      m.advanceBall(false)
-      if(m.ball.y===426)break
-    }
-    assert(m.ball.y===426 && m.ball.vy<0 && Math.abs(m.ball.x-middle)<tolerance)
-  }
-  const target=({31:374,39:367,41:339})[id]
+  const target=({31:374,39:367})[id]
   if(target&&skills(events).length){
     for(let n=0;n<240&&(m.ball.x-post)*dir<0;n++)m.advanceBall(false)
     assert((m.ball.x-post)*dir>=0)
@@ -230,6 +201,25 @@ for(const id of [0,1,2,3,4,7,8,9,10,11,12,13,14,15,16,17,18,20,21,23,24,25,26,27
   const m=setup(id)
   place(m,0,52,22)
   assert.equal(skills(step(m,0,{kick:true,right:true})).length,0)
+}
+
+// Preview the entire roster on both sides. Several shots now queue effects,
+// but a preview is still a velocity-only value and cannot mutate the game.
+for(const [id,talent] of talents.entries())for(const i of [0,1])for(const hot of [false,true]){
+  for(const kind of ['normal','drive','lob','volley']){
+    const m=setup(id,i)
+    m.score[1-i]=1
+    m.serve(1-i)
+    if(hot)Object.assign(m.rhythm[i],{used:true,seconds:8})
+    const keys={kick:true,jump:kind==='volley'}
+    if(kind==='drive')keys[i?'left':'right']=true
+    if(kind==='lob')keys[i?'right':'left']=true
+    const before=m.snapshot(),preview=m.previewShot(kind)
+    assert.deepEqual(m.snapshot(),before)
+    const events=step(m,i,keys)
+    assert(events.some(e=>e.type==='kick'&&e.player===i))
+    assert.deepEqual(preview,{vx:m.ball.vx,vy:m.ball.vy},talent.key+' '+kind)
+  }
 }
 
 // The restart guide, launch and ballistic arc must agree, even after multipliers.
@@ -251,21 +241,25 @@ for(const i of [0,1])for(const awake of [false,true])for(const strong of [false,
   assert(Math.abs(m.ball.y-336)<2)
 }
 
-// Sample the *first* contact with the pitch, not a predicted landing hint.
+// The cut is now an airborne turn on a rally, not a ground bounce.
+// It must be scheduled from the exact launch point and cancel on a clearance.
 function checkRatio(m,i){
-  const b=m.ball,start=b.x,post=i?74:886
-  const target=start+(post-start)*.7, tolerance=Math.abs(b.vx)*tick/2+.001
+  const b=m.ball,start=b.x,post=i?74:886,dir=i?-1:1
+  const target=start+(post-start)*.7
   assert.equal(ratioTarget(start,i),target)
-  m.players[1-i].x=i?33:927
-  for(let n=0;n<240;n++){
+  assert.equal(b.effect?.type,'sevenths')
+  assert.equal(b.effect.x,target)
+  m.players[1-i].y=180
+  for(let n=0;n<400;n++){
+    const before=b.x
     m.advanceBall(false)
-    if(b.y===floor-19){
-      assert(b.vy<=0)
-      assert(Math.abs(b.x-target)<=tolerance,'ratio mark '+target+', first bounce '+b.x)
+    if(!b.effect){
+      assert((before-target)*dir>=-1e-8 && Math.abs(before-target)<=1540*tick+.001)
+      assert(b.vx*dir>0&&Math.abs(b.vx)<=1540)
       return
     }
   }
-  assert.fail('Expected a bounce before the goal')
+  assert.fail('Expected a turn at the seven-tenths mark')
 }
 for(const i of [0,1])for(const awake of [false,true])for(const drive of [false,true])for(const strong of [false,true]){
   const m=setup(26,i)
@@ -276,22 +270,32 @@ for(const i of [0,1])for(const awake of [false,true])for(const drive of [false,t
   const before=m.snapshot(),v=m.previewShot(drive?'drive':'normal')
   assert.deepEqual(before,m.snapshot())
   assert.deepEqual(Object.keys(v).sort(),['vx','vy'])
-  assert.equal(skills(step(m,i,keys)).length,Number(awake||!drive))
+  assert.equal(skills(step(m,i,keys)).length,0,'no rally skill on a restart')
   assert.deepEqual({vx:m.ball.vx,vy:m.ball.vy},v)
-  if(awake||!drive)checkRatio(m,i)
+  assert(!m.ball.effect)
+  const rally=setup(26,i)
+  rally.lastTouch=1-i
+  if(awake)Object.assign(rally.rhythm[i],{used:true,seconds:8})
+  if(strong)rally.players[i].power={type:'strike',life:3}
+  place(rally,i,52,22)
+  assert.equal(skills(step(rally,i,keys)).length,Number(awake||!drive))
+  if(awake||!drive)checkRatio(rally,i)
 }
-for(const i of [0,1])for(const distance of [119,120,340,785])for(const up of [19,45]){
+for(const i of [0,1])for(const distance of [119,120,rules.ratioRange-1,rules.ratioRange,340,785])for(const up of [19,45]){
   const m=setup(26,i)
   m.players[i].x=(i?74:886)+(i?1:-1)*(distance+52)
   m.players[1-i].x=i?33:927
+  m.lastTouch=1-i
   place(m,i,52,up)
-  assert.equal(skills(step(m,i,{kick:true})).length,Number(distance>=120))
-  if(distance>=120)checkRatio(m,i)
+  assert.equal(skills(step(m,i,{kick:true})).length,Number(distance>=rules.ratioRange))
+  if(distance>=rules.ratioRange)checkRatio(m,i)
+  else assert.equal(ratioTarget(m.ball.x,i),null)
 }
 for(const level of [-1,0,1,1.5,2,2.5])for(const drive of [false,true]){
   const m=setup(26,1)
   m.setDifficulty(level)
   m.players[1].x=915
+  m.lastTouch=0
   if(drive)Object.assign(m.rhythm[1],{used:true,seconds:8})
   m.ai.drive=drive
   place(m,1,52,19)
@@ -306,12 +310,11 @@ for(const i of [0,1])for(const id of [18,19,20,21,22,23,24,25,26,27,28,29,30]){
   m.formState.players[i].cooldown=1
   m.lastTouch=1-i
   if(id===25)m.players[i].x=i?360:600
-  if(id===27)m.players[i].y-=50
+  if(id===27||id===24)m.players[i].y-=50
   place(m,i,52,22,-250,id===23?230:0)
   const keys={kick:true}
   if(id===28)keys[i?'right':'left']=true
   else if(![21,25,26,29].includes(id))keys[i?'left':'right']=true
-  if(id===24)keys.jump=true
   const events=step(m,i,keys)
   assert.equal(skills(events).length,0)
   assert(events.some(e=>e.type==='kick'))
@@ -325,24 +328,27 @@ for(const i of [0,1])for(const id of [18,19,20,21,22,23,24,25,26,27,28,29,30]){
 for(const i of [0,1])for(const awake of [false,true])for(const id of [22,23,24,25]){
   const m=setup(id,i), dir=i?-1:1
   if(awake)Object.assign(m.rhythm[i],{used:true,seconds:8})
+  if(id===24)m.players[i].y=400
   place(m,i,id===22?88:52,25,0,id===23?-240:0)
   const keys={kick:true}
   if(id===22)keys[i?'left':'right']=true
-  if(id===24)keys.jump=true
   const events=step(m,i,keys)
   assert.equal(skills(events).length,Number(awake),talents[id].awake.tag)
   if(id===22 && awake){
     assert(step(m,i,{}).every(e=>e.type!=='skill'))
     for(let n=0;n<6 && m.ball.vy>0;n++)step(m,i,{})
-    assert(m.ball.vy < -270 && m.ball.vx*dir>900)
+    assert.equal(m.ball.vy,-rules.smallHop)
+    assert(m.ball.vx*dir>0)
+    for(let n=0;n<90&&m.ball.effect;n++)step(m,i,{})
+    assert.equal(m.ball.vy,-rules.yuiRise)
     assert(m.formState.bounce>0)
   }
   if(id===24 && awake){
-    m.players[1-i].x=i?33:927
+    m.players[1-i].x=m.players[i].x+dir*310
     const post=i?74:886
     for(let n=0;n<270&&(m.ball.x-post)*dir<0;n++)m.step(tick,{},{})
     assert((m.ball.x-post)*dir>=0)
-    assert(Math.abs(m.ball.y-342)<2)
+    assert(Math.abs(m.ball.y-rules.kannaY)<3)
   }
   if(id===25)assert(awake?m.players[i].ready===.045:m.players[i].ready>.2)
 }
@@ -361,7 +367,10 @@ for(const i of [0,1])for(const hot of [false,true])for(const id of [28,29,30]){
   const events=step(m,i,keys)
   assert.equal(skills(events).length,1)
   assert.deepEqual({vx:m.ball.vx,vy:m.ball.vy},forecast)
-  if(id===28)assert.equal(m.formState.players[i].dash,hot ? .85 : .70)
+  if(id===28){
+    assert.equal(m.formState.players[i].dash,rules.anchorRun)
+    assert.equal(m.formState.players[i].clock,rules.anchorLife+(hot?.35:0))
+  }
   if(id===29)assert.equal(m.players[1-i].power.type,hot?'freeze':'slow')
   if(id===30){
     m.players[1-i].x=i?33:927
@@ -414,4 +423,27 @@ assert.equal(upgraded.formState.bounce,0)
 const s=g.snapshot()
 s.formState.players[0].dash=999
 assert.throws(()=>Match.restore(s))
+
+// Recreate a 1.13 shooter's pending second swing. Version 2 had exactly
+// these five player timers, no ball.effect, and no per-skill additions.
+const legacy=setup(17)
+legacy.score=[3,2]
+legacy.time=24
+legacy.climate='rain'
+place(legacy,0,52,22,-185,36)
+step(legacy,0,{right:true,kick:true})
+const save=JSON.parse(JSON.stringify(legacy.snapshot()))
+assert.equal(save.version,2)
+delete save.ball.effect
+save.formState.players=save.formState.players.map(({cooldown,rush,dash,watch,follow})=>
+  ({cooldown,rush,dash,watch,follow}))
+assert(save.formState.players[0].watch>0)
+const loaded=Match.restore(save).setTeams(teams)
+assert.deepEqual(loaded.snapshot(),save)
+const rival=loaded.players[1]
+place(loaded,1,36,11,-547)
+assert(loaded.collide(1,rival.x-6,rival.y-11,15,false))
+assert(loaded.formState.players[0].follow>0)
+place(loaded,0,72,22,-342)
+assert.equal(skills(step(loaded,0,{right:true,kick:true}))[0].name,talents[17].skill)
 console.log(talents.length+' unique talents triggered on both sides; conditional effects, mirrored controls and saved timers passed.')

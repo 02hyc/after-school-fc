@@ -1,4 +1,4 @@
-import {Match} from './match.js?v=bands42'
+import {Match} from './match.js?v=1.14.0'
 import {friendTeams} from './friend-rules.js?v=bands42'
 
 // The public builds always use the same TLS endpoint. Only local development

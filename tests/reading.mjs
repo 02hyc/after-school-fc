@@ -76,13 +76,26 @@ try {
   const miss = create()
   miss.step(1/60,{kick:true,left:true})
   assert.deepEqual(miss.history,[])
-  // A tapped lob is converted into Yukino's low counter by the incoming ball.
-  // Only what the opponent could actually see should enter the shot history.
+  // A trap alone reveals no shot. The return retains the original tap unless
+  // the shooter changes direction during the control window.
   const special = create().setRoster([0,1])
   Object.assign(special.ball,{x:special.players[0].x+52,y:423,vx:-272,vy:0})
-  const actual = special.step(1/180,{left:true,kick:true}).find(e=>e.type==='kick')
-  assert.equal(actual?.kind,'drive')
-  assert.deepEqual(special.history,['drive'])
+  const trap=special.step(1/180,{left:true,kick:true})
+  assert(trap.some(e=>e.type==='skill'))
+  assert(!trap.some(e=>e.type==='kick'))
+  assert.deepEqual(special.history,[])
+  const actual=special.step(.1,{}).find(e=>e.type==='kick')
+  assert.equal(actual?.kind,'lob')
+  assert.deepEqual(special.history,['lob'])
+
+  // A close-range drive becomes a chip. Record the actual shot rather than
+  // the keys the opposing controller cannot see.
+  const chip=create().setRoster([11,1])
+  chip.players[1].x=chip.players[0].x+150
+  Object.assign(chip.ball,{x:chip.players[0].x+52,y:423,vx:0,vy:0})
+  const converted=chip.step(1/180,{right:true,kick:true})
+  assert.equal(converted.find(e=>e.type==='kick')?.kind,'lob')
+  assert.deepEqual(chip.history,['lob'])
 
   function restart(game, a, b) {
     game.serve(1)

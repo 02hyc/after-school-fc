@@ -4,6 +4,7 @@ import {Match} from '../docs/match.js'
 import {matchTeams} from '../docs/strength.js'
 import {awakening,tickRhythm} from '../docs/rhythm.js'
 import {talents,kickReach,pickupRadius} from '../docs/talents.js'
+import {rules} from '../docs/variants.js'
 import {applyTraining,trainingGains} from '../docs/training.js'
 
 const dt=1/180
@@ -34,9 +35,9 @@ function shoot(m,x=52,y=22,vx=0,vy=0,dir=1){
   return m.shot(0) ? m.ball.vx : 0
 }
 const base=sprint(scenario())
-close(sprint(scenario(16))/base,1.14)
+close(sprint(scenario(16))/base,rules.runSpeed)
 close(sprint(scenario(4),-1)/-base,1.24)
-close(sprint(scenario(2,true))/base,1.22*awakening.speed)
+close(sprint(scenario(2,true))/base,rules.setsunaPace*awakening.speed)
 close(sprint(scenario(9).setRoster([9,1],'rain'))/base,1.22)
 close(sprint(scenario(6,true))/base,1.16)
 const speed=shoot(scenario())
@@ -44,11 +45,23 @@ close(shoot(scenario(6,true))/speed,1.16)
 close(shoot(scenario(6,false,courses('power')))/speed,1.14)
 close(sprint(scenario(6,false,courses('sprint')))/base,1.12)
 assert.equal(shoot(scenario(6),74,22,-300),0)
-assert(shoot(scenario(0),74,22,-300)>speed)
-assert.equal(shoot(scenario(0),86,22,-300),0)
-assert(shoot(scenario(0,true),86,22,-300)>speed)
+for(const [hot,x,canReach] of [[false,74,true],[false,86,false],[true,86,true]]){
+  const stop=scenario(0,hot)
+  const initial=shoot(stop,x,22,-300)
+  assert.equal(initial,0)
+  if(!canReach){
+    assert(!stop.ball.effect)
+    assert.equal(stop.ball.vx,-300)
+    continue
+  }
+  assert.equal(stop.ball.effect.type,'trap')
+  assert.equal(stop.ball.vx,0)
+  for(let tick=0;tick<20&&stop.ball.effect;tick++)stop.advanceBall(false)
+  close(stop.ball.vx,speed*(hot?awakening.shot:1))
+  assert.equal(stop.rhythm[0].skills,1)
+}
 assert.equal(kickReach(Object.assign(scenario(3,true),{ball:{vy:150}}),0,1,false),92)
-assert.equal(kickReach(scenario(10,true),0,1,true),94)
+assert.equal(kickReach(scenario(10,true),0,1,true),94+rules.meiyaReach)
 assert.equal(kickReach(scenario(12,true),0,-1,false),86)
 assert.equal(pickupRadius(scenario(6,true),0),105)
 for(const hot of [false,true]){
@@ -124,18 +137,19 @@ for(const hot of [false,true]){
   assert.equal(kickReach(yui,0,1,false),hot?96:78)
   assert.equal(kickReach(yui,0,0,false),66)
   assert.equal(kickReach(yui,0,1,true),66)
-  close(shoot(yui)/shoot(scenario(6,hot)),1.12)
+  close(shoot(yui)/shoot(scenario(6,hot)),rules.yuiKick/920)
   assert.equal(yui.ball.vy,420)
   const mikuru=scenario(23,hot)
-  close(shoot(mikuru,52,40,0,250)/speed,(1080/920)*(hot?awakening.shot:1))
-  assert.equal(mikuru.ball.vy,-55)
+  assert.equal(shoot(mikuru,52,40,0,250),0)
+  close(mikuru.ball.effect.vx/speed,(rules.beam/920)*(hot?awakening.shot:1))
+  assert.equal(mikuru.ball.effect.vy,-55)
   const kanna=scenario(24,hot),plain=scenario(6,hot)
   for(const m of [kanna,plain]){
-    m.players[0].y-=20
+    m.players[0].y=rules.kannaHeight-3
     shoot(m,52,22,-250)
   }
   close(kanna.ball.vx/plain.ball.vx,1.08)
-  assert(kanna.ball.vy < -400 && plain.ball.vy > -300)
+  assert(kanna.ball.vy < -300 && plain.ball.vy > -300)
   const nozomi=scenario(25,hot)
   nozomi.players[0].x=550
   shoot(nozomi,52,22,0,0,0)
@@ -250,14 +264,15 @@ for(const i of [0,1])for(const hot of [false,true]){
     assert(m.shot(i))
     return m.ball
   }
-  close(volley(27).vx/volley(6).vx,1.18)
-  close(volley(27).vy,490)
+  close(volley(27).vx/volley(6).vx,820/812)
+  close(volley(27).vy,670)
 
   // Chase begins on switching back to forward. A speed or slow pickup takes
   // priority, then the same timed boost resumes if it hasn't expired.
   const chase=(id,effect,steps,back=false)=>{
     const m=game(id),p=m.players[i]
     if(hot)Object.assign(m.rhythm[i],{used:true,seconds:8})
+    p.x=480-dir*110
     if(effect)p.power={type:effect,life:3}
     Object.assign(m.ball,{x:p.x+dir*52,y:p.y-22,vx:0,vy:0})
     m.lastTouch=1-i
@@ -268,14 +283,15 @@ for(const i of [0,1])for(const hot of [false,true]){
     return p.vx
   }
   const ratio=(...args)=>chase(28,...args)/chase(6,...args)
-  close(ratio(null,1),1.6)
-  close(ratio(null,45),1.45)
+  close(ratio(null,1),rules.kurumiGrip)
+  close(ratio(null,45),rules.kurumiSpeed)
   close(ratio(null,45,true),1)
   close(ratio('speed',45),1)
   close(ratio('slow',45),1)
-  close(ratio(null,145),hot?1.45:1)
+  close(ratio(null,Math.floor(180*rules.anchorRun)-1),rules.kurumiSpeed)
+  close(ratio(null,145),1)
   close(ratio(null,170),1)
-  for(const [id,boost] of [[38,1.36],[41,1.39]]){
+  for(const [id,boost] of [[38,1.36],[41,rules.mikuSpeed]]){
     const boosted=(...args)=>chase(id,...args)/chase(6,...args)
     close(boosted(null,45),boost)
     close(boosted(null,45,true),1)
@@ -287,10 +303,20 @@ for(const i of [0,1])for(const hot of [false,true]){
 }
 
 for(const hot of [false,true]){
-  const unit=dir=>shoot(scenario(26,hot),52,22,0,0,dir)/shoot(scenario(6,hot),52,22,0,0,dir)
-  close(unit(0),1.12)
-  close(unit(1),hot?1.25:1)
-  close(unit(-1),1)
+  for(const dir of [-1,0,1]){
+    const m=scenario(26,hot)
+    m.lastTouch=1
+    const vx=shoot(m,52,22,0,0,dir)
+    if(dir===0||dir===1&&hot){
+      const distance=886-m.ball.x
+      close(vx,distance*1.043/Math.max(.66,Math.min(1.1,distance/rules.ratioV)))
+      assert.equal(m.ball.effect.type,'sevenths')
+      assert.equal(m.rhythm[0].skills,1)
+    }else{
+      close(vx,shoot(scenario(6,hot),52,22,0,0,dir))
+      assert.equal(m.rhythm[0].skills,0)
+    }
+  }
   const air=scenario(26,hot)
   air.players[0].y-=25
   shoot(air,52,22,0,0,0)
