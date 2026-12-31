@@ -213,17 +213,15 @@
 #friendRoom .ruleVenue [aria-pressed=true] {color:#fffcf4;background:var(--navy)}
 .ruleLabel {display:flex;justify-content:space-between;align-items:baseline;line-height:1.2;font-size:.96em}
 .ruleLabel span {font-size:.9em;color:var(--sub);font-weight:500}
-.ruleGrounds {display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(4,minmax(0,1fr));gap:min(1cqw,1.45cqh)}
-.ruleGrounds :is([data-ground=spirits],[data-ground=academy]){grid-column:span 2}
-.ruleGrounds [data-ground=spirits] span::after{content:"　约会大作战";color:#ffe0a7;font-weight:500}
+.ruleGrounds {gap:min(1cqw,1.45cqh)}
 #friendRoom .ruleGrounds button {
   position:relative;height:100%;padding:0;align-items:flex-end;
   background:linear-gradient(#11304a08 6%,#132c4073 52%,#122636ed),#728da4 var(--ground) center/cover;
-  color:white;border-radius:.5em;font-size:.84em;line-height:1.2;padding-bottom:.47em;
+  color:white;border-radius:.5em;font-size:clamp(11px,3.15cqw,16px);line-height:1.2;padding-bottom:.47em;
   text-shadow:0 1px 2px #102438;
 }
 #friendRoom .ruleGrounds button[aria-pressed=true] {
-  box-shadow:0 0 0 2px #27465d,inset 0 0 0 2px #ffdb95;
+  box-shadow:inset 0 0 0 2px #ffdb95;
 }
 .ruleGrounds [aria-pressed=true]::after {
   content:"✓";position:absolute;top:0;right:0;background:#ffdb95;color:#203a54;
@@ -246,7 +244,6 @@
 @container (max-width:620px) {
   .ruleCover {padding-inline:1.5cqw}
   .ruleOptions {padding-inline:1.85cqw;gap:1.9cqh}
-  #friendRoom .ruleGrounds button {font-size:10px;padding-bottom:.28em;letter-spacing:-.03em}
   #friendRoom .ruleToggles button {padding-inline:.55em}
   .ruleToggles button:before,.ruleToggles button:after {top:31%;font-size:.86em}
   .ruleToggles small,.ruleLabel span {font-size:10px}
@@ -255,7 +252,6 @@
   .ruleOptions {padding-block:2.4cqh;gap:1.8cqh}
   .ruleGrounds {gap:1.55cqh}
   .ruleCover {gap:2.1cqh}
-  .ruleGrounds [aria-pressed=true]::after {font-size:.85em}
   .friendRulesRow {padding-block:1cqh}
 }
 @container (max-width:413px) {
@@ -264,16 +260,12 @@
   #friendRulesSummary span {margin-left:.53em;padding-left:.53em}
   #friendRoom #friendSettings {padding-inline:.55em}
   #friendRoom #friendSettings svg {display:none}
-  #friendRoom .ruleGrounds button {font-size:9px}
 }
 @container (max-width:365px) {
   .rulePreview h3 {flex-direction:column;gap:0}
-  .ruleToggles small span,.ruleGrounds [aria-pressed=true]::after {display:none}
+  .ruleToggles small span {display:none}
   #friendRoom .ruleToggles button {font-size:11px}
-  .ruleGrounds {grid-template:repeat(5,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:1cqh}
-  .ruleGrounds [data-ground=academy]{grid-column:auto}
-  .ruleGrounds [data-ground=spirits] span::after{display:none}
-  #friendRoom .ruleGrounds button {padding-bottom:0;align-items:center}
+  .ruleGrounds {gap:1cqh}
   .rulePath {font-size:10px}
 }
 @container (max-width:320px) {
@@ -288,6 +280,15 @@
   .ruleToggles small {font-size:9px}
   .rulePreview p {margin-top:0}
   #friendRoom #friendRulesSave {padding-inline:.3em}
+}
+@container venues (max-width:216px){
+  #friendRoom .ruleGrounds button{font-size:10px;letter-spacing:-.025em}
+}
+@container venues (max-height:200px){
+  #friendRoom .ruleGrounds button{
+    align-items:center;padding-bottom:0;
+    background:linear-gradient(#10243869,#10243869),#728da4 var(--ground) center/cover
+  }
 }
 @container (max-width:560px) {
   .friendPaper {padding-inline:3.5cqw}

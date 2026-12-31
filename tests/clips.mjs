@@ -114,4 +114,63 @@ for(const awake of [false,true]){
   assert.equal(ground.outcome,'被挡')
   assert.equal(cannon.outcome,'进球')
 }
+// Both artist comparisons must isolate the named trigger, even when the
+// ordinary player already has a passive and an unawakened skill.
+const marks=talents.slice(31,42).map(t=>t.awake.symbol)
+assert.equal(new Set(marks).size,11)
+for(const awake of [false,true]){
+  const demo=id=>{
+    const {setup,lanes:[base,artist],hz}=makeComparison(id,awake)
+    assert.equal(base.special,-1,setup.kind)
+    assert(artist.special>0,setup.kind)
+    return {setup,base,artist,hz}
+  }
+  const lamp=demo(31)
+  assert.equal(lamp.setup.behind,!awake)
+  assert(lamp.artist.kicks[0].speed>lamp.base.kicks[0].speed)
+  const encore=demo(32)
+  assert.equal(encore.setup.x>480,!awake)
+  assert(encore.artist.kicks[1].tick<encore.base.kicks[1].tick)
+  assert.equal(encore.artist.cooldown,awake?.055:.1)
+  const cat=demo(33)
+  if(awake){
+    assert(cat.artist.frames[0].vy>0)
+    assert.equal(cat.artist.reach-cat.base.reach,22)
+    assert.equal(cat.base.kicks.length,0)
+  }else{
+    assert(cat.artist.frames[0].vy<0)
+    assert(cat.artist.kicks[0].vy<0&&cat.base.kicks[0].vy>0)
+  }
+  const bass=demo(34)
+  assert.equal(bass.setup.x>480,awake)
+  assert.equal(bass.artist.frames.at(-1).opponentPower.type,'slow')
+  assert(bass.artist.frames.at(-1).opponentX<bass.base.frames.at(-1).opponentX)
+  const beat=demo(35)
+  assert.equal(beat.setup.bounce,!awake)
+  assert(beat.artist.ground>0&&beat.artist.ground<beat.base.ground)
+  assert(beat.artist.rebound>beat.base.rebound+30)
+  const {setup,artist,base,hz}=demo(36)
+  assert.equal(setup.dir,awake?1:0)
+  assert(base.ground>0&&artist.ground>0)
+  assert.equal(artist.mark,(artist.frames[artist.kicks[0].tick].bx+886)/2)
+  assert(Math.abs(artist.frames[artist.ground].bx-artist.mark)<=artist.kicks[0].speed/(2*hz))
+  assert(Math.abs(base.frames[base.ground].bx-artist.mark)>100)
+  const muted=demo(37)
+  assert.equal(muted.setup.running,awake)
+  assert.equal(muted.setup.dir,awake?1:0)
+  assert(muted.artist.peak<muted.base.peak&&muted.artist.kicks[0].speed>muted.base.kicks[0].speed)
+  const sun=demo(38)
+  assert.equal(sun.setup.intercept,!awake)
+  assert(sun.artist.frames.at(-1).x-sun.base.frames.at(-1).x>55)
+  const wave=demo(39)
+  assert.equal(wave.setup.vx<0,!awake)
+  assert(wave.artist.peak-wave.base.peak>60)
+  const flash=demo(40)
+  assert.equal(flash.setup.jumping,!awake)
+  assert(flash.artist.kicks[0].speed>flash.base.kicks[0].speed*1.2)
+  const synth=demo(41)
+  assert.equal(synth.setup.dir,awake?0:-1)
+  assert(synth.artist.peak>180)
+  assert(synth.artist.frames.at(-1).x-synth.base.frames.at(-1).x>(awake?120:35))
+}
 console.log('PASS '+talents.length+' skill and awakening comparisons, including timing, immunity and rebounds')

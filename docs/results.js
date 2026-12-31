@@ -1,5 +1,5 @@
-import {aggregate, winner, titles} from './cup.js?v=spirits31'
-import {shortName, badge, teamLabel} from './roster.js?v=spirits31'
+import {aggregate, winner, titles} from './cup.js?v=bands42'
+import {shortName, badge, teamLabel} from './roster.js?v=bands42'
 
 const stages=['附加赛','十六强','八强','四强','决赛']
 const scoreText=score=>score?score.join(' – '):'VS'

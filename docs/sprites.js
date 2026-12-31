@@ -1,6 +1,6 @@
 // Keep save and network IDs independent of sprite-sheet layout.
 const sheets={}
-for(const name of ['duet','cast','jujutsu','clubs','nanami','spirits']){
+for(const name of ['duet','cast','jujutsu','clubs','nanami','spirits','mygo','mujica','miku']){
   const image=new Image()
   image.src='./'+name+'.webp'
   sheets[name]=image
@@ -42,6 +42,24 @@ const spirits=[
   {edges:[0,309,615,930,1254],tops:[639,639,639,627],bottoms:[944,946,946,934],cx:[163,466,775,1098],base:[942,946,942,939],h:300},
   {edges:[0,309,600,925,1254],tops:[944,946,946,934],bottoms:[1254,1254,1254,1254],cx:[164,466,766,1096],base:[1249,1252,1251,1248],h:304}
 ]
+// Pose boundaries follow the actual blank gutters, which vary between rows.
+// Anchor at the body rather than the span of hair or the extended kicking leg.
+const bandFrames=[
+  ['mygo',0,294,282,[155,427,687,966],[292,291,292,270]],
+  ['mygo',294,582,283,[155,425,683,970],[580,579,580,561]],
+  ['mygo',582,863,275,[155,425,683,968],[860,859,860,843]],
+  ['mygo',863,1145,274,[155,425,682,970],[1140,1140,1140,1136]],
+  ['mygo',1145,1402,249,[155,425,682,970],[1398,1398,1398,1386]],
+  ['mujica',0,285,270,[152,431,694,964],[278,280,278,263]],
+  ['mujica',285,568,275,[152,431,694,964],[565,565,565,554]],
+  ['mujica',568,860,283,[152,431,694,964],[856,856,856,848]],
+  ['mujica',860,1129,260,[152,431,694,964],[1124,1126,1124,1112]],
+  ['mujica',1129,1402,264,[152,431,694,964],[1398,1399,1396,1387]]
+]
+const mikuFrames=[
+  {x:0,y:0,cx:328,base:605},{x:627,y:0,cx:353,base:608},
+  {x:0,y:627,cx:330,base:609},{x:627,y:627,cx:340,base:557}
+]
 // Render authored poses at their native aspect ratio.
 export function drawPlayer(ctx,side,x,y,height,{index=side,time=0,run=0,kick=0,air=false,mood='idle'}={}){
   let img,atlas,n
@@ -51,6 +69,8 @@ export function drawPlayer(ctx,side,x,y,height,{index=side,time=0,run=0,kick=0,a
   else if(index<26) {img=sheets.clubs; atlas=clubs; n=index-22}
   else if(index===26) img=sheets.nanami
   else if(index<27+spirits.length) img=sheets.spirits
+  else if(index<41) img=sheets[bandFrames[index-31][0]]
+  else if(index===41) img=sheets.miku
   else return
   if(!img.naturalWidth)return
   const running=Math.abs(run)>.09
@@ -73,6 +93,14 @@ export function drawPlayer(ctx,side,x,y,height,{index=side,time=0,run=0,kick=0,a
     const left=columns[pose],width=columns[pose+1]-left
     ctx.drawImage(img,left,frame.top,width,frame.h,
       (left-frame.centres[pose])*scale,(frame.top-frame.feet[pose])*scale,width*scale,frame.h*scale)
+  }else if(index===41){
+    const f=mikuFrames[pose],scale=height/575
+    ctx.drawImage(img,f.x,f.y,627,627,-f.cx*scale,-f.base*scale,627*scale,627*scale)
+  }else if(index>=31){
+    const [key,top,end,h,centres,feet]=bandFrames[index-31]
+    const edges=key==='mygo'?[0,262,525,822,1122]:[0,276,546,822,1122]
+    const left=edges[pose],width=edges[pose+1]-left,scale=height/h
+    ctx.drawImage(img,left,top,width,end-top,(left-centres[pose])*scale,(top-feet[pose])*scale,width*scale,(end-top)*scale)
   }else if(index>=27){
     const frame=spirits[index-27],scale=height/frame.h
     const left=frame.edges[pose],top=frame.tops[pose]

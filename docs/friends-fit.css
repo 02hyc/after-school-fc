@@ -81,11 +81,6 @@
   padding-inline:.36em;text-wrap:balance
 }
 .friendBook header:has(.friendMessage:not([hidden])) #friendCopyCode{visibility:hidden}
-@container (max-height:295px){
-  /* Keep the selected stadium's gold outline, without drawing a tick
-     through the label in top-aligned short cells. */
-  .ruleGrounds [aria-pressed=true]::after{display:none}
-}
 @container (max-width:375px){
   .friendTeam{gap:.22em;padding-inline:.32em}
   .friendTeam span{padding-left:.33em;margin-left:.12em}

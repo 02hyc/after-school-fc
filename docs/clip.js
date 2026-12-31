@@ -1,11 +1,11 @@
-import {drawPlayer} from './sprites.js?v=spirits31'
+import {drawPlayer} from './sprites.js?v=bands42'
 import {ballArt} from './art.js'
 import {effect,pickup} from './effects.js?v=items'
-import {drawAura} from './aura.js?v=spirits31'
-import {passiveClip} from './passive-demo.js?v=spirits31'
-import {makeComparison} from './demo-scenes.js?v=spirits31'
-import {talents} from './talents.js?v=spirits31'
-import {abilities} from './roster.js?v=spirits31'
+import {drawAura} from './aura.js?v=bands42'
+import {passiveClip} from './passive-demo.js?v=bands42'
+import {makeComparison} from './demo-scenes.js?v=bands42'
+import {talents} from './talents.js?v=bands42'
+import {abilities} from './roster.js?v=bands42'
 import {awakening} from './rhythm.js?v=items'
 import {itemProfile} from './items.js'
 
@@ -22,17 +22,16 @@ function segment(c,x,y,x2,y2,width,color){
   c.strokeStyle=color;c.lineWidth=width;c.beginPath()
   c.moveTo(x,y);c.lineTo(x2,y2);c.stroke()
 }
-// Both lanes share the same ten divisions. Mark the actual first bounce
-// separately, so the reference shot visibly misses the seventh division.
-function ratioScale(c,row,n,xOf,color,reduced){
+// Same ruler in both lanes. The white dot marks the actual first bounce.
+function ratioScale(c,row,n,xOf,color,reduced,split){
   const start=xOf(row.frames[row.kicks[0].tick].bx),target=xOf(row.mark),end=xOf(886)
   const unit=(end-start)/10
   c.save()
   for(let i=0;i<10;i++){
-    c.fillStyle=i<7?color:color+'50'
+    c.fillStyle=i<split?color:color+'50'
     c.fillRect(start+i*unit+1,100,unit-2,8)
   }
-  label(c,'7 : 3',target,16,23,color)
+  label(c,split===5?'中点':'7 : 3',target,16,23,color)
   c.setLineDash([4,5]);segment(c,target,32,target,94,2,color+'a0');c.setLineDash([])
   segment(c,target,93,target,112,3,color)
   if(row.ground>=0&&n>=row.ground){
@@ -52,6 +51,10 @@ function result(s,row){
   if(s.metric==='reach')return [row.reach,'触球距离']
   if(s.metric==='peak')return [row.peak,'弧顶高度']
   if(s.metric==='rebound')return [row.rebound,'反弹高度']
+  if(s.metric==='half'){
+    const start=row.frames[row.kicks[0].tick].bx
+    return [Math.round(100*(row.frames[row.ground].bx-start)/(886-start))+'%','首次落地']
+  }
   if(s.metric==='retreat')return [Math.round(last.opponentX-first.opponentX),'回防距离']
   if(s.metric==='finish'&&row.goalAt)return [Math.round((row.goalAt-row.kicks[0].tick)*1000/hz)+' ms','入网用时']
   if(s.goal)return [row.kicks[0].speed,'球速 · '+row.outcome]
@@ -71,7 +74,7 @@ function actionClip(id,awake,option){
   const {setup:s,lanes,title,caption}=makeComparison(id,awake,option)
   const profile=talents[id].awake
   const noBall=s.mode==='race'||s.mode==='resist'
-  const ratio=s.metric==='ratio'
+  const ratio=s.metric==='ratio'||s.metric==='half'
   const range=lanes.flatMap(l=>l.frames.map(f=>noBall?f.x:Math.max(f.x,f.bx,f.opponentX??0)))
   if(ratio)range.push(886)
   // A second feed replaces the first ball in the simulation. Leave space
@@ -79,7 +82,7 @@ function actionClip(id,awake,option){
   if(s.pair)for(const row of lanes)range.push(s.x+s.offset+row.kicks[0].speed*s.seconds)
   const rightEdge=Math.max(...range,s.x+(s.defender||0),s.mode==='reroll'||s.mode==='pickup'?425:0)
   const stretch=Math.min(1.55,324/Math.max(145,rightEdge-s.x))
-  const dy=(ratio?45:61)/Math.max(ratio?20:s.goal?155:90,...lanes.map(l=>l.peak))
+  const dy=(s.metric==='half'?34:ratio?45:61)/Math.max(ratio?20:s.goal?155:90,...lanes.map(l=>l.peak))
   const xOf=x=>156+(x-s.x)*stretch
   const yOf=y=>80-(426-y)*dy
   const metrics=lanes.map(l=>result(s,l))
@@ -94,7 +97,7 @@ function actionClip(id,awake,option){
     c.fillStyle=bottom?(awake?'#efddc0':'#c9e4d8'):'#d4e2ea'
     c.fillRect(0,94,680,21)
     segment(c,0,94,680,94,2,'#ffffffde')
-    if(ratio)ratioScale(c,row,n,xOf,color,reduced)
+    if(ratio)ratioScale(c,row,n,xOf,color,reduced,s.metric==='half'?5:7)
     else for(let x=130;x<525;x+=34)segment(c,x,94,x,101,2,'#ffffffc0')
     label(c,bottom?(awake?'觉醒':'球技'):(awake?'常态':'常规'),53,56,26,color,92)
     segment(c,103,23,103,87,2,'#24384f28')
@@ -107,7 +110,7 @@ function actionClip(id,awake,option){
     if(s.metric==='reach'){
       segment(c,156,101,156+row.reach*stretch,101,5,color)
       segment(c,156+row.reach*stretch,93,156+row.reach*stretch,106,3,color)
-      if(s.kind==='yui'||s.kind==='tohka'){
+      if(!s.vx){
         const mark=xOf(row.frames[0].bx)
         c.setLineDash([4,4]);segment(c,mark,42,mark,106,2,'#718a9c');c.setLineDash([])
       }
@@ -123,15 +126,15 @@ function actionClip(id,awake,option){
       // Show the instant of contact against the swing window. A late hit
       // falls outside the first 60ms unless the player has awakened.
       const xAt=secs=>156+314*clamp(secs/.235)
-      segment(c,156,103,470,103,'#3246602a',6)
-      if(bottom||awake)segment(c,156,103,xAt(hot ? .213 : .06),103,profile.color,6)
+      segment(c,156,103,470,103,6,'#3246602a')
+      if(bottom||awake)segment(c,156,103,xAt(hot ? .213 : .06),103,6,profile.color)
       const mark=xAt(Math.min(n,row.kicks[0].tick)/hz)
-      segment(c,mark,95,mark,111,active?profile.color:'#425369',4)
+      segment(c,mark,95,mark,111,4,active?profile.color:'#425369')
     }
     if(s.mode==='reload'){
       const [first,second]=row.kicks
       const progress=s.pair?clamp((n-first.tick)/(second.tick-first.tick)):1-clamp(a.ready/row.cooldown)
-      if(s.pair)label(c,s.x>480?'对方半场':'己方半场',442,79,21,color)
+      if(s.pair)label(c,s.x>480?'对方半场':'己方半场',442,s.dir>0?22:79,21,color)
       segment(c,156,103,470,103,6,'#3246602a')
       segment(c,156,103,156+314*progress,103,6,color)
     }
@@ -160,8 +163,8 @@ function actionClip(id,awake,option){
     if(s.goal||ratio){
       const post=xOf(886),bar=Math.max(8,yOf(297))
       c.fillStyle='#29455b28';c.fillRect(post,bar,514-post,94-bar)
-      segment(c,post,bar,514,bar,'#fffefa',4)
-      segment(c,514,bar,514,94,'#fffefa',4)
+      segment(c,post,bar,514,bar,4,'#fffefa')
+      segment(c,514,bar,514,94,4,'#fffefa')
     }
     // The second sprite is a neutral blocker for close-range and rebound drills.
     if(s.metric==='retreat'){
@@ -176,7 +179,8 @@ function actionClip(id,awake,option){
       if(power)label(c,abilities[power.type][2],end,16,20,abilities[power.type][1],78)
     }else if(s.defender){
       c.save();c.globalAlpha=.74
-      drawPlayer(c,1,xOf(s.x+s.defender),94-(445-a.opponent)*.4,s.goal?40:72,{time:t,index:0,air:a.opponent<443})
+      const lift=s.kind==='nyamu'?.64:.4
+      drawPlayer(c,1,xOf(s.x+s.defender),94-(445-a.opponent)*lift,s.goal?40:s.kind==='nyamu'?48:72,{time:t,index:0,air:a.opponent<443})
       c.restore()
     }
     c.fillStyle='#22354d28';c.beginPath();c.ellipse(x,97,26,4,0,0,Math.PI*2);c.fill()
@@ -197,9 +201,10 @@ function actionClip(id,awake,option){
         if(k.tick>n)break
         const dt=(n-k.tick)/hz
         const distance=k.speed*dt*(1-.0432*dt)
-        const bx=xOf(s.x+54+distance)
+        const contact=row.frames[Math.max(0,k.tick-1)]
+        const bx=xOf(contact.bx+distance)
         if(bx>516)continue
-        const by=yOf(423+dt*(k.vy+630*(dt+1/hz)))
+        const by=yOf(Math.min(426,contact.by+dt*(k.vy+630*(dt+1/hz))))
         c.save();c.translate(bx,by);c.rotate(dt*20)
         c.drawImage(ball,-14,-14,28,28);c.restore()
       }

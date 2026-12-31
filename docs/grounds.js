@@ -1,7 +1,10 @@
-import {profiles} from './profiles.js?v=spirits31'
+import {profiles} from './profiles.js?v=bands42'
 
 // Registration points are the far touchline, centre spot and focal x for each painting.
 const worlds={
+  mygo:['池袋练习室',.694,.794,.17,['rain','breeze','clear','petals']],
+  mujica:['月下剧场',.694,.794,.88,['stars','fog','butterflies','snow']],
+  miku:['未来海湾',.695,.794,.19,['breeze','clear','stars','butterflies']],
   spirits:['天宫市',.695,.795,.16,['stars','petals','snow','breeze']],
   academy:['高专训练场',.695,.795,.65,['breeze','fog','rain','stars']],
   youth:['稻毛海岸',.675,.789,.25,['petals','breeze','clear','rain']],
@@ -40,7 +43,7 @@ export function venue(key,mode='auto',visit=0){
   const [title,edge,center,focus,modes]=worlds[key]
   const climate=mode==='auto'?modes[visit%modes.length]:mode
   const work=profiles.find(p=>p.world===key)?.work||'放课后 FC'
-  const night=['album','gate','sky','rain','academy','spirits'].includes(key)
+  const night=['album','gate','sky','rain','academy','spirits','mygo','mujica'].includes(key)
   return {key,title,edge,center,focus,work,night,climate,condition:climates[climate][0],url:groundFile(key)}
 }
 export function localVenue(people,site,climate){

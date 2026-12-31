@@ -1,6 +1,6 @@
-import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=spirits31'
+import {adjustRun, specialShot, talents, useTalent, kickReach, pickupRadius} from './talents.js?v=bands42'
 import {hostileItem, itemProfile, itemRadius, itemStats} from './items.js'
-import {climates} from './grounds.js?v=spirits31'
+import {climates} from './grounds.js?v=bands42'
 import {awakening,rhythmState,charge,tickRhythm} from './rhythm.js?v=items'
 import {adjustJump, adjustTarget, observeShot, readPattern, shotHistory} from './reading.js'
 
@@ -8,7 +8,8 @@ import {adjustJump, adjustTarget, observeShot, readPattern, shotHistory} from '.
 const WIDTH = 960, FLOOR = 445, MOUTH = 74, BAR = 297, R = 19
 const MIN_X = 33, MAX_X = WIDTH - MIN_X, HEAD = 59, HEAD_R = 31
 const RECOVERY = .30, AIM_MEMORY = .14
-const LANDING_FACTOR = {mayuri:.58, yuji:.70, nozomi:.75}
+const LANDING_FACTOR = {mayuri:.58, yuji:.70, nozomi:.75, nyamu:.64}
+const RELOAD_FACTOR = {kazusa:.78, kirito:.84, taki:.82}
 const STEP = 1 / 180, G = 1260, RUN = 292, JUMP = 476, PLAYER_G = 1580
 const BALL_DRAG = .99952
 // A shot still moves less than half a ball radius per physics step.
@@ -245,7 +246,7 @@ function power(item) {
   const effect={type: choice(item.type, POWERS), life: number(item.life, 0, 6)}
   if (item.total !== undefined) {
     check(hostileItem(effect.type))
-    effect.total=number(item.total,Math.max(.01,effect.life),1)
+    effect.total=number(item.total,Math.max(.01,effect.life),effect.type==='slow'?1.2:1)
   }
   return effect
 }
@@ -481,7 +482,7 @@ export class Match {
     this.players[i].ready = 0
   }
 
-  // Both ground items and Yoshino's short effects respect the same resistances
+  // Both ground items and short-lived skills respect the same resistances
   // and input lock. Only a real pickup grants the collector item energy.
   applyPower(target,type,duration) {
     const p=this.players[target]
@@ -940,7 +941,7 @@ export class Match {
     if ((shoot || p.shotBuffer > 0) && p.ready <= 0) {
       p.strikeDir = dir || (p.shotBuffer > 0 ? p.strikeDir : p.aimLife > 0 ? p.aim : 0)
       p.swing = .235
-      p.ready = (p.attributes?.reload ?? .275) * (p.hero === 'kazusa' ? .78 : p.hero === 'kirito' ? .84 : 1)
+      p.ready = (p.attributes?.reload ?? .275) * (RELOAD_FACTOR[p.hero] ?? 1)
       if (awake) p.ready *= awakening.reload * (p.hero === 'kirito' ? .70 : 1)
       p.struck = false
       p.shotBuffer = 0

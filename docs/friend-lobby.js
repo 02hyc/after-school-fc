@@ -1,9 +1,9 @@
-import {drawPlayer,ready} from './sprites.js?v=spirits31'
-import {badge,shortName,squads,names} from './roster.js?v=spirits31'
+import {drawPlayer,ready} from './sprites.js?v=bands42'
+import {badge,shortName,squads,names} from './roster.js?v=bands42'
 import {ballArt} from './art.js'
-import {parks,thumb,venue,glyph} from './grounds.js?v=spirits31'
-import {defaultRules,friendVenue,friendTeams} from './friend-rules.js?v=spirits31'
-import {playGround} from './sound.js?v=spirits31'
+import {parks,thumb,venue,glyph} from './grounds.js?v=bands42'
+import {defaultRules,friendVenue,friendTeams} from './friend-rules.js?v=bands42'
+import {playGround} from './sound.js?v=bands42'
 
 const icons={
   settings:'M3 6h4m4 0h10M3 18h10m4 0h4M7 3v6h4V3zm6 12v6h4v-6z',

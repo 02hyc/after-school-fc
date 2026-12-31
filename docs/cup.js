@@ -1,6 +1,6 @@
 import {calendar} from './calendar.js'
-import {profiles} from './profiles.js?v=spirits31'
-import {cupTeams} from './strength.js?v=spirits31'
+import {profiles} from './profiles.js?v=bands42'
+import {cupTeams} from './strength.js?v=bands42'
 const rosterSize=profiles.length
 
 export const titles = [

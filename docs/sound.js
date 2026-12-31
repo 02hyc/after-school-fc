@@ -1,6 +1,7 @@
 // Music is loaded per ground. The mix and the loop clock live in a single
 // AudioContext so both level controls work on touch Safari.
 export const soundtrack={
+  mygo:'雨落在第四拍',mujica:'月蚀序曲',miku:'海风采样',
   spirits:'黄昏的指针',
   academy:'帐落之前',
   youth:'海风单车',album:'积雪的琴房',gate:'高架桥下的霓虹',haruhi:'晴空加速',

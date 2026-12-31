@@ -1,7 +1,7 @@
 // Short isolated practice situations. Both lanes start with identical club
 // ratings, score, ball and controls. No live match or saved career is touched.
-import {Match} from './match.js?v=spirits31'
-import {talents,kickReach,pickupRadius,ratioTarget} from './talents.js?v=spirits31'
+import {Match} from './match.js?v=bands42'
+import {talents,kickReach,pickupRadius,ratioTarget} from './talents.js?v=bands42'
 import {awakening} from './rhythm.js?v=items'
 
 const neutral={pace:80,shot:80,air:80,defense:80,overall:80,style:'control'}
@@ -43,7 +43,18 @@ const tips=[
   '跳到高处再射门，球砸向草地后高高弹起。',
   '后退挑射后，按住前进，获得 0.7 秒追击加速。',
   '己方半场单按射门，无道具效果的对手减速 1 秒。',
-  '在己方半场前进射门，弧线球绕过门将。'
+  '在己方半场前进射门，弧线球绕过门将。',
+  '落后一球时，单按射门打出快速弧线球。',
+  '过中线后按住前进和射门，抢先补上第二脚。',
+  '起跳上升时射门，打出快速的凌空平射。',
+  '在己方半场后退挑射，拖慢对手回防的脚步。',
+  '趁球刚弹起时前进射门，让球再次砸向草地。',
+  '己方半场单按射门，球在到门线的一半处落地。',
+  '站稳后单按射门，贴草地快速出球。',
+  '接到对方的球时单按射门，按住前进加速追球。',
+  '迎着来球前进射门，打出突然抬高的弧线球。',
+  '对方起跳时前进射门，快速低射穿过脚下。',
+  '后退挑射，再按住前进，追上自己的弧线球。'
 ]
 
 function scene(id,awake,option){
@@ -86,6 +97,18 @@ function scene(id,awake,option){
     // Keep the ball clear of the frozen player's label even at the last frame.
     case 'yoshino':set({x:125,defender:565,seconds:.53,metric:'retreat'});break
     case 'kotori':set({x:awake?515:180,dir:1,defender:awake?365:700,goal:true,seconds:awake ? .49 : .92});break
+    case 'tomori':set({behind:!awake,seconds:.57});break
+    case 'anon':set({mode:'reload',dir:1,x:awake?190:524,seconds:.32,pair:true});break
+    case 'rana':set({aerial:true,descending:awake,up:25,offset:awake?84:54,seconds:awake ? .17 : .49,
+      metric:awake?'reach':null});break
+    case 'soyo':set({x:awake?505:170,dir:-1,defender:awake?220:408,seconds:.52,metric:'retreat'});break
+    case 'taki':set({dir:1,bounce:!awake,wind:awake?0:.08,seconds:.44,metric:'rebound'});break
+    case 'sakiko':set({dir:awake?1:0,seconds:.82,metric:'half'});break
+    case 'mutsumi':set({running:awake,dir:awake?1:0,seconds:.48});break
+    case 'uika':set({chase:true,intercept:!awake,vx:awake?0:-200,metric:'advance',seconds:.67});break
+    case 'umiri':set({dir:1,vx:awake?0:-210,metric:'peak',seconds:.55});break
+    case 'nyamu':set({dir:1,defender:205,jumping:!awake,seconds:.32});break
+    case 'miku':set({dir:awake?0:-1,chase:true,metric:'advance',seconds:awake ? .78 : .44});break
   }
   return setup
 }
@@ -108,7 +131,7 @@ function record(id,s,awake,bottom){
   if(s.intercept)m.lastTouch=1
   if(s.running)p.vx=288
   if(s.head)Object.assign(p,{y:401,vy:s.descending?126:-228})
-  if(s.aerial)Object.assign(p,{y:401,vy:-236})
+  if(s.aerial)Object.assign(p,{y:401,vy:s.descending?115:-236})
   if(s.lowJump)Object.assign(p,{y:433,vy:-415})
   if(s.jumping)Object.assign(r,{y:391,vy:-165})
   if(s.buff)p.power={type:'speed',life:4}
@@ -179,10 +202,11 @@ function record(id,s,awake,bottom){
   const radius=pickupRadius(m,0)
   // Exclude the height of the incoming ball from the rebound measurement.
   let rebound=0,ground=-1,mark=null
-  if(s.metric==='rebound'||s.metric==='ratio'){
+  if(s.metric==='rebound'||s.metric==='ratio'||s.metric==='half'){
     ground=frames.findIndex((f,i)=>i>kicks[0].tick&&f.by>=426)
     if(ground>=0)rebound=Math.round(Math.max(...frames.slice(ground).map(f=>426-f.by)))
     if(s.metric==='ratio')mark=ratioTarget(frames[kicks[0].tick].bx)
+    if(s.metric==='half')mark=(frames[kicks[0].tick].bx+886)/2
   }
   // The approach is shown with the ball already at the contact spot.
   if(s.wind&&!s.bounce)for(let k=0;k<focus;k++){

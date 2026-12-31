@@ -97,6 +97,18 @@ for(let i=0; i<2; ++i){
         break
       case 28: keys={kick:true,[back]:true};break
       case 29: keys={kick:true};place(m,i,78,24,-195);break
+      case 31: m.score[1-i]=1;keys={kick:true};break
+      case 32:
+        p.x+=dir*320
+        place(m,i,52,22)
+        break
+      case 33: Object.assign(p,{y:402,vy:-260});place(m,i,52,24);break
+      case 34: case 41: keys={kick:true,[back]:true};break
+      case 35: m.formState.bounce=.29;break
+      case 36: keys={kick:true};break
+      case 37: place(m,i,78,24,-218);keys={kick:true};break
+      case 38: m.lastTouch=1-i;keys={kick:true};break
+      case 40: r.y-=65;break
     }
     const events=step(m,i,keys),f=m.formState.players[i]
     assert.deepEqual(skills(events).map(e=>[e.player,e.name]),[[i,talent.skill]],talent.skill)
@@ -121,6 +133,17 @@ for(let i=0; i<2; ++i){
       if(id===28)assert.equal(f.dash,.70)
       if(id===29)assert.equal(r.power?.type,'slow')
       if(id===30)assert(m.ball.vy < -340)
+      if(id===31)assert(m.ball.vx*dir>800 && m.ball.vy < -300)
+      if(id===32)assert.equal(p.ready,.10)
+      if(id===33)assert.equal(m.ball.vy,-128)
+      if(id===34)assert.equal(r.power?.type,'slow')
+      if(id===35)assert.equal(m.ball.vy,458)
+      if(id===36)assert(m.ball.vy < -160 && m.ball.vy > -320)
+      if(id===37)assert.equal(m.ball.vy,-34)
+      if(id===38)assert.equal(f.dash,.8)
+      if(id===39)assert(m.ball.vy < -275)
+      if(id===40)assert.equal(m.ball.vy,-30)
+      if(id===41)assert.equal(f.dash,.39)
       if(![7,14].includes(id))assert(events.some(e=>e.type==='kick'))
     }
     const snap=JSON.parse(JSON.stringify(m.snapshot()))
@@ -132,6 +155,72 @@ for(let i=0; i<2; ++i){
     assert.equal(replay.formState.players[i].cooldown,f.cooldown)
     assert.equal(replay.formState.players[i].dash,0)
     assert.equal(replay.formState.players[i].follow,0)
+  }
+}
+
+// Distinguish each band member's awakening from a normal shot. The same
+// setup must fail to activate when the skill timer is still counting down.
+for(const i of [0,1])for(const id of [31,32,33,34,35,36,37,38,39,40,41]){
+  const dir=i?-1:1
+  for(const state of ['normal','awake','cooldown']){
+    const m=setup(id,i),p=m.players[i],f=m.formState.players[i]
+    if(state!=='normal')Object.assign(m.rhythm[i],{used:true,seconds:8})
+    if(state==='cooldown')f.cooldown=1
+    const keys={kick:true}
+    if([32,35,36,37,39,40].includes(id))keys[i?'left':'right']=true
+    if(id===33)Object.assign(p,{y:400,vy:160})
+    if(id===34){p.x+=320*dir;keys[i?'right':'left']=true}
+    if(id===35)m.formState.bounce=.17
+    if(id===37)p.vx=245*dir
+    if(id===38)m.lastTouch=i
+    place(m,i,52,23)
+    const events=step(m,i,keys)
+    assert(events.some(e=>e.type==='kick'))
+    assert.equal(skills(events).length,Number(state==='awake'),talents[id].key+' '+state)
+    assert.equal(m.rhythm[i].skills,Number(state==='awake'))
+    if(id===32)assert(state==='awake'?p.ready===.055:p.ready>.15)
+    if(id===34)assert.equal(m.players[1-i].power?.type,state==='awake'?'slow':undefined)
+    if(id===38||id===41)assert.equal(f.dash,state==='awake' ? (id===38 ? .8 : .78) : 0)
+  }
+}
+
+// Aiming at a set piece must not consume a skill, start a dash, or slow
+// the opponent. Compare the actual first frame with the computed preview.
+for(const i of [0,1])for(const hot of [false,true])for(const id of [31,32,33,34,35,36,37,38,39,40,41]){
+  const m=setup(id,i),dir=i?-1:1
+  m.serve(1-i)
+  if(hot)Object.assign(m.rhythm[i],{used:true,seconds:8})
+  let shot='normal'
+  if(id===33)shot='volley'
+  if(id===34||id===41&&!hot)shot='lob'
+  if([32,35,39,40].includes(id)||id===36&&hot)shot='drive'
+  const keys={kick:true}
+  if(shot==='volley')keys.jump=true
+  if(shot==='drive')keys[i?'left':'right']=true
+  if(shot==='lob')keys[i?'right':'left']=true
+  const before=m.snapshot(),forecast=m.previewShot(shot)
+  assert.deepEqual(m.snapshot(),before)
+  const events=step(m,i,keys)
+  assert.deepEqual({vx:m.ball.vx,vy:m.ball.vy},forecast,talents[id].key)
+  if(hot)assert.equal(skills(events).length,1,talents[id].key)
+  if(id===34)assert.equal(m.players[1-i].power?.total,1.2)
+  if(id===41)assert.equal(m.formState.players[i].dash,hot ? .78 : .39)
+  // Even a keeper inside the net can block a mid-height shot before the line.
+  m.players[1-i].y=180
+  const post=i?74:886
+  if(id===36){
+    const middle=(m.ball.x+post)/2, tolerance=Math.abs(m.ball.vx)*tick/2+.01
+    for(let n=0;n<190;n++){
+      m.advanceBall(false)
+      if(m.ball.y===426)break
+    }
+    assert(m.ball.y===426 && m.ball.vy<0 && Math.abs(m.ball.x-middle)<tolerance)
+  }
+  const target=({31:374,39:367,41:339})[id]
+  if(target&&skills(events).length){
+    for(let n=0;n<240&&(m.ball.x-post)*dir<0;n++)m.advanceBall(false)
+    assert((m.ball.x-post)*dir>=0)
+    assert(Math.abs(m.ball.y-target)<4,talents[id].key)
   }
 }
 

@@ -1,31 +1,31 @@
-import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=spirits31'
-import {cupTeams,matchTeams} from './strength.js?v=spirits31'
-import {quickReport} from './report.js?v=spirits31'
-import { Match } from './match.js?v=spirits31'
-import {drawAura,drawShotTrail} from './aura.js?v=spirits31'
-import {talents,pickupRadius} from './talents.js?v=spirits31'
+import {setupSound,settings,configure,silent,nowPlaying,retryMusic,playGround,pauseMusic,unlock,sound} from './sound.js?v=bands42'
+import {cupTeams,matchTeams} from './strength.js?v=bands42'
+import {quickReport} from './report.js?v=bands42'
+import { Match } from './match.js?v=bands42'
+import {drawAura,drawShotTrail} from './aura.js?v=bands42'
+import {talents,pickupRadius} from './talents.js?v=bands42'
 import {awakening,awakeningText} from './rhythm.js?v=items'
-import { drawPlayer,ready } from './sprites.js?v=spirits31'
-import {coast,scenery,fetchScene} from './coast.js?v=spirits31'
-import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=spirits31'
+import { drawPlayer,ready } from './sprites.js?v=bands42'
+import {coast,scenery,fetchScene} from './coast.js?v=bands42'
+import {localVenue,cupVenue,glyph,validSite,validWeather,venueText,venue} from './grounds.js?v=bands42'
 import {setupViewport,gameRect,gamePoint,touchControls} from './viewport.js?v=layout1111'
 import {sizeMatch,pitchFit} from './match-layout.js?v=layout1111'
-import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=link1121'
-import {makeLobby} from './friend-lobby.js?v=spirits31'
-import {friendVenue} from './friend-rules.js?v=spirits31'
-import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=spirits31'
-import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js?v=spirits31'
-import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js?v=spirits31'
-import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=spirits31'
-import {showShootout,showFriendShootout} from './shootout.js?v=spirits31'
+import {makeLink,makePlayback,inviteCode} from './friend-link.js?v=bands42'
+import {makeLobby} from './friend-lobby.js?v=bands42'
+import {friendVenue} from './friend-rules.js?v=bands42'
+import {drawPreview,openPicker,hidePicker} from './venue-picker.js?v=bands42'
+import {squads,names,abilities,teamLabel,shortName,badge} from './roster.js?v=bands42'
+import {titles,createCup,validCup,nextOpponent,completeRound,standings} from './cup.js?v=bands42'
+import {showPicker,showHub,showStandings,firstLeg,cupIcon} from './league.js?v=bands42'
+import {showShootout,showFriendShootout} from './shootout.js?v=bands42'
 import {combo,pickup,effect,aim,breakIce} from './effects.js?v=layout1111'
-import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=spirits31'
+import {itemDemoMarkup,mountItemDemo} from './item-demo.js?v=bands42'
 import {itemProfile} from './items.js'
 import { ballArt, goal } from './art.js?v=motion'
-import {career,loadCareer,award,levelOf} from './career.js?v=spirits31'
+import {career,loadCareer,award,levelOf} from './career.js?v=bands42'
 import {readPattern} from './reading.js'
 import {lanes,offer,counts,train,trainingDue,restoreCourses,applyTraining,trainingGains} from './training.js?v=impact'
-import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=spirits31'
+import {paintPortraits,playerPage,receipt,duelCard,trainingCards,encounters,pairing,readAlbum,albumMarkup} from './journal.js?v=bands42'
 
 const $=id=>document.getElementById(id)
 const canvas=$('screen'), ctx=canvas.getContext('2d',{alpha:false})
@@ -1115,7 +1115,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.12.1#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v=1.13.0#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')

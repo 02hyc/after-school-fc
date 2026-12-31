@@ -166,6 +166,22 @@ for(const i of [0,1]){
   close(run(30,1,false,1)/run(6,1,false,1),1.5)
   close(run(30,-1,false,1)/run(6,-1,false,1),1)
   close(run(30)/run(6),1)
+  close(run(32)/run(6),1)
+  close(run(32,1,true)/run(6,1,true),1.12)
+  close(run(32,1,true,1)/run(6,1,true,1),1.55)
+  close(run(32,-1,true)/run(6,-1,true),1)
+  close(run(34,-1)/run(6,-1),1.18)
+  close(run(34,1)/run(6,1),1)
+  close(run(38,1,false,1)/run(6,1,false,1),1.43)
+  close(run(38,-1,false,1)/run(6,-1,false,1),1)
+  close(run(39)/run(6),1.14)
+  close(run(39,1,false,1)/run(6,1,false,1),1.28)
+  close(run(39,1,true)/run(6,1,true),1)
+  close(run(31)/run(6),1)
+  const trailing=scenario().setRoster([31,31])
+  trailing.score[1-i]=1
+  for(let n=0;n<36;n++)trailing.move(i,dir,false)
+  close(trailing.players[i].vx/run(6),1.19)
   const brake=(id,input)=>{
     const m=scenario().setRoster([id,id]),p=m.players[i]
     p.vx=dir*250
@@ -177,10 +193,27 @@ for(const i of [0,1]){
   close(brake(26,1)/brake(6,1),1)
   close(brake(28,-1)/brake(6,-1),1.9)
   close(brake(28,0)/brake(6,0),1)
+  close(brake(36,0)/brake(6,0),1.72)
+  close(brake(36,-1)/brake(6,-1),1)
+  close(brake(33,-1)/brake(6,-1),1)
+  const airborne=id=>{
+    const flight=scenario().setRoster([id,id])
+    Object.assign(flight.players[i],{y:397,vx:dir*250})
+    flight.move(i,-dir,false)
+    return 250-dir*flight.players[i].vx
+  }
+  close(airborne(33)/airborne(6),1.75)
   const m=scenario().setRoster([25,25]),p=m.players[i]
   p.y=444.999
   m.gravity(p)
   close(p.recovery/m.attributes[i].recovery,.75)
+  const drum=scenario().setRoster([35,35])
+  drum.move(i,0,true)
+  close(drum.players[i].ready/drum.attributes[i].reload,.82)
+  const camera=scenario().setRoster([40,40])
+  camera.players[i].y=444.999
+  camera.gravity(camera.players[i])
+  close(camera.players[i].recovery/camera.attributes[i].recovery,.64)
 }
 
 for(const i of [0,1])for(const hot of [false,true]){
@@ -197,6 +230,16 @@ for(const i of [0,1])for(const hot of [false,true]){
   close(kickReach(frost,i,0,false),81)
   frost.ball.vx=dir*109
   close(kickReach(frost,i,0,false),66)
+  const cat=game(33),quiet=game(37),synth=game(41)
+  if(hot)Object.assign(cat.rhythm[i],{used:true,seconds:8})
+  close(kickReach(cat,i,0,true),hot?88:66)
+  close(kickReach(cat,i,0,false),66)
+  close(kickReach(synth,i,0,true),79)
+  close(kickReach(synth,i,0,false),66)
+  close(kickReach(quiet,i,0,false),66)
+  quiet.ball.vx=-dir*230
+  close(kickReach(quiet,i,0,false),80)
+  close(kickReach(quiet,i,0,true),66)
 
   const volley=id=>{
     const m=game(id),p=m.players[i]
@@ -217,7 +260,8 @@ for(const i of [0,1])for(const hot of [false,true]){
     if(hot)Object.assign(m.rhythm[i],{used:true,seconds:8})
     if(effect)p.power={type:effect,life:3}
     Object.assign(m.ball,{x:p.x+dir*52,y:p.y-22,vx:0,vy:0})
-    m.move(i,-dir,true)
+    m.lastTouch=1-i
+    m.move(i,id===38?0:-dir,true)
     assert(m.shot(i))
     p.vx=0
     for(let n=0;n<steps;n++)m.move(i,back?-dir:dir,false)
@@ -231,6 +275,15 @@ for(const i of [0,1])for(const hot of [false,true]){
   close(ratio('slow',45),1)
   close(ratio(null,145),hot?1.45:1)
   close(ratio(null,170),1)
+  for(const [id,boost] of [[38,1.36],[41,1.39]]){
+    const boosted=(...args)=>chase(id,...args)/chase(6,...args)
+    close(boosted(null,45),boost)
+    close(boosted(null,45,true),1)
+    close(boosted('speed',45),1)
+    close(boosted('slow',45),1)
+    close(boosted(null,100),id===38||hot?boost:1)
+    close(boosted(null,175),1)
+  }
 }
 
 for(const hot of [false,true]){

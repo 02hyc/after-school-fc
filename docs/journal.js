@@ -1,8 +1,8 @@
-import {names,teamLabel} from './roster.js?v=spirits31'
-import {profiles} from './profiles.js?v=spirits31'
-import {drawPlayer} from './sprites.js?v=spirits31'
-import {titleOf,progressOf,career} from './career.js?v=spirits31'
-import {talents} from './talents.js?v=spirits31'
+import {names,teamLabel} from './roster.js?v=bands42'
+import {profiles} from './profiles.js?v=bands42'
+import {drawPlayer} from './sprites.js?v=bands42'
+import {titleOf,progressOf,career} from './career.js?v=bands42'
+import {talents} from './talents.js?v=bands42'
 import {lanes,gamesPlayed,offer,taken,counts,trainingSummary,trainingGains} from './training.js?v=impact'
 import {readPattern} from './reading.js'
 import {awakening,awakeningText} from './rhythm.js?v=items'
@@ -10,7 +10,7 @@ import {awakening,awakeningText} from './rhythm.js?v=items'
 const portraitMarkup=(id,mood='intro')=>`<canvas width="180" height="204" data-star="${id}" data-pose="${mood}" aria-hidden="true"></canvas>`
 // Display groups can move without changing any saved player or network ID.
 // Keep each series together on a page, including the original two starters.
-const featured=['spirits','youth','album','academy','sao','muv','cafe','haruhi','gate']
+const featured=['mygo','miku','youth','mujica','spirits','album','academy','sao','muv','cafe','haruhi','rea','gate']
 const works=[...new Set([...featured,...profiles.map(p=>p.world)])]
 const firstPageStars=new Set([22,23,24,25])
 export const rosterIds=works.flatMap(work=>profiles.flatMap((p,i)=>p.world===work?[i]:[])
@@ -127,7 +127,13 @@ export const encounters=[
   [[24,25],'打烊后的加时赛','希提议输的人负责洗杯子。栞那正准备挽袖子，忽然想起店里新装了洗碗机。','fog'],
   [[26,19],'六点零一分','「七海海，再教我一次吧！」七海看了眼表，松开领带，重新在草地上画了十道刻度。','breeze'],
   [[27,28],'多借一秒','钟楼刚敲过六下，狂三就追上了自己的挑射。十香已经跳了起来，手里还攥着没吃完的面包。','stars'],
-  [[29,30],'冰火练习赛','琴里说输家要请客。四糸乃还没来得及点头，四糸奈已经把冰淇淋的口味报完了。','snow']
+  [[29,30],'冰火练习赛','琴里说输家要请客。四糸乃还没来得及点头，四糸奈已经把冰淇淋的口味报完了。','snow'],
+  [[31,32],'练习室的钥匙','爱音说，踢到进球就去排练。灯把球摆回中圈，问她明天还来不来。','rain'],
+  [[33,35],'数到四再踢','立希才数到二，乐奈已经追着球跑远了。她回过头来，倒是正好踩中第四拍。','breeze'],
+  [[34,37],'菜园旁的长椅','素世把两瓶茶并排放好。睦从包里摸出一根洗过的黄瓜，一人一半。','petals'],
+  [[36,38],'谢幕后的一球','剧场熄了灯，初华指着球门上方的星星。祥子把鞋尖对准了同一个方向。','stars'],
+  [[39,40],'一镜到底','若麦对镜头比了个手势。海铃看了看时间，留给她们补拍的刚好还有一场。','fog'],
+  [[41,31],'传到海的另一边','海风里有一句没唱完的旋律。未来轻轻哼了两遍，灯翻开笔记本，在空行里添了几个字。','breeze']
 ]
 export const pairing=ids=>encounters.find(([pair])=>pair.every(n=>ids.includes(n)))
 const seconds=n=>(Math.ceil(n*10)/10).toFixed(1)+' 秒'

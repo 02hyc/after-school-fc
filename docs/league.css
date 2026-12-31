@@ -53,6 +53,7 @@
 .players .rosterPage[data-count="5"]{grid-template:repeat(2,minmax(0,1fr))/repeat(6,minmax(0,1fr))}
 .players .rosterPage[data-count="5"] button{grid-column:span 2}
 .players .rosterPage[data-count="5"] button:nth-child(n+4){grid-column:span 3}
+.players .rosterPage[data-count="6"]{grid-template-rows:repeat(2,minmax(0,1fr))}
 .players button{font-size:clamp(12px,1.9vh,16px);gap:0}
 .players button[aria-pressed=true]:after{top:0;right:0;border-top-right-radius:7px}
 [data-roster-turn]:focus-visible{outline:2px solid #4587bc;outline-offset:1px;border-radius:6px}

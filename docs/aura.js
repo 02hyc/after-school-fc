@@ -10,6 +10,34 @@ function stroke(c, color, width) {
   c.stroke()
 }
 
+// Compact emblems for the eleven musicians. Cache vector contours, not
+// particles, so scrubbing a replay or pausing a match always gives the same art.
+const emblems={
+  mic:['M2 -2L-6 9L-9 6L-2 -3 M8 -5A5 5 0 1 1 -2 -5A5 5 0 1 1 8 -5Z','M0 -8L6 -2'],
+  pick:['M-8 -4C-9 -11 9 -11 8 -4Q8 2 0 10Q-8 2 -8 -4Z','M-4 -3Q-2 -5 2 -5'],
+  cat:['M-8 -1L-7 -9L-3 -5H3L7 -9L8 -1Q11 7 0 7Q-11 7 -8 -1Z','M-3 0V1M3 0V1'],
+  bass:['M-8 -3C-8 -11 7 -11 4 -1Q3 5 -7 9Q1 2 0 -4Q-1 -7 -5 -6C-1 -1 -8 1 -8 -3Z M8 -5h.1M8 1h.1'],
+  sticks:['M-7 8L6 -7M7 8L-6 -7M-6 -7L-5 -6M6 -7L5 -6'],
+  keys:['M-9 -7H9V7H-9Z','M-3 -7V7M3 -7V7M-2 -7V0M4 -7V0'],
+  crescent:['M4 -9A9 9 0 1 0 8 4Q-6 5 4 -9Z',''],
+  sun:['M5 0A5 5 0 1 0 -5 0A5 5 0 1 0 5 0 M9 0H10M-9 0H-10M0 9V10M0 -9V-10M6 6L7 7M-6 6L-7 7M-6 -6L-7 -7M6 -6L7 -7'],
+  wave:['M-10 0H-6L-3 -8L1 9L5 -4L7 0H10'],
+  mirror:['M-5 -7L-3 -10H3L5 -7H9V6H-9V-7Z','M4 -1A4 4 0 1 0 -4 -1A4 4 0 1 0 4 -1'],
+  synth:['M-8 -2V2M-4 -6V6M0 -9V9M4 -4V4M8 -2V2']
+}
+const contours=new Map()
+function musicMote(c,symbol,color,light){
+  if(!contours.has(symbol))contours.set(symbol,emblems[symbol].map(d=>new Path2D(d)))
+  const [outer,detail]=contours.get(symbol)
+  c.strokeStyle=color;c.lineWidth=detail?3:5;c.stroke(outer)
+  if(detail){
+    c.fillStyle=light;c.fill(outer)
+    c.lineWidth=1.8;c.stroke(detail)
+  }else{
+    c.strokeStyle=light;c.lineWidth=2;c.stroke(outer)
+  }
+}
+
 // Draw at a fixed size before scaling. Use paths rather than a symbol font
 // so that phones show the same silhouettes as desktops.
 function mote(c, symbol, x, y, scale, angle, color, light) {
@@ -18,7 +46,9 @@ function mote(c, symbol, x, y, scale, angle, color, light) {
   c.rotate(angle)
   c.scale(scale, scale)
   c.beginPath()
-  if (symbol === 'snow') {
+  if (Object.hasOwn(emblems,symbol)) {
+    musicMote(c,symbol,color,light)
+  } else if (symbol === 'snow') {
     for (let k = 0; k < 6; k++) {
       c.moveTo(0, 0); c.lineTo(0, -8)
       c.moveTo(-2.8, -6); c.lineTo(0, -4); c.lineTo(2.8, -6)
@@ -216,6 +246,17 @@ export function drawAura(c, game, i, t, profile, reduced = false) {
     mote(c, symbol, i ? 48 : -48, -68, 1.2, 0, color, light)
     c.restore()
     return
+  }
+  if(symbol==='synth'){
+    // An equalizer rises just outside Miku's twin tails.
+    for(const side of [-1,1]){
+      c.beginPath()
+      for(let k=0;k<4;k++){
+        const x=side*(39+k*7),h=8+11*(1+sin(phase*2+side*k))
+        c.moveTo(x,-6);c.lineTo(x,-6-h)
+      }
+      stroke(c,color,6);stroke(c,light,2.6)
+    }
   }
   if (elapsed >= 0 && elapsed < .65 && !game.restart && game.phase === 'play')
     launch(c, elapsed, color, light)

@@ -100,11 +100,12 @@ for(const id of [0,8,6]){
 assert.deepEqual(shot(6,true,-1),shot(6,false,-1),'lob landing remains predictable')
 // A short skill debuff differs from a full pickup in duration only. No bonus
 // item energy, duplicate pickups or overwritten powers.
-for(const i of [0,1])for(const hot of [false,true]){
+for(const i of [0,1])for(const hot of [false,true])for(const attacker of [29,34]){
   const dir=i?-1:1, target=1-i
+  const freezes=attacker===29&&hot
   function cast(receiver,trained=false,defendingAwake=false,power=null){
     const m=setup(receiver,target)
-    m.setRoster(i?[receiver,29]:[29,receiver])
+    m.setRoster(i?[receiver,attacker]:[attacker,receiver])
     const caster=m.players[i],r=m.players[target]
     r.attributes.resistant=trained
     if(hot)Object.assign(m.rhythm[i],{seconds:8,used:true})
@@ -112,6 +113,7 @@ for(const i of [0,1])for(const hot of [false,true]){
     Object.assign(r,{power,vx:-dir*240,swing:.16,kick:.45,shotBuffer:.12,jumpBuffer:.09})
     Object.assign(m.ball,{x:caster.x+52*dir,y:423,vx:0,vy:0})
     caster.swing=.18
+    if(attacker===34)caster.strikeDir=-dir
     assert(m.shot(i))
     assert(!m.events.some(e=>e.type==='power'))
     return m
@@ -120,11 +122,11 @@ for(const i of [0,1])for(const hot of [false,true]){
     const m=cast(id,trained),r=m.players[target],effect=r.power
     assert.equal(m.rhythm[i].skills,1)
     close(m.rhythm[i].energy,hot?0:16)
-    assert.equal(effect.type,hot?'freeze':'slow')
-    const seconds=(hot ? .55 : 1)*multiplier
+    assert.equal(effect.type,freezes?'freeze':'slow')
+    const seconds=(attacker===34 ? 1.2 : freezes ? .55 : 1)*multiplier
     close(effect.life,seconds)
     close(effect.total,seconds)
-    if(hot)for(const key of ['vx','swing','kick','shotBuffer','jumpBuffer'])close(r[key],0)
+    if(freezes)for(const key of ['vx','swing','kick','shotBuffer','jumpBuffer'])close(r[key],0)
     const snapshot=JSON.parse(JSON.stringify(m.snapshot()))
     const resumed=Match.restore(snapshot).setTeams(fixture)
     assert.deepEqual(resumed.players[target].power,effect)

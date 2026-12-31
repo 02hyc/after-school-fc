@@ -93,7 +93,32 @@ export const talents = [
     {tag:'冰结铠甲',detail:'冰结傀儡改为冰封对手 0.55 秒，仍受抗性影响',symbol:'rabbit',color:'#2582ac',light:'#d7fffa'}],
   // 五河琴里
   ['kotori','后场重炮', '地面前进加速度 +50%', '灼烂歼鬼', '己方半场前进低射，水平球速 +16%，弧线直扑球门上角', '在球门前留出起跳空间，抢先顶出高球',
-    {tag:'炮击模式',detail:'越过中线后，前进低射也能发动灼烂歼鬼',symbol:'flame',color:'#c84325',light:'#ffdc82'}]
+    {tag:'炮击模式',detail:'越过中线后，前进低射也能发动灼烂歼鬼',symbol:'flame',color:'#c84325',light:'#ffdc82'}],
+  // MyGO!!!!! · 高松灯、千早爱音、要乐奈、长崎素世、椎名立希
+  ['tomori','逆风远射','落后时跑速 +19%','心声','落后时单按射门，快速弧线球直扑球门中段','抢先迎球，别等球落到门前',
+    {tag:'尽情呐喊',detail:'平局或领先时，单按射门也能发动心声',symbol:'mic',color:'#5176a2',light:'#e1f5ff'}],
+  ['anon','前场抢拍','越过中线后前进跑速 +12%，加速度 +55%','抢拍','在对方半场前进低射，出脚间隔缩至 0.10 秒','后撤诱她压上，再挑射空当',
+    {tag:'聚光灯',detail:'全场前进低射都能抢拍，出脚间隔缩至 0.055 秒',symbol:'pick',color:'#cf5879',light:'#ffe4ef'}],
+  ['rana','空中突袭','空中反向制动力 +75%','猫步','起跳上升时凌空射门，打出微微上扬的快速平射','等她起跳再退，抢下落点',
+    {tag:'野猫独奏',detail:'凌空触距 +22，下落时也能发动猫步',symbol:'cat',color:'#278986',light:'#cbfff1'}],
+  ['soyo','后撤牵制','后退跑速 +18%','低音和弦','在己方半场后退挑射，让无道具效果的对手减速 1.2 秒','带着道具压上，或抢在她后撤前起脚',
+    {tag:'和声',detail:'越过中线后，后退挑射也能让对手减速',symbol:'bass',color:'#b07334',light:'#ffedb4'}],
+  ['taki','反弹重射','出脚间隔 −18%','双踩','球反弹后 0.22 秒内前进射门，砸地弹起，水平球速 +15%','抢在球落地前把它顶走',
+    {tag:'重拍',detail:'前进射门就能发动双踩，无需等球反弹',symbol:'sticks',color:'#61539b',light:'#e6ddff'}],
+  // Ave Mujica · 丰川祥子、若叶睦、三角初华、八幡海铃、祐天寺若麦
+  ['sakiko','半程弹射','松开方向键，制动力 +72%','断章','己方半场单按射门，水平球速 +16%，球在半程触地反弹','盯紧中途落点，迎上去抢断',
+    {tag:'终幕',detail:'己方半场前进低射也能打出半程弹射',symbol:'keys',color:'#6356b2',light:'#e3deff'}],
+  ['mutsumi','静守反击','地面迎球触距 +14','静音','站稳后单按射门，打出几乎贴着草皮飞行的快球','压迫她移动，留在地面封堵',
+    {tag:'面具之下',detail:'不必站稳，单按射门或前进低射都能发动静音',symbol:'crescent',color:'#44886f',light:'#deffdc'}],
+  ['uika','截球前插','地面前进加速度 +43%','星轨','对手最后触球时单按射门，球斜向上飞，前进跑速 +36% 持续 0.8 秒','抢先回防，别让她追上自己的球',
+    {tag:'晨星',detail:'单按射门即可加速前插，无需对手先触球',symbol:'sun',color:'#b88523',light:'#fff4b9'}],
+  ['umiri','后场截击','己方半场跑速 +14%，起步加速度 +28%','低频回击','迎着来球前进射门，低射变弧线，瞄准球门中段','贴身争球，不给她迎球远射的空间',
+    {tag:'共振',detail:'前进射门无需迎球也能打出弧线球',symbol:'wave',color:'#356688',light:'#b5edff'}],
+  ['nyamu','捕捉空当','落地恢复时间 −36%','闪拍','趁对手跳起前进射门，贴地穿过，水平球速 +23%','稳住地面，等她出脚再起跳',
+    {tag:'焦点',detail:'对手在地面时，前进射门也能发动闪拍',symbol:'mirror',color:'#b15685',light:'#ffdeee'}],
+  // 初音未来
+  ['miku','高音追击','凌空射门触距 +13','三九音阶','后退挑射，弧线瞄准横梁下方，0.39 秒内前进跑速 +39%、加速度 +60%','提前回撤，在球落下前起跳拦截',
+    {tag:'未来之歌',detail:'单按射门也能发动三九音阶，加速延长至 0.78 秒',symbol:'synth',color:'#148a93',light:'#affffa'}]
 ].map(([key,style,passive,skill,trigger,counter,awake])=>({key,style,passive,skill,trigger,counter,awake}))
 
 // Each skill has a short lockout. One continuous contact or repeated jump
@@ -170,6 +195,40 @@ export function adjustRun(match, i, dir, speed, grip, step) {
     case 'kotori':
       if (dir === forward && p.y === 445 && p.vx * forward >= 0) grip *= 1.50
       break
+    case 'tomori':
+      if (match.score[i] < match.score[1-i]) speed *= 1.19
+      break
+    case 'anon':
+      if (dir === forward && (p.x-480)*forward > 0) {
+        speed *= 1.12
+        if (p.vx*forward >= 0) grip *= 1.55
+      }
+      break
+    case 'rana':
+      if (p.y < 445 && dir*p.vx < 0) grip *= 1.75
+      break
+    case 'soyo':
+      if (dir === -forward) speed *= 1.18
+      break
+    case 'sakiko':
+      if (!dir) grip *= 1.72
+      break
+    case 'uika':
+      if (dir === forward && p.y === 445 && p.vx*forward >= 0) grip *= 1.43
+      if (dir === forward && state.dash > 0 && !['speed','slow'].includes(p.power?.type)) speed *= 1.36
+      break
+    case 'umiri':
+      if ((p.x-480)*forward < 0) {
+        speed *= 1.14
+        if (dir && dir*p.vx >= 0) grip *= 1.28
+      }
+      break
+    case 'miku':
+      if (dir === forward && state.dash > 0 && !['speed','slow'].includes(p.power?.type)) {
+        speed *= 1.39
+        if (p.vx*forward >= 0) grip *= 1.60
+      }
+      break
   }
   return {speed, grip}
 }
@@ -187,6 +246,9 @@ export function kickReach(match,i,aim,air) {
   if(p.hero==='yui'&&!air&&aim>0)reach+=awake?30:12
   if(p.hero==='tohka'&&air)reach+=awake?30:14
   if(p.hero==='yoshino'&&!air&&b.vx*dir < -105)reach+=15
+  if(p.hero==='rana'&&air&&awake)reach+=22
+  if(p.hero==='mutsumi'&&!air&&b.vx*dir < -105)reach+=14
+  if(p.hero==='miku'&&air)reach+=13
   if(!air&&(p.x-480)*dir<0){
     if(p.hero==='gojo')reach+=awake?32:16
     if(p.hero==='nobara'&&aim===0)reach+=12
@@ -353,6 +415,68 @@ export function specialShot(match, i, kind, vector, preview = false) {
       if (kind === 'drive' && (ownHalf || awake)) {
         vector.targetY = 335
         return kick(speed * 1.16, vector.vy)
+      }
+      break
+    case 'tomori':
+      if (kind === 'normal' && (awake || match.score[i] < match.score[1-i])) {
+        vector.targetY = 374
+        return kick(920 * strike, vector.vy)
+      }
+      break
+    case 'anon':
+      if (kind === 'drive' && (awake || (p.x-480)*dir > 0)) {
+        if (!preview) p.ready = Math.min(p.ready, awake ? .055 : .10)
+        return kick(speed, -49)
+      }
+      break
+    case 'rana':
+      // A volley preview at a restart is shown before the jump begins.
+      if (kind === 'volley' && (awake || p.vy < 0 || (preview && match.restart))) return kick(speed * 1.20, -128)
+      break
+    case 'soyo':
+      if (kind === 'lob' && (ownHalf || awake) && !match.players[1-i].power) {
+        if (!preview) match.applyPower(1-i, 'slow', 1.2)
+        return kick(speed, vector.vy)
+      }
+      break
+    case 'taki':
+      if (kind === 'drive' && (awake || match.formState.bounce > .18)) return kick(speed * 1.15, 458)
+      break
+    case 'sakiko':
+      if (ownHalf && (kind === 'normal' || (awake && kind === 'drive'))) {
+        vector.bounceX = (b.x + (i ? 74 : 886)) / 2
+        return kick(speed * 1.16, vector.vy)
+      }
+      break
+    case 'mutsumi':
+      // A released direction still counts as a drive during the aim buffer.
+      if (awake ? kind === 'normal' || kind === 'drive' : kind === 'normal' && Math.abs(p.vx) < 45) {
+        return kick(1060 * strike, -34, 'drive')
+      }
+      break
+    case 'uika':
+      if (kind === 'normal' && (awake || match.lastTouch === 1-i)) {
+        if (!preview) state.dash = .8
+        return kick(speed * 1.10, -365)
+      }
+      break
+    case 'umiri':
+      if (kind === 'drive' && (awake || incoming)) {
+        vector.targetY = 367
+        return kick(speed * 1.09, vector.vy, 'normal')
+      }
+      break
+    case 'nyamu':
+      if (kind === 'drive' && (awake || match.players[1-i].y < 429)) return kick(speed * 1.23, -30)
+      break
+    case 'miku':
+      if (kind === 'lob' || (awake && kind === 'normal')) {
+        if (!preview) state.dash = awake ? .78 : .39
+        // A roughly one-second arc, even from beyond the range of a standard lob.
+        // The shared solver applies drag and gravity once at contact.
+        const gap = Math.abs((i ? 74 : 886) - b.x)
+        vector.targetY = 339
+        return kick(Math.max(135, gap * 1.04), vector.vy, 'lob')
       }
       break
   }

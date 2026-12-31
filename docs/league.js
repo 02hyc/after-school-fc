@@ -1,19 +1,19 @@
-import {playGround} from './sound.js?v=spirits31'
-import {ratings,cupTeams} from './strength.js?v=spirits31'
-import {clubCard,numberBadge,playerTrait,matchReport} from './report.js?v=spirits31'
-import {venue,groundOf,cupVenue,venueText,thumb} from './grounds.js?v=spirits31'
+import {playGround} from './sound.js?v=bands42'
+import {ratings,cupTeams} from './strength.js?v=bands42'
+import {clubCard,numberBadge,playerTrait,matchReport} from './report.js?v=bands42'
+import {venue,groundOf,cupVenue,venueText,thumb} from './grounds.js?v=bands42'
 import {gameRect} from './viewport.js?v=layout1111'
-import {clipMarkup,mountClip} from './clip.js?v=spirits31'
-import {squads,names,badge,teamLabel as team,shortName} from './roster.js?v=spirits31'
-import {fixtures,tree,reviewState} from './results.js?v=spirits31'
-import {titles,standings,nextOpponent} from './cup.js?v=spirits31'
-import {profiles} from './profiles.js?v=spirits31'
-import {drawPlayer} from './sprites.js?v=spirits31'
-import {talents} from './talents.js?v=spirits31'
+import {clipMarkup,mountClip} from './clip.js?v=bands42'
+import {squads,names,badge,teamLabel as team,shortName} from './roster.js?v=bands42'
+import {fixtures,tree,reviewState} from './results.js?v=bands42'
+import {titles,standings,nextOpponent} from './cup.js?v=bands42'
+import {profiles} from './profiles.js?v=bands42'
+import {drawPlayer} from './sprites.js?v=bands42'
+import {talents} from './talents.js?v=bands42'
 import {awakeningText} from './rhythm.js?v=items'
-import {levelOf,titleOf,progressOf} from './career.js?v=spirits31'
+import {levelOf,titleOf,progressOf} from './career.js?v=bands42'
 import {trainingDue} from './training.js?v=impact'
-import {pairing,statText,awakeText,sharedAwakening,trainingNotes,rosterIds,rosterPages,rosterTurn,bindRoster} from './journal.js?v=spirits31'
+import {pairing,statText,awakeText,sharedAwakening,trainingNotes,rosterIds,rosterPages,rosterTurn,bindRoster} from './journal.js?v=bands42'
 
 export const cupIcon=`<svg class="champCup" viewBox="0 0 130 110" aria-hidden="true">
   <g fill="none" stroke="#b67228" stroke-width="6" stroke-linecap="round">
@@ -31,8 +31,11 @@ const find=query=>panel.querySelector(query)
 const scoreText=score=>score?score.join(' – '):'VS'
 const player=id=>'<canvas class="portrait" width="260" height="280" data-avatar="'+id+'" aria-label="'+names[id]+'"></canvas>'
 // Tiny tiles show the given name. The preview and accessible label keep the full name.
-const tileName=name=>name.replace(/^(雪之下|冬马|小木曾|牧濑|冈部|椎名|凉宫|长门|散华|御剑|鉴|四季|宫水|比企谷|虎杖|钉崎|由比滨|朝比奈|明月|墨染|七海|夜刀神|时崎|五河)/,'<span class="surname">$1</span>')
-const works=new Map()
+const tileName=name=>name.replace(/^(雪之下|冬马|小木曾|牧濑|冈部|椎名|凉宫|长门|散华|御剑|鉴|四季|宫水|比企谷|虎杖|钉崎|由比滨|朝比奈|明月|墨染|七海|夜刀神|时崎|五河|高松|千早|要|长崎|丰川|若叶|三角|八幡|祐天寺|初音)/,'<span class="surname">$1</span>')
+const featuredWorks=['mygo','mujica','miku','spirits']
+const works=new Map(featuredWorks.map(key=>[key,{label:profiles.find(p=>p.world===key).work,ids:[]}]))
+const showGroup=key=>featuredWorks.includes(key)&&works.get(key).ids.length>1
+const workTitle=profile=>profile.world==='miku'?'世界计划剧场版':profile.work
 for(const id of rosterIds){
   const key=profiles[id].world
   if(!works.has(key))works.set(key,{label:profiles[id].work,ids:[]})
@@ -54,7 +57,7 @@ function showWorks(work,tap,select){
   const check='<svg class="workCheck" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10l4 4 8-9"/></svg>'
   const rows=Array.from(works,([key,{label,ids}])=>
     `<button type="button" data-work="${key}" aria-pressed="${key===work}">
-      <span class="workScene"><img alt="" src="${thumb(key)}"><canvas width="${key==='spirits'?696:180}" height="150" aria-hidden="true"></canvas></span>
+      <span class="workScene"><img alt="" src="${thumb(key)}"><canvas width="${showGroup(key)?ids.length*176:180}" height="150" aria-hidden="true"></canvas></span>
       <span class="workText"><b>${label}</b><small><span>${venue(key).title}</span>${ids.length} 人</small></span>
       ${check}
     </button>`).join('')
@@ -85,7 +88,7 @@ function showWorks(work,tap,select){
     button.onclick=()=>dismiss(key)
     if(key){
       const canvas=button.querySelector('canvas'),ctx=canvas.getContext('2d')
-      const ids=key==='spirits'?works.get(key).ids:works.get(key).ids.slice(0,1)
+      const ids=showGroup(key)?works.get(key).ids:works.get(key).ids.slice(0,1)
       const step=canvas.width/ids.length
       ids.forEach((index,j)=>drawPlayer(ctx,0,(j+.5)*step,218,211,{index}))
     }
@@ -185,7 +188,7 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
         ${tabs(['球技演示','球员特性','作品与人物'],page)}
         ${page===0?clipMarkup():`<div class="reading" tabindex="0">
           ${page===1?talentNotes(id):`<h3>出场作品</h3>
-          <h2>${story.work}</h2>
+          <h2>${workTitle(story)}</h2>
           <p>${story.story}</p>
           <hr>
           <h3>人物简介</h3>
@@ -256,7 +259,7 @@ export function showPicker({side,teamId,personId,isCup,accept,cancel,tap}){
       if(tab){
         const {skill,style,trigger,passive}=talents[personId]
         find('.nameplate').innerHTML=`${playerName(personId)}
-          <p class="workLabel">${profiles[personId].work}</p>
+          <p class="workLabel">${workTitle(profiles[personId])}</p>
           <div class="signature"><b>${skill}</b><span>${style}</span></div>
           <p>${statText(trigger)}</p>
           <p class="passivePreview"><b>被动</b>${statText(passive)}</p>`

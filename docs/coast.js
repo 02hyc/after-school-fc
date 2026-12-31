@@ -1,4 +1,4 @@
-import {venue} from './grounds.js?v=spirits31'
+import {venue} from './grounds.js?v=bands42'
 import {weather} from './weather.js?v=clubs27'
 
 const cache=new Map()

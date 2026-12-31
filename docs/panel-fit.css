@@ -32,14 +32,8 @@
 }
 #field[data-compact] .parkList [aria-pressed=true]::before{background:#10243888}
 #field[data-compact] .tourBook{container-type:size}
-@container (max-width:560px){
-  .tourPaper .parkList button{font-size:11px;padding-inline:2px}
-  .tourPaper .parkList [data-park=rain]{font-size:10px}
-}
 @container (max-width:470px){
-  .tourPaper .parkList [data-park=academy]{grid-column:auto}
-  .tourPaper .parkList [data-park=spirits] span::after{display:none}
-  .tourPaper .parkList{grid-template:repeat(5,minmax(22px,1fr))/repeat(3,minmax(0,1fr));gap:4px}
+  .tourPaper .parkList{gap:4px}
   .tourPaper .hosts{gap:5px}
   .tourPaper .hosts button{font-size:12px}
   .tourPaper footer{gap:6px}
@@ -49,13 +43,24 @@
   .tourBook .bookTabs button{height:23px}
   .tourPaper .hosts button{min-height:24px}
   .tourPaper footer .commit{min-height:28px}
-  .tourPaper .parkList button{align-items:center;padding-bottom:0}
-  .tourPaper .parkList button::before{background:#10243855}
-  .tourPaper .parkList{grid-auto-flow:row;overflow-y:auto;overscroll-behavior:contain}
-  .tourPaper .parkList,.tourPaper .parkList *{touch-action:pan-x pan-y}
+  .tourPaper .parkList{gap:3px}
 }
-@container (max-height:270px) and (min-width:471px){
-  .tourPaper .parkList{grid-template-rows:repeat(4,minmax(22px,1fr));gap:3px}
+@container (max-height:235px){
+  .tourBook .tourPaper:has(.hosts){
+    display:grid;grid-template:auto auto minmax(0,1fr) / minmax(0,1fr) auto
+  }
+  .tourPaper:has(.hosts) footer{grid-area:1/2}
+  .tourPaper:has(.hosts) footer small{display:none}
+  .tourPaper:has(.hosts) :is(.hosts,.parkList){grid-column:1/-1}
+  .tourPaper:has(.hosts) .bookTabs button{padding-inline:.2em}
+  #field[data-compact] .tourPaper:has(.hosts) footer .commit{min-width:4em}
+}
+@container (max-width:365px){
+  .tourCover{padding-inline:7px}
+  .tourCaption h2{font-size:4.7cqw}
+}
+@container (max-height:195px){
+  .tourPaper .parkList{gap:2px}
 }
 
 /* A short Safari viewport may lose another 21px to the home indicator.

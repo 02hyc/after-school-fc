@@ -1,8 +1,8 @@
-import {Match} from './match.js?v=spirits31'
-import {drawPlayer} from './sprites.js?v=spirits31'
+import {Match} from './match.js?v=bands42'
+import {drawPlayer} from './sprites.js?v=bands42'
 import {ballArt} from './art.js'
 import {effect, pickup, breakIce} from './effects.js?v=items'
-import {kickReach, pickupRadius, talents} from './talents.js?v=spirits31'
+import {kickReach, pickupRadius, talents} from './talents.js?v=bands42'
 import {itemProfile, itemStats} from './items.js'
 
 // Both lanes use the same player art and club. Only the lower lane has the
@@ -75,13 +75,21 @@ const tracks={
   24:['越线加速','越过中线后，栞那的前进跑速提高 15%。'],
   26:['急停','跑到虚线时松开方向键，七海的制动力提高 85%。'],
   28:['瞬间折返','冲刺中按反方向，制动力提高 90%，更早折返。'],
-  30:['前进起步','地面前进加速度提高 50%，慢放起步的前 0.1 秒。']
+  30:['前进起步','地面前进加速度提高 50%，慢放起步的前 0.1 秒。'],
+  31:['落后追分','落后一球时，灯的跑速提高 19%。'],
+  32:['前场提速','越过中线后前进，加速度提高 55%，跑速提高 12%。'],
+  33:['空中折返','起跳后按反方向，空中变向加快 75%。'],
+  34:['快速回防','按住后退，素世的后退跑速提高 18%。'],
+  36:['急停落位','跑到虚线后松开方向，祥子的制动力提高 72%。'],
+  38:['向前起步','地面前进加速度提高 43%，对照起步的前 0.1 秒。'],
+  39:['后场推进','在己方半场，跑速提高 14%，起步加速度提高 28%。']
 }
 
 function race(id,m){
-  const p=m.players[0],back=id===4||id===23,turn=id===12||id===28,brake=id===0||id===26,air=id===7,start=id===11||id===30
+  const p=m.players[0],back=[4,23,34].includes(id),turn=id===12||id===28,brake=[0,26,36].includes(id)
+  const air=id===7||id===33,start=[11,30,38].includes(id),cross=id===24||id===32
   const limit=start ? .1 : turn ? .34 : brake ? .14 : air ? .55 : .95
-  const origin=back?780:id===24?384:108
+  const origin=back?780:cross?384:108
   let reverseMs
   p.x=origin
   const chase=id===20
@@ -92,12 +100,13 @@ function race(id,m){
     const reversing=(turn&&k/hz>=.15)||(air&&k/hz>=.1)||back
     const dir=brake?0:reversing?-1:1
     if(k)m.move(0,dir,false)
-    if(turn&&!reverseMs&&p.vx<0)reverseMs=Math.round(1000*((k+1)/hz-.15))
+    if((turn||air)&&!reverseMs&&p.vx<0)reverseMs=Math.round(1000*((k+1)/hz-(air?.1:.15)))
     return {x:p.x-origin,v:p.vx,y:p.y,vy:p.vy}
   })
   const final=path(limit)
-  const value=turn?reverseMs+' ms':brake||start?Math.abs(final.x).toFixed(1):Math.round(Math.abs(final.v))
-  const unit=turn?'折返用时':brake?'滑行距离':start?'起步距离':back?'后退跑速':air?'空中跑速':'跑速'
+  const timedTurn=turn||id===33
+  const value=timedTurn?reverseMs+' ms':brake||start?Math.abs(final.x).toFixed(1):Math.round(Math.abs(final.v))
+  const unit=timedTurn?'折返用时':brake?'滑行距离':start?'起步距离':back?'后退跑速':air?'空中跑速':'跑速'
   return (c,t,on,reduced)=>{
     lane(c,on,String(value),unit)
     const f=clamp((t-(brake ? .85 : .35))/(brake?1.55:2.5))
@@ -114,7 +123,7 @@ function race(id,m){
     }
     line(c,base,ground+7,x,ground+7,ink[+on],5)
     if(chase)orb(c,base+(m.ball.x-origin)*.75,80)
-    if(id===24){
+    if(cross){
       const halfway=base+(480-origin)*.88
       c.setLineDash([5,5]);line(c,halfway,26,halfway,106,'#718a9c',2);c.setLineDash([])
       text(c,'中线',halfway,15,18,'#45576a')
@@ -186,7 +195,7 @@ function repeatKick(id,m){
 // cooldown to isolate the passive's extra reach from its shot modifiers.
 function reachDrill(id,m){
   const p=m.players[0],b=m.ball,forward=id===18||id===22
-  const aerial=id===27,incoming=id===29
+  const aerial=id===27||id===41,incoming=id===29||id===37
   if(aerial)Object.assign(p,{y:399,vy:-115})
   const offset=forward||aerial||incoming?76:72,limit=forward||aerial||incoming ? .125 : .175
   const origin=p.x,scale=1.72,xOf=x=>165+(x-origin)*scale
@@ -303,7 +312,7 @@ export function passiveClip(id,option=0){
   let duration=3.65,options
   let scene=m=>race(id,m)
   switch(id){
-    case 1:case 17:
+    case 1:case 17:case 35:
       title='连续出脚';caption=talents[id].passive+'。'
       scene=m=>repeatKick(id,m);duration=3.85
       break
@@ -311,7 +320,7 @@ export function passiveClip(id,option=0){
       title='落点预判';caption='红莉栖能提前看见预计落点，下落球触距额外增加 10。'
       scene=landing
       break
-    case 5:case 14:case 19:case 25:
+    case 5:case 14:case 19:case 25:case 40:
       title=id===14?'腾空高度':'落地恢复'
       caption=id===14?'同时起跳，爱德华能触到更高的球。':'持续尝试起跳，'+talents[id].passive+'。'
       scene=m=>leap(id,m);duration=4
@@ -336,8 +345,8 @@ export function passiveClip(id,option=0){
       scene=m=>option===2?magnet(id,m):timed(id,m,option===1?'strike':'speed',false)
       duration=option===2?3.65:6
       break
-    case 18:case 21:case 22:case 27:case 29:
-      title=id===27?'空中截球':id===29?'迎球拦截':id===18?'地面拦截':'远距起脚'
+    case 18:case 21:case 22:case 27:case 29:case 37:case 41:
+      title=id===27||id===41?'空中截球':id===29||id===37?'迎球拦截':id===18?'地面拦截':'远距起脚'
       caption=talents[id].passive+'。'
       scene=m=>reachDrill(id,m)
       break
