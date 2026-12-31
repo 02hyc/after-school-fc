@@ -1,0 +1,77 @@
+/* The version badge and dismissal stay in view on short landscape screens. */
+#box[data-view=release] {
+  --inset:clamp(14px,calc(var(--game-width)*.03),26px);
+  --space:clamp(8px,calc(var(--game-height)*.025),18px);
+  width:min(100%,604px);
+  gap:0;padding:0;overflow:hidden;
+  text-align:left;background:#fcfbf5;
+  border-radius:14px;box-shadow:0 12px 42px #0c20374a;
+}
+#box[data-view=release] #heading {
+  padding:var(--space) var(--inset);
+  background:#20374e;color:#fffdf3;
+  display:flex;align-items:center;gap:.48em;
+  line-height:1.2;font-size:clamp(19px,calc(var(--game-height)*.056),26px);
+}
+#box[data-view=release] #heading::before {
+  content:"";width:.95em;height:1em;transform:skew(-18deg);
+  background:linear-gradient(90deg,#ffda92 26%,transparent 26% 41%,#ffda92 41% 64%,transparent 64% 79%,#ffda92 79%);
+}
+#box[data-view=release] #heading span {
+  margin-left:auto;
+  font:700 .7em/1.2 "Avenir Next",sans-serif;
+  font-variant-numeric:tabular-nums;letter-spacing:.04em;
+  padding:.23em .67em;border-radius:2em;color:#20374e;background:#ffda92;
+}
+#box[data-view=release] #copy {
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:0 var(--inset);color:#41566b;
+  font-size:clamp(14px,calc(var(--game-height)*.04),17px);line-height:1.38;font-weight:500;
+}
+#box[data-view=release] .releaseIntro {
+  padding-block:var(--space);color:var(--ink);font-weight:600;
+}
+#box[data-view=release] h3 {
+  color:#305c74;font-size:.9em;letter-spacing:.02em;
+  padding:.34em .68em;border-radius:5px;background:#e3efee;
+}
+#box[data-view=release] ul {padding:0;list-style:none}
+#box[data-view=release] li {
+  display:flex;align-items:center;gap:.8em;
+  padding:clamp(5px,calc(var(--game-height)*.012),11px) .15em;
+}
+#box[data-view=release] li+li {border-top:1px dashed #c5d1cf}
+#box[data-view=release] canvas {width:2.53em;height:auto;flex:none}
+#box[data-view=release] li b {display:block;font-weight:750;color:#20374e}
+#box[data-view=release] #actions {
+  padding:calc(var(--space)*.68) var(--inset) var(--space);
+  background:#fcfbf5;border-top:1px solid #20374e1a;
+}
+#box[data-view=release] #actions button {
+  font-size:clamp(16px,calc(var(--game-height)*.043),19px);height:clamp(38px,calc(var(--game-height)*.11),48px);
+  min-height:0;letter-spacing:.08em;background:#254765;
+}
+#box[data-view=release] #actions button:focus-visible {
+  outline-color:#ffda92;outline-offset:-4px
+}
+#releaseLink {
+  display:inline-flex;vertical-align:middle;
+  margin-left:.85em;padding:.48em .6em;
+  color:#285b78;background:#e4efef;border-radius:.45em;
+  font-size:clamp(12px,.64em,16px);font-weight:600;letter-spacing:0
+}
+@container (max-height:318px) {
+  #box[data-view=release] {--space:6px}
+  #box[data-view=release] #copy {font-size:13px;line-height:1.27}
+  #box[data-view=release] li {padding-block:3px}
+  #box[data-view=release] canvas {width:2.21em}
+  #box[data-view=release] #actions button {height:34px}
+}
+@container (max-width:500px) {
+  #releaseLink {margin-left:.35em;padding-inline:.35em}
+}
+@container (min-height:319px) and (max-height:350px) {
+  #box[data-view=release] {--space:7px}
+  #box[data-view=release] #copy {font-size:14px}
+  #box[data-view=release] li {padding-block:4px}
+}

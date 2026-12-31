@@ -725,6 +725,7 @@ window.addEventListener('keydown',e=>{
       else if(dialog==='quick'&&challenge)showAlbum()
       else if(dialog==='duel'||dialog==='development'||dialog==='difficulty')returnPanel()
       else if(dialog==='log'||dialog==='album')records()
+      else if(dialog==='release')dismissNotes()
       else closeBox()}
     return
   }
@@ -924,6 +925,44 @@ const guideIcons=[
   'M3 20h18M6 16v-6m6 6V4m6 12v-4',
   'M20 12H4m7-7-7 7 7 7'
 ]
+const notes=$('releaseNotes')
+const contentVersion=notes.dataset.version
+let notesFromGuide=false
+
+function dismissNotes(){
+  if(notesFromGuide){
+    showInfo()
+    $('releaseLink').focus({preventScroll:true})
+  }else closeBox()
+}
+
+function showNotes(fromGuide){
+  notesFromGuide=fromGuide
+  box('release','更新日志',notes.innerHTML,[[fromGuide?'返回玩法':'知道了',dismissNotes]])
+  const version=document.createElement('span')
+  version.textContent='v'+contentVersion
+  $('heading').append(version)
+}
+
+function showUpdateOnce(){
+  // Only the installed content has this origin. The online friend lobby
+  // is also a WebView, but it must be free to open an invitation immediately.
+  if(location.origin!=='https://appassets.androidplatform.net'||location.pathname!=='/assets/index.html')return
+  if(document.hidden){
+    document.addEventListener('visibilitychange',showUpdateOnce,{once:true})
+    return
+  }
+  if(!loaded||game||dialog||room||inviteCode()||$('menu').hidden||$('safe').inert)return
+  const key='afc.release.seen.'+contentVersion
+  try{
+    if(localStorage.getItem(key))return
+  }catch{return} // The manual entry still works when storage is disabled.
+  showNotes(false)
+  // Mark on presentation, including when the user exits via Android Back
+  // or closes the app. Never alter the season or the career save.
+  try{localStorage.setItem(key,'1')}catch{}
+}
+
 function showInfo(){
   sound('ui')
   const first=duo()?'朝对方球门移动就是前进。':'守左门，向右进攻。'
@@ -943,6 +982,13 @@ function showInfo(){
     '<p class="note">丢球方发定位球，4 秒后自动开球。<span>球技会改变球路，练习可切换觉醒。</span></p>',
     [...(game?[]:[['定位球练习',drill]]),['球员对位',()=>openDuel(showInfo)],['成长与觉醒',()=>development(showInfo)],['场上道具',itemGuide],['欧冠赛制',rules],['球队实力',strengthGuide],['返回',returnGuide]])
   const links=$('actions').querySelectorAll('button')
+  if(!game){
+    const link=document.createElement('button')
+    link.id='releaseLink'
+    link.textContent='更新日志'
+    link.onclick=()=>{clickTone();showNotes(true)}
+    $('heading').append(link)
+  }
   links.forEach((link,i)=>{
     const index=i+guideIcons.length-links.length
     link.classList.add(index<0?'practiceLink':index===guideIcons.length-1?'guideBack':'guideTopic')
@@ -1116,7 +1162,7 @@ function showFriendRoom(message){
 async function shareRoom(asLink){
   if(!room)return
   const code=room.code
-  const text=asLink?location.origin+location.pathname+'?v=1.14.0#room='+code:code
+  const text=asLink?location.origin+location.pathname+'?v='+contentVersion+'#room='+code:code
   try{
     await navigator.clipboard.writeText(text)
     if(room?.code===code&&dialog==='friends'&&!online)showFriendRoom(asLink?'邀请链接已复制，发给好友即可。':'房间码已复制。')
@@ -1473,6 +1519,7 @@ Promise.all([ready,scenery,fetchScene(exhibition())]).then(()=>{
   loaded=true;$('field').classList.remove('wait');$('load').hidden=true
   resize();requestAnimationFrame(loop)
   if(inviteCode())openFriends()
+  else requestAnimationFrame(showUpdateOnce)
 }).catch(()=>{
   $('load').textContent='素材加载失败，点此重试'
   $('load').onclick=()=>location.reload()
